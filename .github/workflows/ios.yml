@@ -1,0 +1,202 @@
+name: iOS Build & TestFlight
+# Runs on merged main (or manual dispatch). PRs are validated by pr-validation.yml.
+# Build number = commit count; marketing version = project.yml MARKETING_VERSION + "." + build.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Two runs of one commit would upload the same build (409), so duplicates cancel.
+concurrency:
+  group: ios-${{ github.event_name }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select stable Xcode
+        run: |
+          XCODE=$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' ! -iname '*beta*' ! -iname '*rc*' -print | sort -V | tail -1)
+          test -n "$XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Structural guards
+        run: bash scripts/check-ci-guards.sh
+      - name: Swift package tests
+        run: |
+          set -eo pipefail
+          swift test --no-parallel 2>&1 | tee test.log
+      - name: Upload test log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: test.log
+          retention-days: 7
+
+  testflight-build:
+    needs: test
+    permissions:
+      contents: read
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - name: Check TestFlight signing configuration
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+          APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+          APP_PROVISIONING_PROFILE_BASE64: ${{ secrets.APP_PROVISIONING_PROFILE_BASE64 }}
+          WATCH_PROVISIONING_PROFILE_BASE64: ${{ secrets.WATCH_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -eo pipefail
+          missing=()
+          for n in APPLE_CERTIFICATE_BASE64 APPLE_CERTIFICATE_PASSWORD KEYCHAIN_PASSWORD \
+                   APPSTORE_API_KEY_ID APPSTORE_API_PRIVATE_KEY APPSTORE_API_ISSUER_ID TEAM_ID \
+                   APP_PROVISIONING_PROFILE_BASE64 WATCH_PROVISIONING_PROFILE_BASE64; do
+            [ -z "${!n}" ] && missing+=("$n")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "HAS_TESTFLIGHT_SECRETS=false" >> "$GITHUB_ENV"
+            printf -v joined '%s, ' "${missing[@]}"
+            echo "::notice::Skipping TestFlight archive; missing secrets: ${joined%, }"
+          else
+            echo "HAS_TESTFLIGHT_SECRETS=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Checkout
+        if: env.HAS_TESTFLIGHT_SECRETS == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Select stable Xcode
+        if: env.HAS_TESTFLIGHT_SECRETS == 'true'
+        run: |
+          XCODE=$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' ! -iname '*beta*' ! -iname '*rc*' -print | sort -V | tail -1)
+          test -n "$XCODE"
+          sudo xcode-select -s "$XCODE"
+          sudo xcodebuild -license accept
+
+      - name: Install XcodeGen and generate project
+        if: env.HAS_TESTFLIGHT_SECRETS == 'true'
+        run: |
+          brew install xcodegen
+          make project
+
+      - name: Import distribution certificate
+        if: env.HAS_TESTFLIGHT_SECRETS == 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          set -eo pipefail
+          security create-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
+          security set-keychain-settings -lut 21600 build.keychain
+          echo -n "$APPLE_CERTIFICATE" | base64 --decode -o certificate.p12
+          security import certificate.p12 -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k build.keychain
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" build.keychain
+          rm -f certificate.p12
+
+      - name: Write App Store Connect API key
+        if: env.HAS_TESTFLIGHT_SECRETS == 'true'
+        env:
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+        run: |
+          set -eo pipefail
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$APPSTORE_API_PRIVATE_KEY" > ~/.appstoreconnect/private_keys/AuthKey_${APPSTORE_API_KEY_ID}.p8
+          chmod 600 ~/.appstoreconnect/private_keys/AuthKey_${APPSTORE_API_KEY_ID}.p8
+
+      - name: Compute version
+        if: env.HAS_TESTFLIGHT_SECRETS == 'true'
+        run: |
+          set -eo pipefail
+          BUILD=$(git rev-list --count HEAD)
+          base_version="$(ruby -ryaml -e 'puts YAML.load_file("project.yml").dig("settings", "base", "MARKETING_VERSION").to_s')"
+          test -n "$base_version"
+          echo "BUILD_NUMBER=$BUILD" >> "$GITHUB_ENV"
+          echo "MKT_VERSION=${base_version}.${BUILD}" >> "$GITHUB_ENV"
+
+      - name: Import provisioning profiles
+        if: env.HAS_TESTFLIGHT_SECRETS == 'true'
+        env:
+          APP_PROVISIONING_PROFILE_BASE64: ${{ secrets.APP_PROVISIONING_PROFILE_BASE64 }}
+          WATCH_PROVISIONING_PROFILE_BASE64: ${{ secrets.WATCH_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -eo pipefail
+          d="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$d"
+          printf '%s' "$APP_PROVISIONING_PROFILE_BASE64" | base64 --decode -o "$d/Ponumika_App_Store.mobileprovision"
+          printf '%s' "$WATCH_PROVISIONING_PROFILE_BASE64" | base64 --decode -o "$d/Ponumika_Watch_App_Store.mobileprovision"
+
+      - name: Archive
+        if: env.HAS_TESTFLIGHT_SECRETS == 'true'
+        env:
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          set -eo pipefail
+          xcodebuild archive \
+            -project Ponumika.xcodeproj -scheme Ponumika -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath ./build/Ponumika.xcarchive \
+            MARKETING_VERSION="$MKT_VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            "DEVELOPMENT_TEAM=$TEAM_ID" \
+            2>&1 | tee build.log
+          test -d ./build/Ponumika.xcarchive || { grep -E 'error:' build.log | head -20; exit 1; }
+
+      - name: Upload to TestFlight
+        if: env.HAS_TESTFLIGHT_SECRETS == 'true'
+        env:
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          set -euo pipefail
+          opts="$RUNNER_TEMP/TestFlightExportOptions.plist"
+          cp ExportOptions.plist "$opts"
+          /usr/libexec/PlistBuddy -c 'Add :destination string upload' "$opts"
+          /usr/libexec/PlistBuddy -c "Add :teamID string $TEAM_ID" "$opts"
+          bash .github/scripts/testflight-upload.sh -- \
+            xcodebuild -exportArchive \
+              -archivePath ./build/Ponumika.xcarchive \
+              -exportPath ./output \
+              -exportOptionsPlist "$opts" \
+              -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_${APPSTORE_API_KEY_ID}.p8" \
+              -authenticationKeyID "$APPSTORE_API_KEY_ID" \
+              -authenticationKeyIssuerID "$APPSTORE_API_ISSUER_ID"
+
+      - name: Upload transport diagnostics
+        if: always() && env.HAS_TESTFLIGHT_SECRETS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-transport-${{ github.run_id }}
+          path: ${{ runner.temp }}/testflight-transport.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload build log on failure
+        if: failure() && env.HAS_TESTFLIGHT_SECRETS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 7
+
+      - name: Cleanup keychain
+        if: always() && env.HAS_TESTFLIGHT_SECRETS == 'true'
+        run: |
+          security delete-keychain build.keychain || true
+          rm -rf ~/.appstoreconnect/private_keys

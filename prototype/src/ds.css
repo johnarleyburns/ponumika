@@ -1,0 +1,41 @@
+
+/* =====================================================================
+   Ponumika design system (loaded last; phone and watch share the tokens)
+   Type: Title / Body / Caption (+ Display for timers and big numerals only)
+   Shape: control 12, card 20, pill (tags only), circle
+   Height: compact 44, control 52, call-to-action 56
+   Color: acc (brand/selected), bad (destructive), warm (caution), good
+   ===================================================================== */
+:root{--t-title:28px;--t-body:17px;--t-cap:13px;--t-disp:56px;
+ --r-ctl:12px;--r-card:20px;--h-cmp:44px;--h-ctl:52px;--h-cta:56px;
+ --acc:#0b7f70;--bad:#c62828;--good:#1f8a4c;--sp1:8px;--sp2:12px;--sp3:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--acc:#35e4d4;--bad:#ff6b60;--good:#30d158}}
+:root[data-theme="dark"]{--acc:#35e4d4;--bad:#ff6b60;--good:#30d158}
+[data-t=title]{font-size:var(--t-title)!important;line-height:1.15}
+[data-t=body]{font-size:var(--t-body)!important}
+[data-t=cap]{font-size:var(--t-cap)!important}
+h2[data-t=cap]{text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+[data-r=ctl]{border-radius:var(--r-ctl)!important}
+[data-r=card]{border-radius:var(--r-card)!important}
+[data-r=pill]{border-radius:999px!important}
+[data-r=sheet]{border-radius:var(--r-card) var(--r-card) 0 0!important}
+[data-h=cmp]{min-height:var(--h-cmp)!important}
+[data-h=ctl]{min-height:var(--h-ctl)!important}
+[data-h=cta]{min-height:var(--h-cta)!important}
+.pri,.hero .hgo{background:var(--acc);color:var(--onacc);border:0;font-weight:700}
+.hero .hgo{background:#fff;color:#0d2330}
+.li.danger .lt,button.danger{color:var(--bad)}
+input[type=checkbox],input[type=radio],.rem input,.ckr input{accent-color:var(--acc)}
+.dc.on,.cuf.on{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.cuf.on{background:#16384a}
+/* controls: one field height, one text size; every tappable has a 44 pt target */
+input.fin,select.fin,textarea.fin,.win{font-size:var(--t-body);min-height:var(--h-cmp);box-sizing:border-box}
+#app button:not([data-h]):not(.cd):not(.hwhy):not(.cal):not(.tile):not(.cuf),#sheet button:not([data-h]):not(.cd):not(.cuf){min-height:var(--h-cmp)}
+.hwhy,.cal{position:relative}.hwhy::after,.cal::after{content:"";position:absolute;left:-6px;right:-6px;top:-14px;bottom:-14px}
+.nt2,.shh b{font-weight:600}
+.hero{height:316px}
+.hero .hb h2{line-height:1.1;margin:0}
+.hero .hm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero .hgo{color:#0d2330!important}
+.pie span{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.15}
+.pie span br{display:none}.pie span small{display:block}

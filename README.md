@@ -1,0 +1,10 @@
+# Ponumika
+
+A privacy-first life-activity companion for iPhone and Apple Watch: scheduled and open-ended activities, sourced tips, no accounts, no telemetry, no ads.
+
+- `prototype/` — interactive web prototype (the spec). `make prototype` serves it on http://localhost:8766.
+- `Sources/PonumikaCore` — shared Swift 6 logic (tested with `swift test`).
+- `App/`, `Watch/` — SwiftUI iOS and watchOS apps (XcodeGen: `make project`).
+- `docs/PLAN.md` — SwiftUI implementation plan. `docs/DESIGN_SYSTEM.md` — tokens. `docs/RELEASE_SETUP.md` — CI secrets and branch protection.
+
+Status: skeleton. The Swift code has not yet been built on a Mac; the first PR's CI run is its first compile.

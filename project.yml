@@ -1,0 +1,74 @@
+name: Ponumika
+options:
+  bundleIdPrefix: guru.parso
+  developmentRegion: en
+  deploymentTarget:
+    iOS: "18.0"
+    watchOS: "11.0"
+  createIntermediateGroups: true
+
+packages:
+  PonumikaCore:
+    path: .
+
+settings:
+  base:
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    # Set TEAM_ID in CI; for local builds set it in Config/Secrets.xcconfig.
+    DEVELOPMENT_TEAM: ""
+    GENERATE_INFOPLIST_FILE: "YES"
+    ENABLE_USER_SCRIPT_SANDBOXING: "YES"
+
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+
+targets:
+  Ponumika:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: PonumikaCore
+      - target: PonumikaWatch
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: guru.parso.ponumika
+        PRODUCT_NAME: Ponumika
+        INFOPLIST_KEY_CFBundleDisplayName: Ponumika
+        INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: "NO"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        TARGETED_DEVICE_FAMILY: "1"
+
+  PonumikaWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Watch
+    dependencies:
+      - package: PonumikaCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: guru.parso.ponumika.watchkitapp
+        PRODUCT_NAME: Ponumika
+        INFOPLIST_KEY_CFBundleDisplayName: Ponumika
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: guru.parso.ponumika
+        INFOPLIST_KEY_WKApplication: "YES"
+
+schemes:
+  Ponumika:
+    build:
+      targets:
+        Ponumika: all
+    archive:
+      config: Release
+  PonumikaWatch:
+    build:
+      targets:
+        PonumikaWatch: all

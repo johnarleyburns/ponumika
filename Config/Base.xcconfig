@@ -1,0 +1,4 @@
+// Base build configuration. Application credentials, if any are ever needed,
+// go in Config/Secrets.xcconfig (gitignored; CI writes it from repository
+// secrets). Ponumika has no accounts, telemetry or ads, so none are expected.
+#include? "Secrets.xcconfig"

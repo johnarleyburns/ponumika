@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+# git exports GIT_INDEX_FILE to hooks; SwiftPM's git operations would inherit it.
+unset GIT_INDEX_FILE
+cd "$(git rev-parse --show-toplevel)"
+branch=$(git symbolic-ref --short HEAD 2>/dev/null || echo "")
+if [ "$branch" = "main" ] && [ -z "${PONUMIKA_ALLOW_MAIN_COMMIT:-}" ]; then
+  echo "pre-commit: refusing to commit directly on main. Use a branch + PR (see CLAUDE.md)." >&2
+  exit 1
+fi
+scripts/check-ci-guards.sh
+if command -v swift >/dev/null; then
+  echo "==> pre-commit: running Swift package tests"
+  scripts/run-local-test-suite.sh
+else
+  echo "pre-commit: swift not found; skipping tests (CI will run them)"
+fi

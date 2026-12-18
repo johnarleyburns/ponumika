@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ponumika for Apple Watch · mockup</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="watch.css"></head>
+<body class="wbody">
+<div id="stage"><div id="dev"><div class="strap top"></div><div class="strap bot"></div>
+<div id="wcase"><button id="crown" aria-label="Digital Crown. Scroll to turn, click to go home"></button><button id="side" aria-label="Side button"></button>
+<div id="scr" role="application" aria-label="Ponumika on Apple Watch"><div id="wv" class="wv"></div><div id="dots"></div><div id="ban" role="status" aria-live="polite"></div><div id="dim"></div></div></div></div></div>
+<div id="ctl" aria-label="Simulator controls">
+<div class="crow"><button data-c="up" aria-label="Turn Digital Crown up">Crown ▲</button><button data-c="down" aria-label="Turn Digital Crown down">Crown ▼</button><button data-c="press">Press crown</button><button data-c="side">Side button</button></div>
+<div class="crow"><button data-c="wrist">Lower wrist</button><button data-c="remind">Send reminder</button><label>Watch <select id="wsz" aria-label="Watch size"><option value="41">41 mm</option><option value="45">45 mm</option><option value="40">40 mm</option></select></label><label>Speed <select id="spd" aria-label="Simulation speed"><option value="1">1×</option><option value="30">30×</option><option value="120">120×</option></select></label></div>
+<div class="crow"><label class="hrl">Heart rate <input id="hrm" type="range" min="0" max="200" value="0" aria-label="Simulated heart rate"> <b id="hrv">auto</b></label></div>
+<p id="hap" class="hapl" aria-live="polite">Haptics appear here</p>
+</div>
+<div hidden><main id="app"></main><div id="sheet"></div><div id="mp"></div></div>
+<script src="app.js"></script><script src="watch.js"></script></body></html>

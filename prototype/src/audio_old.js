@@ -1,0 +1,14 @@
+function note(f,t,d,type,v){var o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(mus);o.start(t);o.stop(t+d+.05);return o}
+function music(bpm){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();mus=ac.createGain();mus.gain.value=.9;var cp=ac.createDynamicsCompressor();mus.connect(cp);cp.connect(ac.destination);unlock()}catch(e){return}
+var calm=bpm<80,st=0,nx=ac.currentTime+.1,sp=60/Math.max(bpm,60)/2,ch=[[220,277.2,329.6],[196,246.9,293.7],[174.6,220,261.6],[196,246.9,293.7]];
+run.mt=setInterval(function(){while(nx<ac.currentTime+.3){var bar=Math.floor(st/8)%4;
+if(calm){if(st%8==0)ch[bar].forEach(function(f){note(f,nx,sp*8,"sine",.3)})}
+else{if(st%2==0){var k=note(180,nx,.18,"triangle",.9);k.frequency.exponentialRampToValueAtTime(70,nx+.15);note(1500,nx,.03,"square",.2)}else note(6000,nx,.03,"square",.1);
+if(st%4==0)note(ch[bar][0],nx,sp*3,"triangle",.5);if(st%8==6)note(ch[bar][2]*2,nx,sp,"triangle",.3)}
+nx+=sp;st++}},100)}
+function duck(on){if(mus)mus.gain.setTargetAtTime(on?.25:.9,ac.currentTime,.12)}
+function say(t){duck(1);var end=function(){setTimeout(function(){duck(0)},300)};
+try{var u=new SpeechSynthesisUtterance(t);u.rate=(S.pref&&S.pref.vr)||.95;u.onend=end;u.onerror=end;speechSynthesis.cancel();speechSynthesis.speak(u);run.fb=setTimeout(end,9000)}catch(e){setTimeout(end,3500)}}
+function unlock(){try{var n=4000,s="",h=[82,73,70,70,0,0,0,0];var b=new ArrayBuffer(44+n),v=new DataView(b),w=function(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,"RIFF");v.setUint32(4,36+n,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,"data");v.setUint32(40,n,true);for(var i=0;i<n;i++)v.setUint8(44+i,128);var u=new Uint8Array(b);for(i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);sil=new Audio("data:audio/wav;base64,"+btoa(s));sil.loop=true;sil.play()}catch(e){}}
+function testSound(){stop();try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();mus=ac.createGain();mus.gain.value=.9;mus.connect(ac.destination);unlock();var t=ac.currentTime+.05;[220,277.2,329.6,440].forEach(function(f,i){note(f,t+i*.25,.5,"triangle",.5)});setTimeout(stop,2000)}catch(e){}}
+function stop(){if(run){clearInterval(run.id);clearInterval(run.mt);clearTimeout(run.fb)}if(sil)try{sil.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}if(ac){try{ac.close()}catch(e){}ac=null;mus=null}}

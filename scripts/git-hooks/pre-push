@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+# No tests here (pre-commit ran them). Block pushes straight to main.
+while read -r _ _ remote_ref _; do
+  if [ "$remote_ref" = "refs/heads/main" ] && [ -z "${PONUMIKA_ALLOW_MAIN_PUSH:-}" ]; then
+    echo "pre-push: direct push to main is blocked. Open a PR." >&2
+    exit 1
+  fi
+done
