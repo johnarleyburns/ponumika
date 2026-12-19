@@ -27,5 +27,8 @@ Pager: Today · Calendar · Activities · Progress · More. Home face: date, clo
 4. Watch app parity + WatchConnectivity.
 5. Progress, recommendation engine, CloudKit option, TestFlight beta.
 
+## Superset scope
+Ponumika is the superset of Platterhead (music), Voxglass (audiobooks) and Cladiron (training). Capability map, depth-ladder rules and phasing: `docs/SUPERSET.md`. Rule: new capabilities never add to Today or Run; they live in Find, More, activity setup, or system doors (widgets, Siri, CarPlay).
+
 ## Open decisions
-Bundle ids (`guru.parso.ponumika[.watchkitapp]`), Apple team id, license, SwiftData vs GRDB, final deployment targets.
+Bundle ids (`guru.parso.ponumika[.watchkitapp]`), Apple team id, license, SwiftData vs GRDB, final deployment targets; licence (GPLv3-or-later + App Store exception recommended, see SUPERSET.md section 6).
