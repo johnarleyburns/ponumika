@@ -7,3 +7,5 @@ Static prototype; the UI/behaviour spec for the native app.
 
 `site/aud/` (music loops) is intentionally not in the repo (size/licensing); the prototype runs without audio.
 `tests/` are Playwright scripts (`npm i playwright`); they assume the server on port 8766 and write to `shots/` (gitignored).
+
+iPad preview: the iPad tab (or `index.html?d=ipad`). Design audit: `NODE_PATH=<playwright> node tests/ds_audit.js phone|ipad`.

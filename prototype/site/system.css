@@ -1,0 +1,55 @@
+/* Ponumika design system, layer 2: motion, device scales, iPad layout, iPad preview frame.
+   Tokens live in :root (phone = compact class). html[data-dev=ipad] switches to the regular class.
+   Nothing here changes figures, animations, weather/day-night logic or coaching content. */
+:root{
+ /* space: 4-pt grid */
+ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+ /* elevation + motion */
+ --shadow-card:0 1px 2px rgba(7,21,29,.06),0 4px 14px rgba(7,21,29,.06);
+ --shadow-pop:0 12px 40px rgba(0,0,0,.28);
+ --ease:cubic-bezier(.2,.8,.2,1);--dur:.18s;
+ /* layout */
+ --content:520px;--side:0px;--cols:2;--gutter:16px}
+button{transition:background-color var(--dur) var(--ease),border-color var(--dur) var(--ease),transform .12s var(--ease),opacity var(--dur) var(--ease)}
+button:active:not(:disabled){transform:scale(.985)}
+.card,.list{box-shadow:none}
+@media (prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
+
+/* ---------- regular size class: iPad ---------- */
+html[data-dev=ipad]{--t-title:34px;--t-body:17px;--t-cap:13px;--content:880px;--side:248px;--cols:4;--gutter:24px;--h-cmp:44px;--h-ctl:52px;--h-cta:56px}
+html[data-dev=ipad] body{font-size:17px}
+html[data-dev=ipad] #app{max-width:none;padding:var(--s5) var(--gutter) 48px}
+html[data-dev=ipad] #app.hastb{margin-left:var(--side);padding-bottom:48px}
+html[data-dev=ipad] #app>*{max-width:var(--content);margin-left:auto;margin-right:auto}
+html[data-dev=ipad] #app:not(.hastb){padding-left:0;padding-right:0}
+html[data-dev=ipad] #app:not(.hastb)>*{max-width:640px}
+/* sidebar replaces the tab bar */
+html[data-dev=ipad] #tb{left:0;top:0;bottom:0;right:auto;width:var(--side);flex-direction:column;justify-content:flex-start;gap:var(--s1);padding:var(--s5) var(--s3);border-top:0;border-right:1px solid var(--line);background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-dev=ipad] #tb .sbt{font-size:var(--t-title);font-weight:700;letter-spacing:-.5px;padding:var(--s2) var(--s3) var(--s5)}
+html[data-dev=ipad] .tbb{flex:none;flex-direction:row;justify-content:flex-start;gap:var(--s3);min-height:var(--h-ctl);padding:0 var(--s3);font-size:var(--t-body);border-radius:var(--r-ctl);color:var(--ink)}
+html[data-dev=ipad] .tbb svg{color:var(--mut)}
+html[data-dev=ipad] .tbb.on{background:color-mix(in srgb,var(--acc) 14%,var(--bg));color:var(--acc)}
+html[data-dev=ipad] .tbb.on svg{color:var(--acc)}
+/* Today: wider grid, same square tiles */
+html[data-dev=ipad] .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s3)}
+html[data-dev=ipad] .hero{height:360px}
+html[data-dev=ipad] h1.lt{font-size:var(--t-title);margin:0 0 var(--s4)}
+/* sheets become centered modals */
+html[data-dev=ipad] .shp{top:50%;bottom:auto;transform:translateY(-50%);max-width:620px;max-height:84vh;border-radius:var(--r-card)!important;box-shadow:var(--shadow-pop)}
+html[data-dev=ipad] .grab{display:none}
+/* mini player floats beside the sidebar */
+html[data-dev=ipad] #mp{left:calc(var(--side) + var(--gutter));right:var(--gutter);bottom:var(--s4);max-width:560px;margin:0 auto;border-radius:var(--r-card);border:1px solid var(--line)}
+
+/* ---------- iPad preview tab (phone shell) ---------- */
+.ips{padding-top:var(--s2)}
+.ipc{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s3)}
+.ipc .seg{flex:none}
+.ipw{margin:0 auto;position:relative}
+.ipb{position:absolute;left:0;top:0;transform-origin:0 0;background:#0e1114;border-radius:44px;padding:22px;box-shadow:var(--shadow-pop)}
+.ipf{display:block;border:0;border-radius:24px;background:var(--bg)}
+.shp:focus-visible{outline:0}
+
+/* ---------- shared component normalization (all devices) ---------- */
+:root{--i-sm:20px;--i-md:24px}
+.li{min-height:var(--h-ctl)}
+.lic{font-size:var(--i-md)}.chv,.ck{font-size:var(--i-sm)}.ib{font-size:var(--i-md)}

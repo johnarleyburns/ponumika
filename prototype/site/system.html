@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ponumika design system</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="system.css">
+<style>
+body{padding:24px 16px 64px}main{max-width:980px;margin:auto}
+h1{font-size:var(--t-title)}h2{margin-top:40px}
+table{width:100%;border-collapse:collapse;font-size:var(--t-body)}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}th{font-size:var(--t-cap);color:var(--mut);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.swt{display:flex;gap:12px;flex-wrap:wrap}.swt div{width:120px;font-size:var(--t-cap);color:var(--mut)}.swt i{display:block;height:56px;border-radius:var(--r-ctl);border:1px solid var(--line);margin-bottom:6px}
+.demo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
+.demo>div{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:16px}
+.demo small{display:block;margin-bottom:8px}
+</style></head><body><main>
+<h1>Ponumika design system</h1>
+<p>One set of tokens for iPhone, iPad and Apple Watch. Calm, minimal, Apple HIG first. Figures, animation, coaching content, weather and day/night behaviour are content, not chrome: the system never restyles them.</p>
+<h2>Size classes</h2>
+<table><tr><th>Token</th><th>iPhone (compact)</th><th>iPad (regular)</th><th>Watch 41 mm</th></tr>
+<tr><td>Title</td><td>28</td><td>34</td><td>20</td></tr>
+<tr><td>Body</td><td>17</td><td>17</td><td>15</td></tr>
+<tr><td>Caption</td><td>13</td><td>13</td><td>12</td></tr>
+<tr><td>Display numerals</td><td>≥ 40</td><td>≥ 40</td><td>44 (clock 54)</td></tr>
+<tr><td>Control radius</td><td>12</td><td>12</td><td>12</td></tr>
+<tr><td>Card radius</td><td>20</td><td>20</td><td>20</td></tr>
+<tr><td>Height: compact / control / call-to-action</td><td>44 / 52 / 56</td><td>44 / 52 / 56</td><td>32 / 40 / 40</td></tr>
+<tr><td>Navigation</td><td>Tab bar</td><td>Sidebar</td><td>Swipe pager</td></tr>
+<tr><td>Today grid</td><td>2 square tiles</td><td>auto-fill ≥150</td><td>1 suggestion + agenda</td></tr>
+<tr><td>Sheets</td><td>Bottom sheet</td><td>Centered modal (620 max)</td><td>Full screen</td></tr>
+<tr><td>Content width</td><td>520</td><td>880</td><td>—</td></tr></table>
+<h2>Space, motion</h2>
+<table><tr><th>Token</th><th>Value</th></tr><tr><td>Space scale (4-pt grid)</td><td>4 · 8 · 12 · 16 · 24 · 32</td></tr><tr><td>Min tap target</td><td>44 pt</td></tr><tr><td>Icons</td><td>20 (indicators) · 24 (rows, bars)</td></tr><tr><td>Motion</td><td>180 ms, cubic-bezier(.2,.8,.2,1); press = scale .985; none under Reduce Motion</td></tr></table>
+<h2>Color roles</h2>
+<div class="swt" id="sw"></div>
+<h2>Components (live)</h2>
+<div class="demo">
+<div><small>Primary / secondary</small><button class="pri" style="margin:0 0 8px">Start</button><button style="width:100%">Something else</button></div>
+<div><small>Segmented</small><div class="seg"><button class="on">Today</button><button>Week</button><button>All time</button></div></div>
+<div><small>List</small><div class="list"><button class="li"><span class="lic">⏱</span><span class="ltx"><span class="lt">Length</span></span><span class="lv">30 min</span><span class="chv">›</span></button><button class="li"><span class="lic">🎧</span><span class="ltx"><span class="lt">Audio</span><small>Cues only</small></span><span class="chv">›</span></button></div></div>
+</div>
+<script>
+var R=[["--bg","Background"],["--card","Card"],["--ink","Text"],["--mut","Secondary text"],["--line","Separator"],["--acc","Accent"],["--good","Good"],["--warm","Caution"],["--bad","Destructive"]];
+document.getElementById("sw").innerHTML=R.map(function(r){return'<div><i style="background:var('+r[0]+')"></i>'+r[1]+'<br>'+r[0]+'</div>'}).join("");
+</script></main></body></html>
