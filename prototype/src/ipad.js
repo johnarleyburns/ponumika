@@ -9,7 +9,7 @@ tbar=function(a){var el=$id("tb");if(!el){el=document.createElement("nav");el.id
  if(!IPAD)L.push(["watch","Watch","watchTab()"],["ipad","iPad","ipadTab()"]);
  L.push(["prog","Progress","prog()"],["more","More","moreTab()"]);
  el.style.display="flex";
- el.innerHTML=(IPAD?'<div class="sbt">Ponumika</div>':'')+L.map(function(t){return'<button class="tbb'+(a==t[0]?" on":"")+'"'+(a==t[0]?' aria-current="page"':"")+' onclick="'+t[2]+'">'+TBI[t[0]]+'<span>'+t[1]+'</span></button>'}).join("");
+ el.innerHTML=(IPAD?'<div class="sbt">Ponumika</div>':'')+L.map(function(t){return'<button class="tbb'+(a==t[0]?" on":"")+'"'+(a==t[0]?' aria-current="page"':"")+' onclick="'+t[2]+'">'+TBI[t[0]]+'<span>'+NT(t[1])+'</span></button>'}).join("");
  $id("app").classList.add("hastb")}
 var IPO="p";
 function ipadTab(){if(!(run&&run.parked)){stop();run=null;mpUpd()}PAGE="ipad";tbar("ipad");

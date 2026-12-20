@@ -127,3 +127,21 @@ Native build order, each step shippable and invisible to someone who just wants 
 4. **Pricing:** free forever, no ads, accounts or telemetry; optional one-time **$29.99** Supporter contribution (Cladiron's price, its highest) that unlocks nothing and adds a Supporter badge.
 
 Still open: default companion per activity type (the prototype uses Auto-music for cardio, audiobook for chores, walk and drive, ambient for yoga, meditation and sleep).
+
+## 7. Prototyped (web prototype, 2026-12-19)
+
+The hidden-depth layer is built in `prototype/src/depth.js` and `depth2.js`. Today and Run are untouched; More is now a short list of doors.
+
+- **More:** Find (one search across music, books, podcasts, radio, exercises, poses, read-aloud texts), Your activities, Libraries, Coach, Playback, Sources, Data, Settings, Language, Shortcuts and widgets, Devices, About and support.
+- **Libraries:** adds Radio and talk (live streams played directly) and Read with AI.
+- **Coach:** Readiness (optional Health toggle plus daily check-in, sample values), Goals and experience, Tests (7 assessments with logging, trend, retest cadence, cited or "No source yet"), Research and bibliography, How the coach decides.
+- **Playback:** default speed, sleep timer, skip silence, Keep Playing, crossfade, volume evening; Advanced: 10-band EQ with presets, ReplayGain, crossfeed (settings only in the web prototype).
+- **Sources:** 12 connectable providers (preview flow), book languages with direct libraries and licence labels, heart-rate strap (native only).
+- **Data:** real JSON backup export and merge-only restore (never deletes), CSV, FIT, Wi-Fi-only, cache, optional sync.
+- **Language:** 15 languages including Hebrew and Persian with full RTL mirroring; tab labels are first-draft translations needing native review.
+- **Shortcuts and widgets:** static previews of widget, Live Activity, Control Center, Siri, CarPlay, share extension.
+- **Read with AI (v1):** public-domain excerpts read with on-device voices, sentence highlight and jump, resume.
+- **Keep Playing:** tempo within 8 percent plus Camelot-compatible key, "Why this track?", "Shuffled · no match" fallback. BPM and key are sample values in the prototype.
+- **Listening:** weekly time by kind and most played, counted locally; **Supporter:** $29.99 once, unlocks nothing, shown only in About and the More header.
+
+Not verifiable in a browser: HealthKit, BLE, CarPlay, widgets, real provider sign-in, offline cache, bit-perfect output. Those are native-only.
