@@ -119,14 +119,11 @@ Native build order, each step shippable and invisible to someone who just wants 
 5. Doors: widgets, Live Activities, Shortcuts, CarPlay, share extension.
 6. Assessments, bibliography, listening stats, localization pass, backup/restore hardening.
 
-## 6. Reuse and licensing
+## 6. Decisions (owner, 2026-12-19)
 
-All three repos are GPLv3 (Cladiron is GPLv3-or-later with an App Store exception). Code can move into Ponumika only if Ponumika uses a compatible licence. Recommendation: **GPLv3-or-later with the same App Store exception as Cladiron**; then Tonearm's player, Sound Index, connectors, Voxglass's resume and catalog code, and Cladiron's engine (`CadenceCore`, `free-exercise-db-plusplus`) can be extracted into shared SwiftPM packages and consumed by all four apps. This is your decision; it also affects the README and LICENSE in this repo, which are not yet added.
+1. **Licence:** GPL-3.0-or-later with the Ponumika App Store Exception (same as Cladiron). Code from Platterhead, Voxglass and Cladiron (all GPLv3) can move in; shared parts get extracted into SwiftPM packages.
+2. **Platterhead, Voxglass and Cladiron stay separate apps for now.** Extract shared code to packages rather than forking it, so they can converge later.
+3. **Read with AI is in version 1.**
+4. **Pricing:** free forever, no ads, accounts or telemetry; optional one-time **$29.99** Supporter contribution (Cladiron's price, its highest) that unlocks nothing and adds a Supporter badge.
 
-## 7. Open questions for the owner
-
-1. Licence (section 6).
-2. Do Platterhead, Voxglass and Cladiron stay as separate store apps once Ponumika ships, or are they folded in? (Affects whether code is extracted into packages or copied.)
-3. Which companion default for each activity: Auto-music for cardio, Audiobook for chores/walk/drive, Ambient for yoga/meditation/sleep (the current prototype leans this way).
-4. Is Read with AI in v1 or v1.1?
-5. Pricing: all three apps are free with an optional one-time Supporter badge. Keep that for Ponumika?
+Still open: default companion per activity type (the prototype uses Auto-music for cardio, audiobook for chores, walk and drive, ambient for yoga, meditation and sleep).
