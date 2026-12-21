@@ -77,3 +77,42 @@ html[data-dev=ipad] #mp{left:calc(var(--side) + var(--gutter));right:var(--gutte
 #rdpill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:30;border:0;border-radius:20px;padding:10px 16px;background:var(--card);color:inherit;font:inherit;font-size:13px}
 .li select{max-width:48%;font:inherit;font-size:17px}
 [dir=rtl] .ltx,[dir=rtl] h1,[dir=rtl] .note,[dir=rtl] .gh{text-align:right}[dir=rtl] .chv{transform:scaleX(-1)}
+
+/* ===== calm layer: one big button, almost no text ===== */
+.cm{padding:0 16px}.cph{padding:8px 4px 0}.cph small{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mut)}.cmwx{font-size:13px}
+.cph h1.lt{margin:2px 0 12px;font-size:28px}
+.cmhero{position:relative;border-radius:20px;color:#fff;padding:18px 20px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden;box-shadow:var(--shadow-card)}
+.cmfig{display:block;width:min(62%,230px);aspect-ratio:1/.86;margin:8px auto 0;pointer-events:none}.cmfig .tfg,.cmfig svg{display:block;width:100%;height:100%}
+.cmt h2{margin:6px 0 0;font-size:28px;line-height:1.15;font-weight:700;color:#fff}.cmt span{display:block;margin-top:2px;font-size:17px;opacity:.85}
+.cmgo{margin-top:18px;width:100%;height:var(--h-cta,56px);border:0;border-radius:28px;background:#fff;font-size:20px;font-weight:700;transition:transform 180ms ease-out}.cmgo:active{transform:scale(.985)}
+.cmtools{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:flex-end;gap:8px}
+.cmi{width:36px;height:36px;border-radius:18px;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
+.cmalt{margin-top:16px}.cmfoot{display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0}
+.cm .tdyg{padding:0;margin-top:16px}
+/* options sheet */
+.ophead{border-radius:24px;color:#fff;text-align:center;padding:12px 16px 14px;margin-bottom:14px}.ophead .cmfig{width:96px;margin:0 auto}.ophead h2{margin:4px 0 0;font-size:22px;color:#fff}
+.oprow{margin:0 0 14px}.oprow>b{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 4px 6px}
+.opmore{text-align:center;margin:2px 0 10px}.opgo{width:100%;height:var(--h-cta,56px);border-radius:28px;font-size:19px}
+/* run: figure, time, one line, one button */
+[data-rv="1"] .nav .nt2{opacity:.0;position:absolute;pointer-events:none}
+[data-rv="1"] #tm.big{font-size:56px;margin:4px 0 0;text-align:center}
+[data-rv="1"] .pb{height:4px;margin:6px 24px}
+[data-rv="1"] #buddy{border:0!important;background:linear-gradient(160deg,var(--rv1),var(--rv2))!important;border-radius:20px;margin-top:10px;padding:8px 0 0!important}
+[data-rv="1"] #buddy svg{height:min(36vh,300px)}
+[data-rv="1"] #buddy .ib{background:rgba(255,255,255,.25)}
+[data-rv="1"] .hrl{border:0;background:none;box-shadow:none;padding:6px 0 0;justify-content:center;gap:8px}[data-rv="1"] .hrl .pb,[data-rv="1"] #hrz{display:none}
+[data-rv="1"] #hrc{justify-content:center}
+[data-rv="1"] #cue{background:none;border:0;box-shadow:none;padding:8px 4px;display:flex;align-items:flex-start;justify-content:center;gap:8px;text-align:center}[data-rv="1"] #cue.empty{display:none}
+[data-rv="1"] #cue .cx{font-size:19px;line-height:1.3}[data-rv="1"] #cue .ci{border:0;background:none;color:var(--mut);font-size:20px;padding:2px 6px}
+[data-rv="1"] #nx{display:none}
+[data-rv="1"] .row:has(#pz){flex-direction:column;align-items:center;gap:6px}
+.cmpz{width:100%;height:var(--h-cta,56px);border-radius:28px;border:0;background:var(--acc);color:var(--onacc,#fff);font-size:20px;font-weight:700}
+.cmend{border:0;background:none;color:var(--mut);font-size:17px;height:var(--h-ctl,44px)}
+[data-pg="run"] #mp{border-radius:20px}
+/* summary */
+.cmsum{text-align:center;padding:14px 16px 18px;border-radius:20px;color:#fff;margin-bottom:14px}.cmsum h1.lt,.cmsum p{color:#fff}.cmsum .cmfig{width:min(56%,210px)}.cmsum h1.lt{margin:6px 0 2px}.cmsum p{margin:0;font-size:17px}
+.cmmore{margin-top:14px}
+@media(min-width:700px){html[data-dev=ipad] .cmhero{flex-direction:row;justify-content:space-between;text-align:left;padding:28px 40px;gap:24px}html[data-dev=ipad] .cmhero .cmfig{width:260px;margin:0}html[data-dev=ipad] .cmhero .cmt{flex:1}html[data-dev=ipad] .cmgo{width:260px}}
+.cmt h2,.ophead h2{text-transform:none!important;letter-spacing:0!important;font-weight:700!important;font-size:28px;color:#fff}.ophead h2{font-size:22px}
+[data-rv="1"] #nx{display:none!important}
+[data-rv="1"] #mp button[aria-label^="Previous"],[data-rv="1"] #mp button[aria-label^="Next"],[data-rv="1"] #mp button[aria-label*="voice" i]{display:none}

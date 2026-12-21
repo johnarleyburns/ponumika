@@ -11,6 +11,6 @@ await p.waitForTimeout(200);await p.screenshot({path:'shots/c2.png'});
 console.log('cal',await ev(()=>[S.cal.length,calOcc(iso(new Date())).length,PAGE,document.querySelectorAll('#tb .tbb').length]));
 await ev(()=>{calNew();EV.act='yoga';EV.rep='weekly';calDraw()});await p.screenshot({path:'shots/c3.png'});await ev(()=>closeSheet());
 await ev(()=>home(true));await p.screenshot({path:'shots/c4.png'});
-console.log('hero',await ev(()=>[document.querySelector('.hero h2').textContent,document.querySelector('.hero .hk').textContent,document.querySelector('.hero .hm').textContent]));
+console.log('hero',await ev(()=>[document.querySelector('.cmhero h2').textContent,document.querySelector('.cmhero .cmt span')?document.querySelector('.cmhero .cmt span').textContent:'',!!document.querySelector('.cmgo')]));
 await ev(()=>{calEdit(S.cal[0].id);evSkip()});console.log('skip',await ev(()=>S.cal[0].skip.length));
 console.log(errs.length?errs:'no errors');await b.close()})()

@@ -23,3 +23,16 @@ Rules
 - iPad uses the same components as the phone at the regular size class; do not fork screens.
 - Faces on figures: smiling, serene or concentrating only. Phone Today tiles are static; the run screen animates.
 - Audit: `node prototype/tests/ds_audit.js phone|ipad` lists every font size, radius and control height used across screens.
+
+## Calm pass (2026-12-20): one button, almost no text
+
+Rules for every screen, phone, iPad and watch:
+
+1. **One primary action per moment.** Today is one hero with one Start. Tapping Start (or any tile) begins the activity with its remembered settings. There is no setup page in the default path.
+2. **The stick figure is always present:** Today hero, options sheet, run screen, summary.
+3. **Text budget.** Titles are one to three words. The hero shows a name and a length. A tip is one line. Sources, "Why this?" and settings live behind ⓘ, ⋯ and long-press, never inline.
+4. **Hidden, not removed.** Long-press (or right-click) any Start or tile opens options: Length, With (Music, Calm, Book, Talk, Quiet), More options. ⓘ shows the source and the "No source yet" flag. More is six doors: Activities, Library, Coach, Sound, Data, Settings.
+5. **Run:** time, figure, one line, Pause, End. Heart rate is a number. Voice, animation and the settings gear stay in place but quiet.
+6. **Summary:** a smiling figure, "Nice.", one line, Done. Notes, zones and exports sit under More.
+
+Prototype: `prototype/src/calm.js` (loaded last) plus the "calm layer" block in `system.css`.
