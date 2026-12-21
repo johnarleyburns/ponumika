@@ -146,3 +146,13 @@ html[data-dev=ipad] #mp{left:calc(var(--side) + var(--gutter));right:var(--gutte
 .spark7{display:flex;gap:6px;align-items:flex-end;height:90px;padding:8px 4px}.spark7>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}.spark7 i{width:100%;border-radius:4px;background:var(--acc)}
 [data-sr="1"] #buddy{border:0!important;background:linear-gradient(160deg,var(--rv1),var(--rv2))!important;border-radius:20px}[data-sr="1"] .row:has(>label) .row{flex-wrap:nowrap}[data-sr="1"] .row:has(>label) .row button{min-width:44px}
 [data-sr="1"] #mp button[aria-label^="Previous"],[data-sr="1"] #mp button[aria-label^="Next"],[data-sr="1"] #mp button[aria-label*="voice" i]{display:none}
+/* third pass */
+.bxs{display:flex;align-items:center;gap:10px}.bxs button{width:36px;height:36px;border-radius:18px;border:0;background:var(--card);font-size:20px}.bxs b{min-width:64px;text-align:center}
+.dots{display:flex;gap:6px}.dots i{width:12px;height:12px;border-radius:6px;background:var(--line)}.dots i.on{background:var(--acc)}
+[data-rv="v"] .voice{background:none;color:inherit;min-height:0;margin:0;padding:0;text-align:center}
+[data-rv="v"] .voice .big{margin-top:6px;font-size:56px}
+[data-rv="v"] .voice button{background:none;border:0;color:inherit;width:auto;padding:0;font-size:inherit;margin-top:0}
+[data-rv="v"] .voice .cmpz{width:100%;background:var(--acc);color:var(--onacc,#fff);font-size:20px;padding:0;margin-top:12px}
+[data-rv="v"] .voice .nav .ib{width:44px;height:44px}
+[data-rv="v"] #buddy{border:0!important;background:linear-gradient(160deg,var(--rv1),var(--rv2))!important;border-radius:20px;margin-top:10px}[data-rv="v"] #buddy svg{height:min(36vh,300px)}
+[data-rv="v"] .nav .nt2{color:var(--ink,inherit)!important}

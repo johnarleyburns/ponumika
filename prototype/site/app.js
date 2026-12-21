@@ -1810,6 +1810,50 @@ var _about=aboutPage;aboutPage=function(){_about();var h=$id("app").querySelecto
 function supSheet(){var on=dp().sup;sheet(shHead("Support Ponumika")+'<div class="card"><p>Ponumika is free forever: every feature, no ads, no account, no tracking. If it helps you, you can make a one-time $29.99 contribution to development.</p><p><b>It unlocks nothing.</b> It only adds a Supporter badge as a thank you.</p><button class="'+(on?"":"pri")+'" style="width:100%" onclick="supTog()">'+(on?"Remove badge":"Contribute $29.99 (preview)")+'</button></div><p class="note">Preview only: nothing is charged here.</p>',supSheet)}
 function supTog(){dtog("sup");supSheet();if(PAGE=="about")aboutPage()}
 
+/* ===== boxr.js: boxing routines. Amateur (default) and Pro, plus Custom. Round and rest always configurable.
+   Amateur: 2 jump rope, 2 shadow, 4 heavy bag, 1 speed bag, 1 abs. Pro: every section doubled. 5 min warm-up and cool-down. ===== */
+BXR=[{id:"am",n:"Amateur",s:[2,2,4,1,1],rt:120,rs:30},{id:"pro",n:"Pro",s:[4,4,8,2,2],rt:180,rs:60},{id:"custom",n:"Custom",s:null}];
+(function(){var b=S.bx=S.bx||{};if(!b.v2){b.v2=1;b.r="am";b.rt=120;b.rs=30}if(b.wu==null)b.wu=300;if(b.cd==null)b.cd=300;if(!b.c)b.c=[2,2,4,1,1]})();
+var BXW="Easy jog in place, arm circles, light shadow boxing. Build up slowly and loosen your shoulders and hips.",BXC="Walk it out. Slow breathing, then gentle stretches for shoulders, hips and calves.";
+function bxR(){if(S.bx.r=="custom")return{id:"custom",n:"Custom",s:S.bx.c};return BXR.find(function(r){return r.id==S.bx.r})||BXR[0]}
+function bxRounds(r){return r.s.reduce(function(a,b){return a+b},0)}
+function bxSecs(r){var n=bxRounds(r);return(S.bx.wu||0)+(S.bx.cd||0)+n*S.bx.rt+Math.max(0,n-1)*S.bx.rs}
+function bxMinOf(r){return Math.round(bxSecs(r)/60)}
+function bxSteps(){var r=bxR(),N=bxRounds(r),out=[],t=0,g=0;
+ if(S.bx.wu>0){out.push({type:"warm",t0:0,dur:S.bx.wu,n:"Warm-up",f:BXW,g:0,G:N});t+=S.bx.wu}
+ r.s.forEach(function(cnt,si){for(var k=0;k<cnt;k++){g++;var S0=BXS[si];out.push({type:"work",t0:t,dur:S.bx.rt,si:si,n:S0.n,rd:k+1,rds:cnt,g:g,G:N,f:S0.f[k%S0.f.length]});t+=S.bx.rt;
+  if(g<N){var nxs=k+1<cnt?si:si+1;while(nxs<r.s.length&&!r.s[nxs])nxs++;var nx=k+1<cnt?{n:S0.n,rd:k+2,rds:cnt}:{n:BXS[nxs].n,rd:1,rds:r.s[nxs]};out.push({type:"rest",t0:t,dur:S.bx.rs,si:si,n:"Rest",nx:nx,g:g,G:N});t+=S.bx.rs}}});
+ if(S.bx.cd>0)out.push({type:"cool",t0:t,dur:S.bx.cd,n:"Cool-down",f:BXC,g:N,G:N});
+ return out}
+function bxCues(st){return st.map(function(s){var x=s.type=="work"?s.n+", round "+s.g+" of "+s.G+". "+s.f:s.type=="rest"?"Rest. Next up: "+s.nx.n+", round "+s.nx.rd+" of "+s.nx.rds+".":s.n+". "+s.f;return{t:s.t0,k:"round",x:x,s:null,skip:false,d:0}})}
+function bxLab(n){return n.type=="work"?n.n+" · round "+n.rd+" of "+n.rds:n.type=="rest"?"Rest":n.n}
+function bUpd(){var r=run,st=r.bs,e=$id;if(!st||!e("bhd"))return;var i=0;while(i<st.length-1&&r.el>=st[i+1].t0)i++;var s=st[i];
+ if(i!=r.bi){r.bi=i;var w=s.type=="work";e("bsec").textContent=w?s.n.toUpperCase()+" · ROUND "+s.rd+" OF "+s.rds:s.type=="rest"?"REST":s.n.toUpperCase();
+  e("bst").innerHTML=(s.type=="warm"||s.type=="cool")?"":w?'<b style="color:var(--warm)">Work</b>':s.type=="rest"?'<b style="color:var(--mut)">Rest · next: '+esc(s.nx.n)+'</b>':'<b style="color:var(--mut)">'+s.n+'</b>';
+  e("cue").textContent=w?s.f:s.type=="rest"?"Breathe, shake out your hands and sip some water. Next: "+s.nx.n+", round "+s.nx.rd+" of "+s.nx.rds+".":s.f;
+  e("bnx").innerHTML=st.slice(i+1,i+3).map(function(n){return'<div class="li"><span class="ltx"><span class="lt">'+esc(bxLab(n))+'</span><small>'+fmt(n.dur)+'</small></span></div>'}).join("")||'<div class="li"><span class="ltx"><small>Last one</small></span></div>';
+  sfx(w?"bell3":"bell1")}
+ var left=Math.max(0,s.t0+s.dur-r.el);e("bhd").textContent=fmt(left);e("bov").textContent=s.g&&(s.type=="work"||s.type=="rest")?"Round "+s.g+" of "+s.G+" overall":"";e("tm").textContent=fmt(r.tot-r.el);e("pg").style.width=Math.min(100,r.el/r.tot*100)+"%";
+ if(s.type=="work"&&left<=10&&left>0&&s.dur>=30&&!r.b10[i]){r.b10[i]=1;sfx("clack")}mpUpd()}
+function bxInfo(id){var r=id=="custom"?{s:S.bx.c}:BXR.find(function(x){return x.id==id}),n=bxRounds(r),rt=id=="custom"?S.bx.rt:S.bx.rt,tot=(S.bx.wu||0)+(S.bx.cd||0)+n*S.bx.rt+(n-1)*S.bx.rs;return n+" rounds · "+Math.round(tot/60)+" min · "+r.s.join("/")}
+function mmLabel(s){return s==0?"Off":s>=60?(s%60?Math.floor(s/60)+":"+("0"+s%60).slice(-2)+" min":s/60+" min"):s+" sec"}
+function boxBody(){var r=bxR(),cu=S.bx.r=="custom";
+ return grp("Workout",[li("🥊","Routine",esc(bxInfo(S.bx.r)),esc(r.n),"bxSheet('r')"),li("⏱","Round time",null,mmLabel(S.bx.rt),"bxSheet('t')"),li("⏸","Rest between rounds",null,mmLabel(S.bx.rs),"bxSheet('s')"),li("🔥","Warm-up",null,mmLabel(S.bx.wu),"bxSheet('wu')"),li("🧊","Cool-down",null,mmLabel(S.bx.cd),"bxSheet('cd')")],"Amateur is the default. Pro doubles every section. Round time and rest are yours to set. Drills are standard gym practice, not from a trial.")+
+ grp("Sections",BXS.map(function(s,i){return'<div class="li" style="cursor:default"><span class="lic" aria-hidden="true">'+s.e+'</span><span class="ltx"><span class="lt">'+esc(s.n)+'</span><small>'+r.s[i]+(r.s[i]==1?" round":" rounds")+'</small></span></div>'}))}
+function bxStep(k,v){return'<div class="li" style="cursor:default"><span class="ltx"><span class="lt">Custom</span></span><span class="bxs"><button aria-label="Less" onclick="bxNudge(\''+k+'\',-1)">−</button><b>'+mmLabel(v)+'</b><button aria-label="More" onclick="bxNudge(\''+k+'\',1)">+</button></span></div>'}
+var BXN={t:[15,30,600,"rt"],s:[5,10,180,"rs"],wu:[60,0,1200,"wu"],cd:[60,0,1200,"cd"]};
+function bxNudge(k,d){var c=BXN[k];if(k=="c0"){return}var v=S.bx[c[3]]+d*c[0];S.bx[c[3]]=Math.max(c[1],Math.min(c[2],v));save();bxSheet(k);if(PAGE=="setup")draw();if(OPTON())optDraw()}
+function OPTON(){return typeof OPTID!="undefined"&&OPTID&&document.querySelector("#sheet .ophead")}
+function bxSheet(k){var h,o;
+ if(k=="r"){h="Routine";o=BXR.map(function(r){return opt(esc(r.n),S.bx.r==r.id,"bxSet('r','"+r.id+"')",esc(bxInfo(r.id)))})}
+ else if(k=="c"){h="Rounds";o=BXS.map(function(s,i){return'<div class="li" style="cursor:default"><span class="lic">'+s.e+'</span><span class="ltx"><span class="lt">'+esc(s.n)+'</span></span><span class="bxs"><button aria-label="Fewer" onclick="bxRd('+i+',-1)">−</button><b>'+S.bx.c[i]+'</b><button aria-label="More" onclick="bxRd('+i+',1)">+</button></span></div>'})}
+ else if(k=="t"){h="Round time";o=[120,180].map(function(v){return opt(v/60+" minutes",S.bx.rt==v,"bxSet('t',"+v+")",v==180?"Pro round":"Amateur round")}).concat([bxStep("t",S.bx.rt)])}
+ else if(k=="s"){h="Rest between rounds";o=[30,60].map(function(v){return opt(v==60?"1 minute":"30 seconds",S.bx.rs==v,"bxSet('s',"+v+")",v==60?"Pro rest":"Amateur rest")}).concat([bxStep("s",S.bx.rs)])}
+ else{h=k=="wu"?"Warm-up":"Cool-down";o=[0,300,600].map(function(v){return opt(v?v/60+" minutes":"Off",S.bx[k]==v,"bxSet('"+k+"',"+v+")",v==300?"Default":"")}).concat([bxStep(k,S.bx[k])])}
+ sheet(shHead(h)+'<div class="list" role="radiogroup">'+o.join("")+'</div>'+(k=="r"?'<div style="margin:10px 0"><button class="tx" onclick="bxSet(\'r\',\'custom\');bxSheet(\'c\')">Set rounds yourself</button></div>':""),function(){bxSheet(k)})}
+function bxRd(i,d){S.bx.c[i]=Math.max(0,Math.min(12,S.bx.c[i]+d));if(!bxRounds({s:S.bx.c}))S.bx.c[i]=1;S.bx.r="custom";save();bxSheet("c");if(PAGE=="setup")draw();if(OPTON())optDraw()}
+function bxSet(k,v){if(k=="r"){S.bx.r=v;var d=BXR.find(function(x){return x.id==v});if(d&&d.rt){S.bx.rt=d.rt;S.bx.rs=d.rs}}else if(k=="t")S.bx.rt=v;else if(k=="s")S.bx.rs=v;else S.bx[k]=v;save();if(k=="r"&&v=="custom")return;var op=OPTON();if(!op)closeSheet();if(PAGE=="setup")draw();if(op)optDraw()}
+
 /* ===== calm.js: the "Wizard of Oz" pass. One big button per moment, almost no text, the stick figure everywhere.
    Everything that existed is still here, one gesture deeper: long-press / the ⋯ button for options, ⓘ for sources,
    More for libraries, coach, sound, data and settings. Loaded last so it only changes presentation. ===== */
@@ -1856,16 +1900,18 @@ var OPTID=null;
 function optSheet(id){if(busy())return;var a=aOf(id);if(!a)return;cur=a;sel=initSel(id,S.last.id==id?S.last:{});cfgApply(id);OPTID=id;optDraw()}
 function optSave(){cfgS()[OPTID]=cfgSnap();save()}
 function optDraw(){var a=cur,isS=a.id=="str",isY=a.id=="yoga",isB=a.id=="box",iv=isIv(),g=ART[a.id]||["#2a6f6f","#10303a"],
+ box=isB?'<div class="oprow"><b>Routine</b>'+seg([["am","Amateur"],["pro","Pro"],["custom","Custom"]],S.bx.r,"optBx")+'</div><div class="oprow"><b>Round</b>'+seg([["120","2 min"],["180","3 min"]],String(S.bx.rt),"optBt")+'</div><div class="oprow"><b>Rest</b>'+seg([["30","30 s"],["60","1 min"]],String(S.bx.rs),"optBs")+'</div>':"",
  lens=(isS||isY||isB||a.id=="med"||iv)?"":'<div class="oprow"><b>Length</b>'+seg([["15","15"],["30","30"],["45","45"],["60","60"],["0","∞"]],sel.open?"0":String(sel.min),"optLen")+'</div>',
  au=[["music","Music"]];if(AMBA.indexOf(a.id)>=0)au.push(["amb","Calm"]);au.push(["book","Book"],["pod","Talk"],["none","Quiet"]);
- sheet('<div class="ophead" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+cmFig(a.id)+'<h2>'+esc(a.n)+'</h2></div>'+lens+
+ sheet('<div class="ophead" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+cmFig(a.id)+'<h2>'+esc(a.n)+'</h2></div>'+lens+box+
   '<div class="oprow"><b>With</b>'+seg(au,sel.au,"optAu")+'</div>'+
   '<div class="opmore"><button class="tx" onclick="closeSheet();setup(\''+a.id+'\',true)">More options</button></div>'+
   '<button class="pri opgo" onclick="closeSheet();cmGo(\''+a.id+'\',0)">Start</button>',optDraw)}
+function optBx(v){bxSet('r',v);if(v=='custom'){closeSheet();bxSheet('c')}else optDraw()}function optBt(v){bxSet('t',+v)}function optBs(v){bxSet('s',+v)}
 function optLen(v){if(v=="0"){sel.open=true;sel.min=30}else{sel.open=false;sel.min=+v}optSave();optDraw()}
 function optAu(v){sel.au=v;optSave();optDraw()}
 /* ---------- run: figure, time, one line, one button ---------- */
-function rvInit(){var ok=PAGE=="run"&&$id("buddy")&&$id("cue")&&$id("pz");if(!ok){if(document.body.dataset.rv)document.body.dataset.rv="";return false}
+function rvInit(){var ok=PAGE=="run"&&$id("buddy")&&$id("cue")&&$id("pz");if(!ok){if(document.body.dataset.rv=="1")document.body.dataset.rv="";return false}
  if(document.body.dataset.rv=="1"&&$id("pz").className=="cmpz")return true;document.body.dataset.rv="1";
  var g=ART[cur.id]||["#2a6f6f","#10303a"],b=$id("buddy");if(b)b.style.cssText="position:relative;overflow:hidden";
  document.documentElement.style.setProperty("--rv1",g[0]);document.documentElement.style.setProperty("--rv2",g[1]);
@@ -1933,6 +1979,34 @@ var _paC=progAct;progAct=function(id){_paC(id);var a=$id("app"),ac=aOf(id),s=aSt
  var top=document.createElement("div");top.className="cm";top.innerHTML='<div class="cmsum" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+cmFig(id)+'<h1 class="lt">'+esc(ac.n)+'</h1></div>'+
   '<div class="pnum"><div><b>'+dm(s.wm)+'</b><small>This week</small></div><div><b>'+dm(s.min)+'</b><small>All time</small></div></div><div class="spark7" role="img" aria-label="Last 7 days">'+days.map(function(v,i){return'<div><i style="height:'+Math.max(4,Math.round(v/mx*64))+'px"></i><small>'+dl[i]+'</small></div>'}).join("")+'</div>';
  top.appendChild(box);nav.insertAdjacentElement("afterend",top)};
+/* ===================== third pass: the remaining pages ===================== */
+/* ---- Drive (voice only): same figure, time, Pause ---- */
+var _viewV=view;view=function(){_viewV();var v=document.querySelector("#app .voice");if(!v){if(document.body.dataset.rv=="v")document.body.dataset.rv="";return}
+ document.body.dataset.rv="v";var g=ART[cur.id]||["#2a6f6f","#10303a"];document.documentElement.style.setProperty("--rv1",g[0]);document.documentElement.style.setProperty("--rv2",g[1]);
+ var pz=$id("pz");if(pz)pz.className="cmpz";var e=v.querySelector("button[onclick='done()']");if(e){e.className="cmend";e.textContent="End"}
+ v.querySelectorAll("small,p").forEach(function(x){if(/Eyes on the road|voice only/.test(x.textContent))x.remove()})};
+/* ---- About: a figure, the name, four rows ---- */
+var _aboutC=aboutPage;aboutPage=function(){_aboutC();var a=$id("app"),nav=a.querySelector(".nav");if(!nav)return;var sup=dp().sup;
+ var cards=[],h=null;a.querySelectorAll("h3.gh").forEach(function(x){cards.push([x.textContent,x.nextElementSibling])});
+ var get=function(t){var r=cards.filter(function(c){return c[0]==t})[0];return r?r[1].outerHTML:""};
+ var g=ART.yoga||["#2a6f6f","#10303a"];
+ var body='<div class="cm"><div class="cmsum" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+cmFig("yoga")+'<h1 class="lt">Ponumika</h1><p>by Parso</p></div>'+
+  grp("",[li("♥","Supporter badge",sup?"Thank you":"","","supSheet()"),li("🔒","Principles","","","abSheet('Principles')"),li("📚","Evidence and credits","","","abSheet('Credits')"),li("⚕︎","Please note","","","abSheet('Please note')")])+'</div>';
+ window.AB_HTML={Principles:get("Principles"),Credits:get("Credits")+get("Evidence behind the tips")+get("Music and sound credits"),"Please note":get("Please note")};
+ nav.insertAdjacentHTML("afterend",body);var x=nav.nextElementSibling.nextElementSibling;while(x){var n=x.nextElementSibling;x.remove();x=n}var h=a.querySelector("h1.lt:not(.cmsum h1)");if(h&&!h.closest(".cm"))h.remove()};
+function abSheet(k){sheet(shHead(k)+(AB_HTML[k]||""))}
+/* ---- Awards: a figure and a row of dots per activity ---- */
+awardsSheet=function(){var AB=allBadges(),ge=globalBadges(),dots=function(L){return'<span class="dots">'+L.map(function(b){return'<i class="'+(b.e?"on":"")+'" title="'+esc(b.l)+'"></i>'}).join("")+'</span>'};
+ sheet(shHead("Awards")+'<div class="list">'+(ge.length?'<div class="li" style="cursor:default"><span class="pth" style="background:linear-gradient(160deg,#ffc247,#f07e3a)"></span><span class="ltx"><span class="lt">Overall</span></span>'+dots(ge)+'</div>':"")+
+  A.map(function(a){var L=ladder(a.id);return L.length?'<div class="li" style="cursor:default">'+pth(a.id)+'<span class="ltx"><span class="lt">'+esc(a.n)+'</span></span>'+dots(L)+'</div>':""}).join("")+'</div>',awardsSheet)};
+/* ---- Audio: choose, then play ---- */
+var _audC=audSheet;audSheet=function(){_audC();var p=document.querySelector("#sheet .shp");if(!p)return;var info=[];
+ p.querySelectorAll(":scope>small.gf,:scope>.card,:scope>p.note").forEach(function(x){if(/Music matched|bundled|No pick|No sound/.test(x.textContent))info.push(x)});
+ if(info.length){var d=document.createElement("details");d.className="dis";d.innerHTML='<summary><span>About this</span></summary><div class="disb"></div>';info.forEach(function(x){d.querySelector(".disb").appendChild(x)});p.appendChild(d)}};
+/* ---- empty states get the figure ---- */
+function emptyFig(t,id){return'<div class="cmempty"><span class="cmfig" aria-hidden="true" style="background:linear-gradient(160deg,'+(ART[id]||["#2a6f6f"])[0]+','+(ART[id]||["","#10303a"])[1]+')">'+tileFig(id)+'</span><span>'+t+'</span></div>'}
+var _cuC=cuList;cuList=function(){_cuC();document.querySelectorAll("#sheet .note").forEach(function(n){if(/None yet/.test(n.textContent))n.outerHTML=emptyFig("Nothing yet","yoga")})};
+var _dfC=defSheet;defSheet=function(){_dfC();document.querySelectorAll("#sheet .shp > p, #sheet .shp > small").forEach(function(n){if(/Activities that skip setup|None yet/.test(n.textContent))n.remove()});var q=document.querySelector("#sheet .shp");if(q&&/None yet/.test(q.textContent)){q.querySelectorAll("p,small,.note").forEach(function(n){if(/None yet|first time you start/.test(n.textContent))n.outerHTML=emptyFig("Nothing saved","walk")})}};
 
 /* ---- start ---- */
 home();load().then(function(){if(!cur&&!run)home()});

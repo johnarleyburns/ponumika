@@ -44,16 +44,18 @@ var OPTID=null;
 function optSheet(id){if(busy())return;var a=aOf(id);if(!a)return;cur=a;sel=initSel(id,S.last.id==id?S.last:{});cfgApply(id);OPTID=id;optDraw()}
 function optSave(){cfgS()[OPTID]=cfgSnap();save()}
 function optDraw(){var a=cur,isS=a.id=="str",isY=a.id=="yoga",isB=a.id=="box",iv=isIv(),g=ART[a.id]||["#2a6f6f","#10303a"],
+ box=isB?'<div class="oprow"><b>Routine</b>'+seg([["am","Amateur"],["pro","Pro"],["custom","Custom"]],S.bx.r,"optBx")+'</div><div class="oprow"><b>Round</b>'+seg([["120","2 min"],["180","3 min"]],String(S.bx.rt),"optBt")+'</div><div class="oprow"><b>Rest</b>'+seg([["30","30 s"],["60","1 min"]],String(S.bx.rs),"optBs")+'</div>':"",
  lens=(isS||isY||isB||a.id=="med"||iv)?"":'<div class="oprow"><b>Length</b>'+seg([["15","15"],["30","30"],["45","45"],["60","60"],["0","∞"]],sel.open?"0":String(sel.min),"optLen")+'</div>',
  au=[["music","Music"]];if(AMBA.indexOf(a.id)>=0)au.push(["amb","Calm"]);au.push(["book","Book"],["pod","Talk"],["none","Quiet"]);
- sheet('<div class="ophead" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+cmFig(a.id)+'<h2>'+esc(a.n)+'</h2></div>'+lens+
+ sheet('<div class="ophead" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+cmFig(a.id)+'<h2>'+esc(a.n)+'</h2></div>'+lens+box+
   '<div class="oprow"><b>With</b>'+seg(au,sel.au,"optAu")+'</div>'+
   '<div class="opmore"><button class="tx" onclick="closeSheet();setup(\''+a.id+'\',true)">More options</button></div>'+
   '<button class="pri opgo" onclick="closeSheet();cmGo(\''+a.id+'\',0)">Start</button>',optDraw)}
+function optBx(v){bxSet('r',v);if(v=='custom'){closeSheet();bxSheet('c')}else optDraw()}function optBt(v){bxSet('t',+v)}function optBs(v){bxSet('s',+v)}
 function optLen(v){if(v=="0"){sel.open=true;sel.min=30}else{sel.open=false;sel.min=+v}optSave();optDraw()}
 function optAu(v){sel.au=v;optSave();optDraw()}
 /* ---------- run: figure, time, one line, one button ---------- */
-function rvInit(){var ok=PAGE=="run"&&$id("buddy")&&$id("cue")&&$id("pz");if(!ok){if(document.body.dataset.rv)document.body.dataset.rv="";return false}
+function rvInit(){var ok=PAGE=="run"&&$id("buddy")&&$id("cue")&&$id("pz");if(!ok){if(document.body.dataset.rv=="1")document.body.dataset.rv="";return false}
  if(document.body.dataset.rv=="1"&&$id("pz").className=="cmpz")return true;document.body.dataset.rv="1";
  var g=ART[cur.id]||["#2a6f6f","#10303a"],b=$id("buddy");if(b)b.style.cssText="position:relative;overflow:hidden";
  document.documentElement.style.setProperty("--rv1",g[0]);document.documentElement.style.setProperty("--rv2",g[1]);
@@ -121,3 +123,31 @@ var _paC=progAct;progAct=function(id){_paC(id);var a=$id("app"),ac=aOf(id),s=aSt
  var top=document.createElement("div");top.className="cm";top.innerHTML='<div class="cmsum" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+cmFig(id)+'<h1 class="lt">'+esc(ac.n)+'</h1></div>'+
   '<div class="pnum"><div><b>'+dm(s.wm)+'</b><small>This week</small></div><div><b>'+dm(s.min)+'</b><small>All time</small></div></div><div class="spark7" role="img" aria-label="Last 7 days">'+days.map(function(v,i){return'<div><i style="height:'+Math.max(4,Math.round(v/mx*64))+'px"></i><small>'+dl[i]+'</small></div>'}).join("")+'</div>';
  top.appendChild(box);nav.insertAdjacentElement("afterend",top)};
+/* ===================== third pass: the remaining pages ===================== */
+/* ---- Drive (voice only): same figure, time, Pause ---- */
+var _viewV=view;view=function(){_viewV();var v=document.querySelector("#app .voice");if(!v){if(document.body.dataset.rv=="v")document.body.dataset.rv="";return}
+ document.body.dataset.rv="v";var g=ART[cur.id]||["#2a6f6f","#10303a"];document.documentElement.style.setProperty("--rv1",g[0]);document.documentElement.style.setProperty("--rv2",g[1]);
+ var pz=$id("pz");if(pz)pz.className="cmpz";var e=v.querySelector("button[onclick='done()']");if(e){e.className="cmend";e.textContent="End"}
+ v.querySelectorAll("small,p").forEach(function(x){if(/Eyes on the road|voice only/.test(x.textContent))x.remove()})};
+/* ---- About: a figure, the name, four rows ---- */
+var _aboutC=aboutPage;aboutPage=function(){_aboutC();var a=$id("app"),nav=a.querySelector(".nav");if(!nav)return;var sup=dp().sup;
+ var cards=[],h=null;a.querySelectorAll("h3.gh").forEach(function(x){cards.push([x.textContent,x.nextElementSibling])});
+ var get=function(t){var r=cards.filter(function(c){return c[0]==t})[0];return r?r[1].outerHTML:""};
+ var g=ART.yoga||["#2a6f6f","#10303a"];
+ var body='<div class="cm"><div class="cmsum" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+cmFig("yoga")+'<h1 class="lt">Ponumika</h1><p>by Parso</p></div>'+
+  grp("",[li("♥","Supporter badge",sup?"Thank you":"","","supSheet()"),li("🔒","Principles","","","abSheet('Principles')"),li("📚","Evidence and credits","","","abSheet('Credits')"),li("⚕︎","Please note","","","abSheet('Please note')")])+'</div>';
+ window.AB_HTML={Principles:get("Principles"),Credits:get("Credits")+get("Evidence behind the tips")+get("Music and sound credits"),"Please note":get("Please note")};
+ nav.insertAdjacentHTML("afterend",body);var x=nav.nextElementSibling.nextElementSibling;while(x){var n=x.nextElementSibling;x.remove();x=n}var h=a.querySelector("h1.lt:not(.cmsum h1)");if(h&&!h.closest(".cm"))h.remove()};
+function abSheet(k){sheet(shHead(k)+(AB_HTML[k]||""))}
+/* ---- Awards: a figure and a row of dots per activity ---- */
+awardsSheet=function(){var AB=allBadges(),ge=globalBadges(),dots=function(L){return'<span class="dots">'+L.map(function(b){return'<i class="'+(b.e?"on":"")+'" title="'+esc(b.l)+'"></i>'}).join("")+'</span>'};
+ sheet(shHead("Awards")+'<div class="list">'+(ge.length?'<div class="li" style="cursor:default"><span class="pth" style="background:linear-gradient(160deg,#ffc247,#f07e3a)"></span><span class="ltx"><span class="lt">Overall</span></span>'+dots(ge)+'</div>':"")+
+  A.map(function(a){var L=ladder(a.id);return L.length?'<div class="li" style="cursor:default">'+pth(a.id)+'<span class="ltx"><span class="lt">'+esc(a.n)+'</span></span>'+dots(L)+'</div>':""}).join("")+'</div>',awardsSheet)};
+/* ---- Audio: choose, then play ---- */
+var _audC=audSheet;audSheet=function(){_audC();var p=document.querySelector("#sheet .shp");if(!p)return;var info=[];
+ p.querySelectorAll(":scope>small.gf,:scope>.card,:scope>p.note").forEach(function(x){if(/Music matched|bundled|No pick|No sound/.test(x.textContent))info.push(x)});
+ if(info.length){var d=document.createElement("details");d.className="dis";d.innerHTML='<summary><span>About this</span></summary><div class="disb"></div>';info.forEach(function(x){d.querySelector(".disb").appendChild(x)});p.appendChild(d)}};
+/* ---- empty states get the figure ---- */
+function emptyFig(t,id){return'<div class="cmempty"><span class="cmfig" aria-hidden="true" style="background:linear-gradient(160deg,'+(ART[id]||["#2a6f6f"])[0]+','+(ART[id]||["","#10303a"])[1]+')">'+tileFig(id)+'</span><span>'+t+'</span></div>'}
+var _cuC=cuList;cuList=function(){_cuC();document.querySelectorAll("#sheet .note").forEach(function(n){if(/None yet/.test(n.textContent))n.outerHTML=emptyFig("Nothing yet","yoga")})};
+var _dfC=defSheet;defSheet=function(){_dfC();document.querySelectorAll("#sheet .shp > p, #sheet .shp > small").forEach(function(n){if(/Activities that skip setup|None yet/.test(n.textContent))n.remove()});var q=document.querySelector("#sheet .shp");if(q&&/None yet/.test(q.textContent)){q.querySelectorAll("p,small,.note").forEach(function(n){if(/None yet|first time you start/.test(n.textContent))n.outerHTML=emptyFig("Nothing saved","walk")})}};

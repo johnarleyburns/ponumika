@@ -32,3 +32,6 @@ Ponumika is the superset of Platterhead (music), Voxglass (audiobooks) and Cladi
 
 ## Open decisions
 Bundle ids (`guru.parso.ponumika[.watchkitapp]`), Apple team id, license, SwiftData vs GRDB, final deployment targets; (licence decided: GPL-3.0-or-later with App Store Exception).
+
+## Boxing routines (2026-12-20)
+Routines: Amateur (default: 2 jump rope, 2 shadow boxing, 4 heavy bag, 1 speed bag, 1 abs), Pro (every section doubled), Custom (rounds per section). Both default routines have a 5 min warm-up and 5 min cool-down (each can be Off, 5 or 10 min, or stepped). Round time (2 or 3 min, or stepped in 15 s) and rest (30 s or 1 min, or stepped in 5 s) are always configurable. Amateur defaults to 2 min / 30 s, Pro to 3 min / 1 min, and the user's changes stick. Prototype: `prototype/src/boxr.js`.
