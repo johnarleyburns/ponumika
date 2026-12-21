@@ -36,3 +36,5 @@ Rules for every screen, phone, iPad and watch:
 6. **Summary:** a smiling figure, "Nice.", one line, Done. Notes, zones and exports sit under More.
 
 Prototype: `prototype/src/calm.js` (loaded last) plus the "calm layer" block in `system.css`.
+
+Second pass: the same rules apply to Strength (figure, one exercise, Weight and Reps, Log set; RPE under Effort; only the next exercise shown; Settings under ⋯), Yoga and Boxing (pose or round, one timer, Pause, only the next item), Calendar (month, the day, one ＋; New activity lives under More, Activities), and Progress (one ring and total, a figure row per activity, Awards, Tests, Listening and Data at the bottom; each activity shows this week, all time and seven days, with the rest under More).

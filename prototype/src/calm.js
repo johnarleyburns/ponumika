@@ -1,7 +1,7 @@
 /* ===== calm.js: the "Wizard of Oz" pass. One big button per moment, almost no text, the stick figure everywhere.
    Everything that existed is still here, one gesture deeper: long-press / the ⋯ button for options, ⓘ for sources,
    More for libraries, coach, sound, data and settings. Loaded last so it only changes presentation. ===== */
-function pgAttr(){try{document.body.dataset.pg=PAGE}catch(e){}}
+function pgAttr(){try{document.body.dataset.pg=PAGE;if(PAGE!="run")document.body.dataset.sr=""}catch(e){}}
 var _tbarC=tbar;tbar=function(a){var r=_tbarC(a);pgAttr();return r};
 var _noTbC=noTb;noTb=function(){_noTbC();pgAttr()};
 /* ---------- one-tap start: no setup page unless you ask ---------- */
@@ -87,3 +87,37 @@ var _libPageC=libPage;libPage=function(){_libPageC();var l=document.querySelecto
  var _tp=testsPage;testsPage=function(b){_tp(b);var n=document.querySelector("#app .note");if(n)n.remove()};
  var _lp=langPage;langPage=function(){_lp();var n=document.querySelector("#app .note");if(n)n.textContent="Hebrew and Persian mirror the layout."};
  var _dp=doorsPage;doorsPage=function(){_dp();var n=document.querySelector("#app .note");if(n)n.remove()}})();
+/* ===================== second pass: Strength, Yoga, Boxing, Calendar, Progress ===================== */
+/* ---- Strength run: figure, one exercise, weight and reps, Log set ---- */
+function strCalm(){var a=$id("app");if(!a)return;document.body.dataset.sr="1";var g=ART.str||["#2a6f6f","#10303a"];document.documentElement.style.setProperty("--rv1",g[0]);document.documentElement.style.setProperty("--rv2",g[1]);
+ var lp=$id("lp");if(lp&&!lp.closest("details")){var lab=lp.closest("label");if(lab){var d=document.createElement("details");d.className="dis effort";d.innerHTML='<summary><span>Effort</span></summary><div class="disb"></div>';lab.parentNode.insertBefore(d,lab);d.querySelector(".disb").appendChild(lab)}}
+ var h=null;a.querySelectorAll("h3.gh").forEach(function(x){if(/^Up next$/i.test(x.textContent))h=x});
+ if(h){var l=h.nextElementSibling;if(l&&l.classList.contains("list")){var li=l.children;for(var i=li.length-2;i>=1;i--)li[i].remove();var last=l.lastElementChild;if(last&&li.length>1){}h.remove()}}
+ var r=$id("rest");if(r)r.style.display=(run&&run.rest>0)?"":"none"}
+var _rsC=renderStr;renderStr=function(){_rsC.apply(this,arguments);strCalm()};
+var _usC=updStr;updStr=function(){_usC.apply(this,arguments);var r=$id("rest");if(r&&run)r.style.display=run.rest>0?"":"none"};
+var _rmC=runMoreSheet;runMoreSheet=function(){_rmC();var l=document.querySelector("#sheet .shp .list");if(l)l.insertAdjacentHTML("afterbegin",li("⚙︎","Settings","","","actSet()"))};
+var _bkC=backRun;backRun=function(){document.body.dataset.sr="";return _bkC.apply(this,arguments)};
+/* ---- Calendar: the month, the day, one plus ---- */
+var _calC=calTab;calTab=function(){_calC();var a=$id("app");if(!a)return;
+ var tail=a.lastElementChild;if(tail&&tail.classList.contains("list")&&/New activity/.test(tail.textContent))tail.remove();else a.querySelectorAll(".list").forEach(function(x){if(/My activities/.test(x.textContent))x.remove()});
+ var sc=a.querySelector(".cah2 .tx");if(sc){sc.className="cmplus";sc.setAttribute("aria-label","Schedule");sc.textContent="＋"}
+ var n=a.querySelector("p.note");if(n&&/Nothing scheduled/.test(n.textContent)){var f=document.createElement("div");f.className="cmempty";f.innerHTML='<span class="cmfig" aria-hidden="true" style="background:linear-gradient(160deg,'+(ART.yoga||["#2a6f6f"])[0]+','+(ART.yoga||["","#10303a"])[1]+')">'+tileFig("yoga")+'</span><span>Nothing planned</span>';n.replaceWith(f)}};
+/* ---- Progress: one number, a row per activity ---- */
+function pth(id){var g=ART[id]||["#2a6f6f","#10303a"];return'<span class="pth" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')" aria-hidden="true">'+tileFig(id)+'</span>'}
+function prRow(t,sub,val,fn,id){return'<button class="li prr" onclick="'+fn+'">'+(id?pth(id):'')+'<span class="ltx"><span class="lt">'+t+'</span>'+(sub?'<small>'+sub+'</small>':'')+'</span><span class="lv">'+(val||"")+'</span><span class="chv" aria-hidden="true">›</span></button>'}
+prog=function(){stop();run=null;mpUpd();PAGE="prog";tbar("prog");var per=PG.per,m={},tr=0,AB=allBadges(),earned=AB.filter(function(b){return b.e}).length;
+ S.hist.forEach(function(h){if(!inPer(h,per))return;var id=hid(h);m[id]=(m[id]||0)+h.min;tr+=h.min});
+ var ids=Object.keys(m).filter(function(i){return aOf(i)}).sort(function(a,b){return m[b]-m[a]}),acc=0,st=ids.map(function(id){var i=A.indexOf(aOf(id)),a0=acc/tr*100;acc+=m[id];return PC[(i<0?13:i)%PC.length]+" "+a0.toFixed(2)+"% "+(acc/tr*100).toFixed(2)+"%"}).join(","),
+ ring=tr?'conic-gradient('+st+')':'var(--line)';
+ $('<div class="cm"><div class="cph"><h1 class="lt">Progress</h1></div>'+seg([["today","Today"],["week","Week"],["all","All"]],per,"setPer")+
+ '<div class="prh"><div class="pie" role="img" aria-label="Time by activity" style="background:'+ring+'"><span>'+(tr?dm(tr):"0")+'</span></div></div>'+
+ (ids.length?'<div class="list">'+ids.map(function(id){return prRow(esc(aOf(id).n),"",dm(m[id]),"progAct('"+id+"')",id)}).join("")+'</div>':'<div class="cmempty"><span>Nothing yet</span></div>')+
+ '<div class="list" style="margin-top:16px">'+prRow("Awards","",earned+" of "+AB.length,"awardsSheet()")+prRow("Tests","","","testsPage('prog()')")+prRow("Listening","","","listenPage('prog()')")+prRow("Data","",S.hist.length+"","dataSheet()")+'</div><div style="height:30px"></div></div>')};
+var _paC=progAct;progAct=function(id){_paC(id);var a=$id("app"),ac=aOf(id),s=aStats(id),now=Date.now(),g=ART[id]||["#2a6f6f","#10303a"],days=[],dl=[],mx=1;
+ for(var i=6;i>=0;i--){var d0=dayStart(now)-i*DAY,v=sum(s.L.filter(function(h){return h.d>=d0&&h.d<d0+DAY}),function(h){return h.min});days.push(v);mx=Math.max(mx,v);dl.push(new Date(d0).toLocaleDateString(undefined,{weekday:"narrow"}))}
+ var nav=a.querySelector(".nav"),rest=[];var x=nav&&nav.nextElementSibling;while(x){rest.push(x);x=x.nextElementSibling}
+ var box=document.createElement("details");box.className="dis cmmore";box.innerHTML='<summary><span>More</span></summary><div class="disb"></div>';rest.forEach(function(n){box.querySelector(".disb").appendChild(n)});
+ var top=document.createElement("div");top.className="cm";top.innerHTML='<div class="cmsum" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+cmFig(id)+'<h1 class="lt">'+esc(ac.n)+'</h1></div>'+
+  '<div class="pnum"><div><b>'+dm(s.wm)+'</b><small>This week</small></div><div><b>'+dm(s.min)+'</b><small>All time</small></div></div><div class="spark7" role="img" aria-label="Last 7 days">'+days.map(function(v,i){return'<div><i style="height:'+Math.max(4,Math.round(v/mx*64))+'px"></i><small>'+dl[i]+'</small></div>'}).join("")+'</div>';
+ top.appendChild(box);nav.insertAdjacentElement("afterend",top)};
