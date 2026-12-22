@@ -121,3 +121,11 @@ body.wbody{display:flex;flex-direction:column;align-items:center;justify-content
 .wstrip{height:48px;flex:none}.wfr{height:48px;align-items:flex-start;overflow:hidden}.wfr i{height:48px;flex:0 0 calc(50% - 1.5px);min-width:0}
 .wstrip.pz{height:46px}.wstrip.pz img{height:46px}
 .wfr,.wfr i{margin:0!important}
+/* back = large bottom bar in the scroll area, never a top button */
+.wv.hasbk,.wv.hasbk.hs{padding-top:7px}
+.bk,.wv.hs .bk{position:sticky;left:auto;top:auto;bottom:4px;display:block;width:100%;height:40px;margin:10px 0 0;border-radius:20px;border:0;background:#48484c;color:#fff;font-size:var(--w-body);font-weight:600;line-height:40px;padding:0;z-index:5;box-shadow:0 -6px 8px -2px rgba(0,0,0,.55)}
+.mh{justify-content:center}
+.fbar{position:sticky;bottom:4px;display:flex;gap:6px;margin-top:8px;z-index:4;background:#000;padding-top:4px;box-shadow:0 -6px 8px -2px rgba(0,0,0,.55)}.fbar .pill{flex:1;margin:0;height:40px;font-size:var(--w-body)}
+.fbar.fb2{bottom:54px}
+.wv:has(.fb3) .bk{display:none}.fbar.fb3{bottom:4px}.fb3 .pill:nth-child(2){flex:2}.fb3 .pill:nth-child(1),.fb3 .pill:nth-child(3){flex:1;font-size:var(--w-title)}
+.nmb{min-height:30px;width:100%;justify-content:space-between}

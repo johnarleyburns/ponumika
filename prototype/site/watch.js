@@ -62,14 +62,14 @@ PGS.push(["Today",function(){var sg=suggestion(),c=sg&&sg.ctx,h=ph("Today");
  var td=c?c.today:[];h+='<p class="gh2">Today so far</p><div class="chips">'+(td.length?td.map(function(x){return'<span class="chip">'+esc2(name(hid(x)))+" · "+(x.min||1)+'m</span>'}).join(""):'<span class="chip">Nothing yet · your first one counts</span>')+'</div>';
  var ne=nextEv();if(ne)h+='<p class="gh2">Next up</p><button class="row" data-a="sched"><span class="dot" style="background:'+grad(ne.e.act)+'"></span><span class="rx">'+esc2(calName(ne.e))+'<small>'+dlabel(ne.s)+" · "+t12(ne.e.time)+'</small></span><span class="ch">›</span></button>';
  return h}]);
-PGS.push(["Calendar",function(){var td=new Date(),h=ph("Calendar")+'<div style="display:flex;gap:5px;margin-bottom:2px"><button class="pill sm" data-a="newev" data-s="'+iso(td)+'" style="margin:0">＋ New</button><button class="pill g sm" data-a="cal" style="margin:0">Month</button></div>',n0=new Date(),hm=pad(n0.getHours())+":"+pad(n0.getMinutes());
+PGS.push(["Calendar",function(){var td=new Date(),h=ph("Calendar"),n0=new Date(),hm=pad(n0.getHours())+":"+pad(n0.getMinutes());
  for(var d=0;d<14;d++){var dt=new Date(td.getFullYear(),td.getMonth(),td.getDate()+d),s=iso(dt),occ=calOcc(s),done=d==0?S.hist.filter(function(x){return x.d&&iso(x.d)==s&&!x.rest}):[];
   if(d>0&&!occ.length)continue;
-  h+='<div class="dh"><b>'+dlabel(s)+'</b><span>'+(d<2?dt.toLocaleDateString(undefined,{weekday:"short",day:"numeric"}):"")+'</span><button data-a="newev" data-s="'+s+'" aria-label="Schedule on '+esc2(dlabel(s))+'">＋</button></div>';
+  h+='<div class="dh"><b>'+dlabel(s)+'</b><span>'+(d<2?dt.toLocaleDateString(undefined,{weekday:"short",day:"numeric"}):"")+'</span></div>';
   if(!occ.length&&!done.length)h+='<p class="t2" style="margin:0 4px 4px">Nothing scheduled.</p>';
   occ.forEach(function(e){var dn=calDone(e,s),late=d==0&&!dn&&e.time<hm;h+='<button class="row ev" data-hold="1" data-a="ev" data-id="'+e.id+'" data-s="'+s+'"><span class="et">'+t12(e.time).replace(" ","<br>")+'</span><span class="bar" style="background:'+colors(e.act)[0]+'"></span><span class="rx">'+esc2(calName(e))+'<small>'+lenTxt(e)+(dn?" · Done":late?" · Missed":"")+'</small></span><span class="acc">'+(dn?"✓":"")+'</span></button>'});
   done.forEach(function(x){h+='<div class="row" style="opacity:.8"><span class="dot" style="background:'+grad(hid(x))+'"></span><span class="rx">'+esc2(name(hid(x)))+'<small>'+(x.min||1)+' min · logged</small></span><span class="acc">✓</span></div>'})}
- return h+'<p class="t2" style="text-align:center;margin:8px 0 2px">Hold an item to edit or delete</p>'}]);
+ return h+'<p class="t2" style="text-align:center;margin:8px 0 2px">Hold an item to edit or delete</p><div class="fbar"><button class="pill" data-a="newev" data-s="'+iso(td)+'">＋ New</button><button class="pill g" data-a="cal">Month</button></div>'}]);
 PGS.push(["Activities",function(){var h=ph("Activities");CATS.forEach(function(g){h+='<p class="gh2">'+esc2(g[0])+'</p><div class="gg">'+g[1].map(function(id){return'<button class="tl" data-a="pick" data-id="'+id+'" style="background:'+grad(id)+'" aria-label="'+esc2(name(id))+'">'+sfig(id)+'<b>'+esc2(name(id))+'</b></button>'}).join("")+(g[0]=="Exercise"?'<button class="tl add" data-a="newact">＋ New</button>':"")+'</div>'});return h}]);
 PGS.push(["Progress",function(){var w=weekMin(),pct=Math.min(1,w/150),days=[],mx=1;for(var i=6;i>=0;i--){var m=dayMin(i);days.push(m);mx=Math.max(mx,m)}var lab=["S","M","T","W","T","F","S"],nd=new Date();
  var bars='<div style="display:flex;align-items:flex-end;gap:5px;height:50px;margin:6px 4px 2px">'+days.map(function(m,i){var dd=new Date(nd.getTime()-(6-i)*864e5);return'<div style="flex:1;text-align:center"><div style="height:'+Math.max(3,m/mx*38)+'px;background:'+(i==6?"#35e4d4":"#1d6f63")+';border-radius:4px"></div><div class="t2" style="font-size:var(--w-cap)">'+lab[dd.getDay()]+'</div></div>'}).join("")+'</div>';
@@ -137,7 +137,7 @@ SCR.set=function(){var sw=function(k,l,sub){return'<button class="row" data-a="t
 function render(reset,dir){var s=top(),wv=q("#wv"),sc=wv.scrollTop;if(!SCR[s.id])return;
  var key=s.id+(s.id=="run"&&R?R.page:"")+(s.id=="app"?s.p.pg:""),bk=s.id!="face"&&s.id!="run"&&s.id!="app"&&st.stack.length>1;
  var html=SCR[s.id](s.p||{}),hs=html.indexOf('<div class="shero"')==0;wv.className="wv"+(s.id=="face"?" full":"")+(bk?(hs?" hasbk hs":" hasbk"):"")+(s.id=="run"?" run":"")+(dir?(dir>0?" sl":" sr"):"");
- wv.innerHTML=html+(bk?'<button class="bk" data-a="back" aria-label="Back">‹</button>':"");wv.scrollTop=(!reset&&key==lastKey)?sc:0;lastKey=key;
+ wv.innerHTML=html+(bk?'<button class="bk" data-a="back" aria-label="Back">‹ Back</button>':"");wv.scrollTop=(!reset&&key==lastKey)?sc:0;lastKey=key;
  var d=q("#dots");d.innerHTML=s.id=="run"&&R?R.pages.map(function(_,i){return'<i class="'+(i==R.page?"on":"")+'"></i>'}).join(""):s.id=="app"?PGS.map(function(_,i){return'<i class="'+(i==(s.p.pg||0)?"on":"")+'"></i>'}).join(""):"";
  q("#scr").classList.toggle("dimmed",st.dim);if(R)lastSig=sig()}
 /* ---------- actions ---------- */
@@ -211,7 +211,7 @@ function cmInit(){if(!CM){var n=new Date();CM={y:n.getFullYear(),m:n.getMonth()}
 SCR.cal=function(){cmInit();var y=CM.y,m=CM.m,first=new Date(y,m,1),lead=(first.getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),td=iso(new Date()),cells="",i;
  for(i=0;i<lead;i++)cells+="<span></span>";
  for(i=1;i<=dim;i++){var s=y+"-"+pad(m+1)+"-"+pad(i),n=calOcc(s).length,dn=S.hist.some(function(h){return h.d&&iso(h.d)==s&&!h.rest});cells+='<button class="mc'+(s==td?" td":"")+'" data-a="day" data-s="'+s+'" aria-label="'+esc2(isoDate(s).toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}))+(n?", "+n+" scheduled":"")+'">'+i+'<i class="'+(n?"on":dn?"dn":"")+'"></i></button>'}
- return'<div class="mh"><button data-a="mo" data-d="-1" aria-label="Previous month">‹</button><b>'+first.toLocaleDateString(undefined,{month:"short",year:"numeric"})+'</b><button data-a="mo" data-d="1" aria-label="Next month">›</button></div><div class="mw">'+DORD.map(function(x){return"<span>"+DN[x][0]+"</span>"}).join("")+'</div><div class="mg">'+cells+'</div><button class="pill sm" data-a="newev" data-s="'+td+'">＋ Schedule</button>'};
+ return'<div class="mh"><b>'+first.toLocaleDateString(undefined,{month:"short",year:"numeric"})+'</b></div><div class="mw">'+DORD.map(function(x){return"<span>"+DN[x][0]+"</span>"}).join("")+'</div><div class="mg">'+cells+'</div><button class="pill sm" data-a="newev" data-s="'+td+'">＋ Schedule</button><div class="fbar fb3"><button class="pill g" data-a="mo" data-d="-1" aria-label="Previous month">‹</button><button class="pill g" data-a="back" aria-label="Back">Back</button><button class="pill g" data-a="mo" data-d="1" aria-label="Next month">›</button></div>'};
 ACT.cal=function(){go("cal")};
 ACT.mo=function(d){cmInit();CM.m+= +d.d;if(CM.m<0){CM.m=11;CM.y--}if(CM.m>11){CM.m=0;CM.y++}render()};
 ACT.day=function(d){DAYV=d.s;st.stack=[{id:"face"},{id:"app",p:{pg:1}}];render(true,1)};
