@@ -156,3 +156,6 @@ html[data-dev=ipad] #mp{left:calc(var(--side) + var(--gutter));right:var(--gutte
 [data-rv="v"] .voice .nav .ib{width:44px;height:44px}
 [data-rv="v"] #buddy{border:0!important;background:linear-gradient(160deg,var(--rv1),var(--rv2))!important;border-radius:20px;margin-top:10px}[data-rv="v"] #buddy svg{height:min(36vh,300px)}
 [data-rv="v"] .nav .nt2{color:var(--ink,inherit)!important}
+/* sync 2026-12-27: race plan */
+.rpst{display:flex;align-items:center;gap:8px;padding:6px 4px}.rpst>span{flex:1;color:var(--mut);font-size:13px}.rpst b{min-width:64px;text-align:center;font-size:17px}
+.rprow{gap:10px}.rprow b{min-width:56px;text-align:right;font-variant-numeric:tabular-nums}.rpbar{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.rpbar i{display:block;height:100%;border-radius:4px;background:var(--acc)}.rpbar i.rpL{background:#8aa}.rpbar i.rpT{background:#e8b04a}

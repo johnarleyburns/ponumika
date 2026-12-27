@@ -38,3 +38,17 @@ Rules for every screen, phone, iPad and watch:
 Prototype: `prototype/src/calm.js` (loaded last) plus the "calm layer" block in `system.css`.
 
 Second pass: the same rules apply to Strength (figure, one exercise, Weight and Reps, Log set; RPE under Effort; only the next exercise shown; Settings under ⋯), Yoga and Boxing (pose or round, one timer, Pause, only the next item), Calendar (month, the day, one ＋; New activity lives under More, Activities), and Progress (one ring and total, a figure row per activity, Awards, Tests, Listening and Data at the bottom; each activity shows this week, all time and seven days, with the rest under More).
+
+## Watch rules from Cladiron (2026-12-27)
+
+Taken from `parso-workout-ios-app` field-test requirements W1 to W20 and the owner's own Watch requests. They apply to `Watch/` and to `prototype/site/watch.js`.
+
+1. **Nothing touchable in the top toolbar.** Titles, clock and status only. Actions live in the content or in a bottom bar.
+2. **Dismiss or Back is never floating.** It is the last item of the scrolling content. A screen that already has Done, Save or a ✓ has no Dismiss at all.
+3. **One floating bottom bar is allowed for the primary action of a run page:** a single large green ✓ (rest: skip rest; yoga: next pose; hold: finish hold), or − ✓ + on set entry (− and + change the focused weight by 5 lb or 2.5 kg, or reps by 1). Start on a start page may stay at the bottom; it is not a floating Dismiss.
+4. **Crown:** on set entry it changes the focused field (reps by 1, weight by 0.5); it never scrolls that page. Elsewhere it scrolls.
+5. **Rest** shows the countdown, the next set on one line, and the ✓. No weight or reps readouts, no +time buttons.
+6. **No explanatory hint text** on run pages (for example "Crown changes the highlighted box").
+7. **Pictures are optional.** Tap the exercise or pose name for the two exercise frames or the pose image, or turn on Settings → Pictures for an inline strip. Lists and rows on the Watch carry no images.
+8. **Cardio and intervals warm-up faces have no controls**; Pause, Skip and +1 live on the controls page. Cardio and interval summaries show Max HR and effort attribution.
+9. **Long names tick.** A pose or exercise name that does not fit scrolls once as a ticker (native); the prototype wraps to at most three lines.

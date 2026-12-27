@@ -145,3 +145,43 @@ The hidden-depth layer is built in `prototype/src/depth.js` and `depth2.js`. Tod
 - **Listening:** weekly time by kind and most played, counted locally; **Supporter:** $29.99 once, unlocks nothing, shown only in About and the More header.
 
 Not verifiable in a browser: HealthKit, BLE, CarPlay, widgets, real provider sign-in, offline cache, bit-perfect output. Those are native-only.
+
+## 8. Sync with the source apps (2026-12-27)
+
+Reviewed commits since the 2026-12-19 baseline: `parso-workout-ios-app` (Cladiron) 51 commits to `0fe868e` (#1024), `parso-tonearm` (Platterhead) 17 commits to `48240cd` (#608), `parso-voxglass` none (last commit 2026-12-14, README only; nothing to take).
+
+### 8a. From Cladiron
+
+| Change in Cladiron | Ponumika decision | Status |
+|---|---|---|
+| Runner and triathlete layer: Watch GPS routes, live route and goal on the run screen, laps and splits, distance totals and goals, gear, live elevation, live maps that move and zoom | Native-only run depth. Lives in Run (live) and Progress → activity page. Nothing new on Today. | Gap (native) |
+| Strava and Garmin history import, standard FIT, GPX, TCX; duplicates skipped by start time | Data → Import history. Merge-only, read on the device, nothing deleted (hard rule 1). | **Prototyped** (sheet; the web prototype does not read the files) |
+| Race plans from recent training with cited limits (10% longest step, taper, marathon/half rules) | Coach → Race plan. Every rule links its study; no study, no rule (hard rule 4). | **Prototyped** (5 km, 10 km, half, marathon, sprint and Olympic triathlon; the five citations from Cladiron's `CITATIONS.md`) |
+| Triathlon: phone and Watch, swim pace per 100, yard pools, bike cadence and power, recovery of interrupted legs | One more Cardio format beside Steady and Intervals. Same row, no new screen. | Gap (native) |
+| Dancing as a cardio type | Ponumika already has Dance as an activity. | Have |
+| One green cardio start page, 10 s get ready everywhere, countdowns keep running in the background (rest timers follow the clock) | Get ready is one remembered setting (default 10 s). All timers compute from the clock, never from a tick count. | Spec rule; native |
+| Heart rate on every start page, automatic connection; Watch HR on one line, kept in strength and warm-up | Heart rate is a status on the start sheet, never a step. Watch keeps it in the run header. | Spec rule; native |
+| Max HR and effort attribution on every cardio summary | Summary shows both under "More", not above the fold. | Spec rule; native |
+| Today: local greeting, Recent, recommendation card, mixed recommendations, strength picks never repeat a movement, one planner for the card and the pick | Ponumika's hero keeps its single suggestion. Adopt: one planner behind hero and "Something else"; never repeat one movement in a strength suggestion; Recent stays under "All activities". | Spec rule |
+| Coach Says removed (the on-device language model was too small and answered poorly) | Same stance: tips come from the cited rule engine; a language model may phrase, never decide or invent. Read with AI is reading, not coaching. | Align |
+| Strength flow trims: no images on plan, swap and add rows; swap and add always confirm from the details page; delete by swipe; rest shows only Next up with "Add exercise" when nothing is left | Adopted for the native build: swap and add always confirm from the details page, rows carry no images, rest shows only Next up. The web prototype's strength run is not changed. | Spec rule |
+| Watch field rules W1 to W20 (see docs/DESIGN_SYSTEM.md, "Watch rules from Cladiron") | Adopted. Two were already requested for Ponumika: single floating green check on Rest; Back or Dismiss never floating. | **Done** in `site/watch.js` |
+| All languages on phone, App Store and site, one CI guard; local decimal separators; activity names and Watch titles in the person's language | Ponumika ships the same guard: a string that is not in every catalog fails CI. | Gap (CI, native) |
+| App Store audit fixes: Apple Weather credit, Watch Bluetooth permission text, privacy text matching what the app does | Apple Weather credit and legal link added to About → Evidence and credits. Native checklist: Watch Info.plist has the Bluetooth usage string; privacy page states exactly "no accounts, no telemetry, nothing sent to us". | **Prototyped** (credit); checklist for release |
+| Release job removed the Watch location background mode and crashed Start run | Release workflow must never strip entitlements or background modes from the Watch target; CI checks the shipped Watch Info.plist. | Spec rule |
+
+### 8b. From Platterhead (Tonearm)
+
+| Change in Tonearm | Ponumika decision | Status |
+|---|---|---|
+| One search, in Find, combined with BPM, key and energy; My Music no longer has its own search | Matches Ponumika's design: Find is the only search door; Libraries → Music lists and adds only. Native Find adds Tempo, Key, Energy filters on the music section, fed by the Sound Index. | Align; filters Gap (native) |
+| Search shows results first, then one fix line per library that could not be searched | Find lists results immediately; each unsearched source adds one line with its fix ("Sign in to Dropbox again"). | Spec rule |
+| Search Box, Dropbox and OneDrive by name; match folder names; read artist and album tags when adding cloud songs | Cloud sources search file and folder names; tags are read on add so Music lists show artist and album, not file names. Google Drive stays out (no restricted-scope review). | Spec rule; native |
+| CarPlay: voice search, letter buttons, lists that play the right song | Drive door uses the same CarPlay list rules: letters, voice search, the tapped row is the song that plays. | Spec rule; native |
+| Remote sign-in: explain a rejected sign-in; several installs no longer sign each other out | Sources connect sheet shows the provider's reason in plain words; credentials stay in Keychain per app, never shared with other Parso apps' sessions. | Spec rule |
+| App Review prompt after positive listening | One system review prompt, on-device logic only, after a finished activity the person rated well. No analytics. | Spec rule |
+| Release tooling: attach a build without touching the listing; update listing text without touching screenshots | Reuse these scripts for Ponumika's release workflow. | Reuse |
+
+### 8c. From Voxglass
+
+No change since 2026-12-14. The existing rows stand. The narration, SwiftFlac and SwiftLameMP3 specs are not in v1.
