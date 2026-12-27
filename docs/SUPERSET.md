@@ -158,7 +158,7 @@ Reviewed commits since the 2026-12-19 baseline: `parso-workout-ios-app` (Cladiro
 | Strava and Garmin history import, standard FIT, GPX, TCX; duplicates skipped by start time | Data → Import history. Merge-only, read on the device, nothing deleted (hard rule 1). | **Prototyped** (sheet; the web prototype does not read the files) |
 | Race plans from recent training with cited limits (10% longest step, taper, marathon/half rules) | Coach → Race plan. Every rule links its study; no study, no rule (hard rule 4). | **Prototyped** (5 km, 10 km, half, marathon, sprint and Olympic triathlon; the five citations from Cladiron's `CITATIONS.md`) |
 | Triathlon: phone and Watch, swim pace per 100, yard pools, bike cadence and power, recovery of interrupted legs | One more Cardio format beside Steady and Intervals. Same row, no new screen. | Gap (native) |
-| Dancing as a cardio type | Ponumika already has Dance as an activity. | Have |
+| Dancing as a cardio type | Ponumika has no Dance activity yet. Needs your call because Today's tile order is fixed: add it as a Cardio type (no new tile) or as its own tile. | Gap (decision) |
 | One green cardio start page, 10 s get ready everywhere, countdowns keep running in the background (rest timers follow the clock) | Get ready is one remembered setting (default 10 s). All timers compute from the clock, never from a tick count. | Spec rule; native |
 | Heart rate on every start page, automatic connection; Watch HR on one line, kept in strength and warm-up | Heart rate is a status on the start sheet, never a step. Watch keeps it in the run header. | Spec rule; native |
 | Max HR and effort attribution on every cardio summary | Summary shows both under "More", not above the fold. | Spec rule; native |
