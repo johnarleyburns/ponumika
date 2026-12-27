@@ -118,12 +118,13 @@ CITE.laundry=["xc","xc","-","xa","-"];
 CITE.box=["xb","-","xj","xi"];
 ART.clean=ART.house;
 ART.laundry=["#4aa8ff","#143a7a",'<g fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"><rect x="130" y="40" width="140" height="130" rx="14"/><circle cx="200" cy="112" r="38"/><path d="M146 62h30"/></g><path d="M170 118q15-14 30 0t30 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/><g fill="#fff" opacity=".7"><circle cx="300" cy="70" r="6"/><circle cx="318" cy="96" r="4"/><circle cx="96" cy="84" r="5"/></g>'];
+A.push({id:"dance",n:"Dance",e:"💃",bpm:124,mode:"glance",sub:"Music you move to",cues:[[0,"form","Start easy and let the music set the pace."],[.35,"pace","Keep moving. Arms and legs together make it a workout."],[.7,"pace","Keep the steps small if you are out of breath."],[.9,"pace","Slow it down for the last minute."]]});
 
 /* ===== Ponumika V5 · core: state, helpers, data loading ===== */
-var ORD=["str","run","walk","cyc","row","swim","ell","stairs","box","yoga","clean","laundry","yard","drive","study","read","tasks","med","cook","sleep"];
+var ORD=["str","run","walk","cyc","row","swim","ell","stairs","box","dance","yoga","clean","laundry","yard","drive","study","read","tasks","med","cook","sleep"];
 A=ORD.map(function(id){var a=A.find(function(x){return x.id==id});if(EX[id])a.ex=EX[id];return a});
 A[0].ex=null;/* strength uses the planner, not fixed exercises */
-var HRACT=["str","run","cyc","row","swim","ell","stairs","box","walk"];
+var HRACT=["str","run","cyc","row","swim","ell","stairs","box","walk","dance"];
 function isIv(){return !!cur&&(cur.id=="hiit"||!!(sel&&sel.iv))}
 var YA={},YRT=[],YFL={},YREF={},YATTR="",AUD={books:[],music:[],pods:[]},DB={},DBL=[],EVD={patterns:{}},PROG=[],DATA="loading";
 var EQL=[["barbell","Barbell"],["dumbbell","Dumbbell"],["machine","Machine"],["cable","Cable"],["body only","Body only"],["bands","Bands"],["kettlebells","Kettlebell"],["e-z curl bar","EZ bar"],["other","Other"]];
@@ -347,7 +348,7 @@ function updHr(){var b=document.getElementById("hrb");if(!b)return;var z=zoneOf(
 function hrTarget(){var m=S.hr.max,id=cur.id,k=run.cur&&run.cur.k;
  if(id=="str")return m*(run.act>0?.76:(run.rest>0?.62:.58));
  if(isIv())return m*(k=="work"?.92:k=="rest"?.64:k=="warm-up"?.6:k=="cool-down"?.55:.7);
- return m*({run:.8,cyc:.72,walk:.56,box:.75,row:.75,swim:.7,ell:.7,stairs:.78}[id]||.7)}
+ return m*({run:.8,cyc:.72,walk:.56,box:.75,row:.75,swim:.7,ell:.7,stairs:.78,dance:.7}[id]||.7)}
 function hrStep(dt){run.hr+=(hrTarget()-run.hr)*Math.min(1,dt*.08)+Math.sin(run.el*.9)*.15;if(run.act>0)run.act-=dt;
  run.hacc+=dt;if(run.hacc>=5){run.hacc=0;run.hrs.push(Math.round(run.hr))}
  var z=zoneOf(run.hr);if(z>=0)run.zt[z]+=dt}
@@ -660,7 +661,7 @@ function draw(){if(run&&!run.fin&&!run.parked){refreshSheet();return}setupPage()
 function home(k){if(!(k===true||(run&&run.parked))){stop();run=null;PARK=null}mpUpd();PAGE="today";tbar("today");var L=S.last.id&&aOf(S.last.id),c={};S.hist.slice(-60).forEach(function(h){var k=hid(h);c[k]=(c[k]||0)+1});
  $('<h1 class="lt">Today</h1>'+(PARK&&run&&run.parked?'<button class="card resume" onclick="resumeRun()"><small>Paused · tap to resume</small><b>'+PARK.cur.e+' '+esc(PARK.cur.n)+' · '+fmt(run.el)+'</b></button>':'')+(L&&!(PARK&&run&&run.parked)?'<button class="card resume" onclick="quick()"><small>Resume</small><b>'+L.e+' '+esc(L.n)+(L.id=="str"||S.last.open?'':' · '+S.last.min+' min')+'</b></button>':'')+sugHtml()+actGroups())}
 function actGroups(){return CATS.map(function(c){return'<h3 class="gh">'+c[0]+'</h3><div class="grid">'+c[1].map(function(id){var a=aOf(id);return'<button class="tile" style="'+bg(a)+'" onclick="setup(\''+id+'\')"><span>'+a.e+'</span>'+a.n+'</button>'}).join("")+'</div>'}).join("")+'<p class="note" style="text-align:center">Tips are general guidance, not medical advice.</p>'}
-var CATS=[["Exercise",["str","run","walk","cyc","row","swim","ell","stairs","box","yoga"]],["Home",["clean","laundry","yard","cook"]],["Focus",["study","read","tasks","med"]],["On the go and rest",["drive","sleep"]]];
+var CATS=[["Exercise",["str","run","walk","cyc","row","swim","ell","stairs","box","dance","yoga"]],["Home",["clean","laundry","yard","cook"]],["Focus",["study","read","tasks","med"]],["On the go and rest",["drive","sleep"]]];
 function showActs(){home()}
 /* ---- setup page ---- */
 function lenVal(){return isIv()?PR[sel.pr].n:sel.open?"Until I end":sel.min+" min"}
@@ -869,7 +870,7 @@ function aboutPage(){PAGE="about";tbar("more");var L=function(u,t){return lnk(u,
  '<h3 class="gh">Please note</h3><div class="card"><small>Guidance is general information, not medical advice. Check with a clinician before starting a new exercise program, especially intense intervals, inversions, backbends or hot yoga. Stop if something hurts. Heart rate and sample history in this prototype are simulated.</small></div><p class="note" style="text-align:center">Prototype · V5 · by Parso</p><div style="height:30px"></div>')}
 
 /* ===== Ponumika V5 · real audio: bundled music and audiobook excerpts, podcast finder ===== */
-var RA=null,RQ=null,ENG={str:3,run:3,cyc:3,row:3,ell:3,stairs:3,box:3,swim:3,walk:2,clean:2,laundry:2,yard:2,cook:2,drive:2,tasks:2,study:1,read:1,yoga:1,med:1,sleep:1};
+var RA=null,RQ=null,ENG={str:3,run:3,cyc:3,row:3,ell:3,stairs:3,box:3,dance:3,swim:3,walk:2,clean:2,laundry:2,yard:2,cook:2,drive:2,tasks:2,study:1,read:1,yoga:1,med:1,sleep:1};
 function mTr(id){return AUD.music.find(function(t){return t.id==id})}
 function bkOf(id){return AUD.books.find(function(b){return b.id==id})||AUD.books[0]}
 function mmss(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
@@ -948,15 +949,15 @@ if(S.last&&S.last.id=="house")S.last={};
 var _hid7=hid;hid=function(h){var i=_hid7(h);return i=="house"?"clean":i};
 
 /* ---- default playlist for every activity ---- */
-var DPL={};function dplReady(){if(!dplReady.d&&AUD.dpl&&AUD.music.length){dplReady.d=1;DPL=AUD.dpl;PLR.splice(0,2);Object.keys(DPN).forEach(function(k){if(k!="study"&&DPL[k])PLR.push([DPN[k],DPL[k]])})}}
-var DPN={str:"Strength · Electronic",run:"Running · High tempo",walk:"Walking · Easy stride",cyc:"Cycling · Drive",row:"Rowing · Primal drive",ell:"Elliptical · Light electronic",stairs:"Stairs · Disco energy",box:"Boxing · Rock",
+var DPL={};function dplReady(){if(!dplReady.d&&AUD.dpl&&AUD.music.length){dplReady.d=1;if(AUD.dpl&&AUD.dpl.stairs&&!AUD.dpl.dance)AUD.dpl.dance=AUD.dpl.stairs;DPL=AUD.dpl;PLR.splice(0,2);Object.keys(DPN).forEach(function(k){if(k!="study"&&DPL[k])PLR.push([DPN[k],DPL[k]])})}}
+var DPN={str:"Strength · Electronic",run:"Running · High tempo",walk:"Walking · Easy stride",cyc:"Cycling · Drive",row:"Rowing · Primal drive",ell:"Elliptical · Light electronic",stairs:"Stairs · Disco energy",dance:"Dance · Disco energy",box:"Boxing · Rock",
  yoga:"Yoga · Handpan and Indian-flavoured",clean:"Cleaning · Funk",laundry:"Laundry · Reggae and ska",yard:"Yard work · Happy rock",cook:"Cooking · Jazz and Osaka",study:"Deep Focus",
  read:"Reading · Calm",tasks:"Tasks · Light focus",med:"Meditation · Gentle",sleep:"Sleep · Soft",drive:"Driving · Easy"};
 var _bm7=buildMix;buildMix=function(){dplReady();if(!(sel.pk&&sel.pk.ids)&&DPL[cur.id]){var L=DPL[cur.id].map(mTr).filter(Boolean);if(L.length)return L}return _bm7()};
 var _av7=audVal;audVal=function(){dplReady();if(sel.au=="music"&&!sel.pk&&DPN[cur.id])return esc(DPN[cur.id]);return _av7()};
 var WHY={exercise:["Music matched to the effort can improve exercise performance and mood (meta-analysis).","xt"],calm:["Calm music has been linked to lower stress in a meta-analysis of music interventions.","xz"],sleep:["Listening to music before sleep helped some adults with insomnia in a Cochrane review.","xp"],
  focus:["A meta-analysis found only small effects of background music on adults, with some negative effects on reading. If it distracts you, turn it off.","xk"],mood:["No study sits behind these picks. They were chosen for mood and tempo.",null]};
-var WHYA={str:"exercise",run:"exercise",walk:"exercise",cyc:"exercise",row:"exercise",ell:"exercise",stairs:"exercise",box:"exercise",yard:"exercise",yoga:"calm",med:"calm",sleep:"sleep",study:"focus",read:"focus",tasks:"focus",cook:"mood",clean:"mood",laundry:"mood",drive:"mood"};
+var WHYA={str:"exercise",run:"exercise",walk:"exercise",cyc:"exercise",row:"exercise",ell:"exercise",stairs:"exercise",box:"exercise",dance:"exercise",yard:"exercise",yoga:"calm",med:"calm",sleep:"sleep",study:"focus",read:"focus",tasks:"focus",cook:"mood",clean:"mood",laundry:"mood",drive:"mood"};
 function whyNote(){var w=WHY[WHYA[cur.id]];if(!w)return"";return'<small class="gf" style="display:block;margin-top:10px">'+esc(w[0])+'<br>'+srcLine(w[1]?SRC[w[1]]:null)+'</small>'}
 var _mp7=musPanel;musPanel=function(){dplReady();return whyNote()+_mp7()};
 
@@ -973,7 +974,7 @@ function afterGo(){if(!run)return;S.pa[cur.id]={au:sel.au,bid:sel.bid,pk:sel.pk|
  sfxCtx();var m=SFXMAP[cur.id];if(cur.id!="box")sfx(m)}
 
 /* ---- sounds suited to each activity ---- */
-var SFXC=null,SFXB={},SFXMAP={str:"beep",run:"tick",walk:"tick",cyc:"tick",row:"tick",swim:"tick",ell:"tick",stairs:"tick",box:null,yoga:"gong",clean:"ding",laundry:"buzz",yard:"ding",drive:null,study:"chime",read:"chime",tasks:"chime",med:null,cook:"ding",sleep:null};
+var SFXC=null,SFXB={},SFXMAP={str:"beep",run:"tick",walk:"tick",cyc:"tick",row:"tick",swim:"tick",ell:"tick",stairs:"tick",dance:"tick",box:null,yoga:"gong",clean:"ding",laundry:"buzz",yard:"ding",drive:null,study:"chime",read:"chime",tasks:"chime",med:null,cook:"ding",sleep:null};
 function sfxCtx(){try{if(!SFXC||SFXC.state=="closed")SFXC=new (window.AudioContext||window.webkitAudioContext)();if(SFXC.state=="suspended")SFXC.resume();return SFXC}catch(e){return null}}
 function sfxLoad(n){var c=sfxCtx();if(!c||SFXB[n]!==undefined)return;SFXB[n]=0;fetch("aud/"+n+".mp3").then(function(r){return r.arrayBuffer()}).then(function(b){return new Promise(function(y,z){c.decodeAudioData(b,y,z)})}).then(function(buf){SFXB[n]=buf}).catch(function(){SFXB[n]=0})}
 function sfxT(f,t0,d,type,v){var c=SFXC,o=c.createOscillator(),g=c.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.008);g.gain.exponentialRampToValueAtTime(.0005,t0+d);o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+d+.05)}
@@ -1349,10 +1350,10 @@ var _moreTab10=moreTab;moreTab=function(){_moreTab10();var h=document.querySelec
    Everything is computed on this device. No account, no upload. ===== */
 var RC={skip:0};
 var RPR={ /* time-of-day priors: [startHour,endHour,weight] */
- str:[[6,9,.5],[16,20,.8]],run:[[6,9,.8],[16,19,.6]],walk:[[7,10,.5],[11,14,.5],[16,19,.6]],cyc:[[7,10,.4],[15,18,.5]],row:[[6,9,.3],[17,20,.3]],swim:[[6,9,.3],[17,20,.3]],ell:[[6,9,.3],[17,20,.3]],stairs:[[12,14,.3]],box:[[17,20,.5]],
+ str:[[6,9,.5],[16,20,.8]],run:[[6,9,.8],[16,19,.6]],walk:[[7,10,.5],[11,14,.5],[16,19,.6]],cyc:[[7,10,.4],[15,18,.5]],row:[[6,9,.3],[17,20,.3]],swim:[[6,9,.3],[17,20,.3]],ell:[[6,9,.3],[17,20,.3]],stairs:[[12,14,.3]],box:[[17,20,.5]],dance:[[18,21,.5]],
  yoga:[[6,9,.7],[19,22,.8]],med:[[5,9,.7],[12,14,.2],[20,23,.7]],clean:[[9,13,.4]],laundry:[[9,13,.3]],yard:[[9,12,.4],[15,18,.3]],cook:[[7,9,.3],[11,13,.4],[16,19,.7]],
  study:[[8,12,.6],[13,17,.5]],read:[[19,23,.7],[12,14,.2]],tasks:[[8,12,.6],[13,17,.5]],drive:[],sleep:[[21,24,.9],[0,5,.9]]};
-var ROUT={run:1,walk:1,cyc:1,yard:1},RIND={str:1,yoga:1,ell:1,stairs:1,box:1,row:1,swim:1},RHARD={run:1,box:1,row:1,swim:1,cyc:1,stairs:1},REX=["str","run","walk","cyc","row","swim","ell","stairs","box","yoga"],RWD={study:1,tasks:1},RWE={clean:1,laundry:1,yard:1,cyc:1};
+var ROUT={run:1,walk:1,cyc:1,yard:1},RIND={str:1,yoga:1,ell:1,stairs:1,box:1,dance:1,row:1,swim:1},RHARD={run:1,box:1,row:1,swim:1,cyc:1,stairs:1},REX=["str","run","walk","cyc","row","swim","ell","stairs","box","dance","yoga"],RWD={study:1,tasks:1},RWE={clean:1,laundry:1,yard:1,cyc:1};
 function rcGoals(){if(!S.goals)S.goals={week:150,focus:[]};return S.goals}
 function rcDay(t){var d=new Date(t);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
 function rcWx(){var w=S.wx;if(!w||w=="auto")return null;return{cold:{t:30,c:"dry",w:6},rain:{t:52,c:"rain",w:10},hot:{t:96,c:"clear",w:5},mild:{t:64,c:"clear",w:6}}[w]||null}
@@ -1398,7 +1399,7 @@ function rcCtxLine(c){var p=[];if(c.wx)p.push((c.wx.c=="rain"?"Rainy":c.wx.t<40?
  if(c.yest.some(function(x){return hid(x)=="str"}))p.push("You lifted yesterday, so today can be lighter.");else if(c.yest.length)p.push("You were active yesterday.");else if(!c.H.length)p.push("Here is a good place to start.");else p.push("Nothing logged yesterday, so a fresh start.");return p.join(" ")}
 function rcGreet(h){return h<5?"Still up?":h<12?"Good morning.":h<17?"Good afternoon.":h<21?"Good evening.":"Good night."}
 function rcFig(id){return tileFig(id)}
-var RNOUN={str:"strength session",run:"easy run",walk:"walk",cyc:"ride",row:"row",swim:"swim",ell:"elliptical",stairs:"stair climb",box:"boxing session",yoga:"yoga flow",med:"meditation",clean:"clean-up",laundry:"laundry",yard:"yard work",cook:"cooking",study:"study block",read:"reading",tasks:"task block",sleep:"wind-down"};
+var RNOUN={str:"strength session",run:"easy run",walk:"walk",cyc:"ride",row:"row",swim:"swim",ell:"elliptical",stairs:"stair climb",box:"boxing session",dance:"dance session",yoga:"yoga flow",med:"meditation",clean:"clean-up",laundry:"laundry",yard:"yard work",cook:"cooking",study:"study block",read:"reading",tasks:"task block",sleep:"wind-down"};
 function rcDark(h){var m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h);if(!m)return"#0d2330";return"#"+[1,2,3].map(function(i){return("0"+Math.round(parseInt(m[i],16)*.42).toString(16)).slice(-2)}).join("")}
 function sugHtml(){if(busy())return"";var r=recommend(),c=r.ctx,L=r.list;if(!L.length)return"";var i=RC.skip%Math.min(L.length,6),p=L[i],isR=p.id=="rest",a=isR?{n:"Take it easy today",e:"",id:"sleep"}:aOf(p.id),g=ART[a.id]||["#2a6f6f","#10303a"],d=new Date(c.now),
  date=d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}),why=p.R.length?p.R.join(". ")+".":"Matches your day.",ex=!isR&&REX.indexOf(p.id)>=0,
@@ -1472,7 +1473,7 @@ function defSheet(){var ids=Object.keys(cfgS()).filter(function(i){return aOf(i)
 var _moreTab12=moreTab;moreTab=function(){_moreTab12();var h=document.querySelector("h1.lt");if(!h)return;var t=document.createElement("div");t.innerHTML=grp("Activities",[li("↺","Activity defaults","Which activities skip setup",String(Object.keys(cfgS()).length),"defSheet()")]);var nx=h.nextSibling;while(t.firstChild)h.parentNode.insertBefore(t.firstChild,nx)};
 
 /* ===== v13: custom activities and a Calendar tab (schedule activities at times, days of the week, and particular dates) ===== */
-var CUB=["str","run","walk","cyc","row","swim","ell","stairs","box","yoga","clean","laundry","yard","cook","study","read","tasks","med","sleep"],CATN4=["Exercise","Home","Focus","On the go and rest"];
+var CUB=["str","run","walk","cyc","row","swim","ell","stairs","box","dance","yoga","clean","laundry","yard","cook","study","read","tasks","med","sleep"],CATN4=["Exercise","Home","Focus","On the go and rest"];
 function cuL(){if(!S.custom)S.custom=[];return S.custom}
 function cuReg(c){if(aOf(c.id))return;var b=aOf(c.base)||aOf("str");A.push({id:c.id,n:c.n,e:"",bpm:b.bpm||0,mode:"glance",sub:"Your activity",custom:1,cues:[[0,"start","Begin when you are ready."],[.5,"halfway","Halfway. Keep a steady pace."],[.97,"finish","Nearly done. Finish well."]]});
  if(BUD[c.base])BUD[c.id]=BUD[c.base];if(ART[c.base])ART[c.id]=ART[c.base];var cat=CATS[c.cat]||CATS[0];if(cat[1].indexOf(c.id)<0)cat[1].push(c.id);if(c.cat==0&&REX.indexOf(c.id)<0)REX.push(c.id)}
@@ -1809,6 +1810,14 @@ var _prog2=prog;prog=function(){_prog2();var l=document.querySelector("#app .lis
 var _about=aboutPage;aboutPage=function(){_about();var h=$id("app").querySelector("h3.gh");if(h)h.insertAdjacentHTML("beforebegin",grp("Support",[li("♥","Supporter badge",dp().sup?"Thank you":"Free forever. Optional, $29.99 once, unlocks nothing","","supSheet()")]))};
 function supSheet(){var on=dp().sup;sheet(shHead("Support Ponumika")+'<div class="card"><p>Ponumika is free forever: every feature, no ads, no account, no tracking. If it helps you, you can make a one-time $29.99 contribution to development.</p><p><b>It unlocks nothing.</b> It only adds a Supporter badge as a thank you.</p><button class="'+(on?"":"pri")+'" style="width:100%" onclick="supTog()">'+(on?"Remove badge":"Contribute $29.99 (preview)")+'</button></div><p class="note">Preview only: nothing is charged here.</p>',supSheet)}
 function supTog(){dtog("sup");supSheet();if(PAGE=="about")aboutPage()}
+
+/* ===== Dance: its own tile, after Boxing in the Exercise group ===== */
+CITE.dance=["-","-","-","-"];
+ART.dance=["#ff6aa8","#4b1d6e",'<g fill="#fff" opacity=".9"><circle cx="112" cy="146" r="9"/><rect x="119" y="96" width="4" height="50"/><path d="M123 96q16 4 18 18"/><circle cx="318" cy="130" r="8"/><rect x="324" y="88" width="4" height="42"/></g><circle cx="216" cy="62" r="11" fill="#fff"/><path d="M216 74v32M216 86l-30-22M216 86l30-18M216 106l-16 22M216 106l20 18" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>'];
+BUD.dance=function(c){function P(lh,rh,lf,rf,ub,by){var a=arm(ub,lh[0],lh[1]+by,0,1),b=arm(ub,rh[0],rh[1]+by,0,1),l=leg(lf[0],lf[1]+by,1,-.3),r=leg(rf[0],rf[1]+by,1,-.3);return{aL:a[0],fL:a[1],aR:b[0],fR:b[1],lL:l[0],sL:l[1],lR:r[0],sR:r[1],ub:ub,by:by}}
+ var A1=P([54,16],[110,70],[64,120],[90,120],5,0),B1=P([58,26],[102,26],[70,112],[90,120],0,-5),A2=P([48,70],[104,16],[70,120],[96,120],-5,0),B2=P([58,26],[102,26],[70,120],[90,112],0,-5);
+ var s=PK([A1,B1,A2,B2],2.0,1);s.bg=bdGround(2.0,c)+'<g fill="'+c+'" stroke="none" opacity=".7" style="'+AN("s",.9,1.12,1,0,"30px 26px")+'"><circle cx="26" cy="30" r="4"/><rect x="29" y="14" width="2" height="16"/></g>';return s};
+BDFWD.push("dance");
 
 /* ===== boxr.js: boxing routines. Amateur (default) and Pro, plus Custom. Round and rest always configurable.
    Amateur: 2 jump rope, 2 shadow, 4 heavy bag, 1 speed bag, 1 abs. Pro: every section doubled. 5 min warm-up and cool-down. ===== */

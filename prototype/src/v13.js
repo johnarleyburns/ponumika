@@ -1,5 +1,5 @@
 /* ===== v13: custom activities and a Calendar tab (schedule activities at times, days of the week, and particular dates) ===== */
-var CUB=["str","run","walk","cyc","row","swim","ell","stairs","box","yoga","clean","laundry","yard","cook","study","read","tasks","med","sleep"],CATN4=["Exercise","Home","Focus","On the go and rest"];
+var CUB=["str","run","walk","cyc","row","swim","ell","stairs","box","dance","yoga","clean","laundry","yard","cook","study","read","tasks","med","sleep"],CATN4=["Exercise","Home","Focus","On the go and rest"];
 function cuL(){if(!S.custom)S.custom=[];return S.custom}
 function cuReg(c){if(aOf(c.id))return;var b=aOf(c.base)||aOf("str");A.push({id:c.id,n:c.n,e:"",bpm:b.bpm||0,mode:"glance",sub:"Your activity",custom:1,cues:[[0,"start","Begin when you are ready."],[.5,"halfway","Halfway. Keep a steady pace."],[.97,"finish","Nearly done. Finish well."]]});
  if(BUD[c.base])BUD[c.id]=BUD[c.base];if(ART[c.base])ART[c.id]=ART[c.base];var cat=CATS[c.cat]||CATS[0];if(cat[1].indexOf(c.id)<0)cat[1].push(c.id);if(c.cat==0&&REX.indexOf(c.id)<0)REX.push(c.id)}

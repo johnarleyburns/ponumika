@@ -6,7 +6,7 @@ var W=S.watch=S.watch||{};["hap","snd","voice"].forEach(function(k){if(W[k]===un
 var st={stack:[{id:"face"}],skip:0,dim:false,spd:1,hrm:0};
 var R=null,SC={},BAN=null,AC=null,FM=null,NA=null,RT=null,CM=null,DAYV=null,lastKey="",lastSig="",lastMin=-1;
 var HP=[["Tap",[40]],["Double tap",[40,60,40]],["Triple tap",[30,50,30,50,30]],["Long buzz",[170]],["Rising",[20,30,40,30,70]],["Falling",[70,30,40,30,20]]],PENT=[523.25,587.33,659.25,783.99,880];
-var ZC=["#7fd8ff","#30d158","#ffd60a","#ff9f0a","#ff453a"],HRF={str:.65,run:.76,cyc:.68,row:.72,swim:.7,ell:.7,stairs:.78,box:.78,walk:.52,yoga:.45,clean:.5,laundry:.45,yard:.55,cook:.42,drive:.4,study:.38,read:.36,tasks:.4,med:.34,sleep:.3},MET={str:5,run:9,cyc:7,row:7,swim:7,ell:6,stairs:8,box:8,walk:3.5,yoga:3,clean:3.3,laundry:2.3,yard:4,cook:2.5,drive:1.5,study:1.3,read:1.3,tasks:1.5,med:1.2,sleep:1};
+var ZC=["#7fd8ff","#30d158","#ffd60a","#ff9f0a","#ff453a"],HRF={str:.65,run:.76,cyc:.68,row:.72,swim:.7,ell:.7,stairs:.78,box:.78,dance:.7,walk:.52,yoga:.45,clean:.5,laundry:.45,yard:.55,cook:.42,drive:.4,study:.38,read:.36,tasks:.4,med:.34,sleep:.3},MET={str:5,run:9,cyc:7,row:7,swim:7,ell:6,stairs:8,box:8,dance:6,walk:3.5,yoga:3,clean:3.3,laundry:2.3,yard:4,cook:2.5,drive:1.5,study:1.3,read:1.3,tasks:1.5,med:1.2,sleep:1};
 var SIZES={40:[162,197],41:[176,215],45:[198,242]};
 function esc2(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function top(){return st.stack[st.stack.length-1]}

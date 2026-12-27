@@ -20,7 +20,7 @@ function draw(){if(run&&!run.fin&&!run.parked){refreshSheet();return}setupPage()
 function home(k){if(!(k===true||(run&&run.parked))){stop();run=null;PARK=null}mpUpd();PAGE="today";tbar("today");var L=S.last.id&&aOf(S.last.id),c={};S.hist.slice(-60).forEach(function(h){var k=hid(h);c[k]=(c[k]||0)+1});
  $('<h1 class="lt">Today</h1>'+(PARK&&run&&run.parked?'<button class="card resume" onclick="resumeRun()"><small>Paused · tap to resume</small><b>'+PARK.cur.e+' '+esc(PARK.cur.n)+' · '+fmt(run.el)+'</b></button>':'')+(L&&!(PARK&&run&&run.parked)?'<button class="card resume" onclick="quick()"><small>Resume</small><b>'+L.e+' '+esc(L.n)+(L.id=="str"||S.last.open?'':' · '+S.last.min+' min')+'</b></button>':'')+sugHtml()+actGroups())}
 function actGroups(){return CATS.map(function(c){return'<h3 class="gh">'+c[0]+'</h3><div class="grid">'+c[1].map(function(id){var a=aOf(id);return'<button class="tile" style="'+bg(a)+'" onclick="setup(\''+id+'\')"><span>'+a.e+'</span>'+a.n+'</button>'}).join("")+'</div>'}).join("")+'<p class="note" style="text-align:center">Tips are general guidance, not medical advice.</p>'}
-var CATS=[["Exercise",["str","run","walk","cyc","row","swim","ell","stairs","box","yoga"]],["Home",["clean","laundry","yard","cook"]],["Focus",["study","read","tasks","med"]],["On the go and rest",["drive","sleep"]]];
+var CATS=[["Exercise",["str","run","walk","cyc","row","swim","ell","stairs","box","dance","yoga"]],["Home",["clean","laundry","yard","cook"]],["Focus",["study","read","tasks","med"]],["On the go and rest",["drive","sleep"]]];
 function showActs(){home()}
 /* ---- setup page ---- */
 function lenVal(){return isIv()?PR[sel.pr].n:sel.open?"Until I end":sel.min+" min"}

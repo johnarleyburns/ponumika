@@ -1,8 +1,8 @@
 /* ===== Ponumika V5 · core: state, helpers, data loading ===== */
-var ORD=["str","run","walk","cyc","row","swim","ell","stairs","box","yoga","clean","laundry","yard","drive","study","read","tasks","med","cook","sleep"];
+var ORD=["str","run","walk","cyc","row","swim","ell","stairs","box","dance","yoga","clean","laundry","yard","drive","study","read","tasks","med","cook","sleep"];
 A=ORD.map(function(id){var a=A.find(function(x){return x.id==id});if(EX[id])a.ex=EX[id];return a});
 A[0].ex=null;/* strength uses the planner, not fixed exercises */
-var HRACT=["str","run","cyc","row","swim","ell","stairs","box","walk"];
+var HRACT=["str","run","cyc","row","swim","ell","stairs","box","walk","dance"];
 function isIv(){return !!cur&&(cur.id=="hiit"||!!(sel&&sel.iv))}
 var YA={},YRT=[],YFL={},YREF={},YATTR="",AUD={books:[],music:[],pods:[]},DB={},DBL=[],EVD={patterns:{}},PROG=[],DATA="loading";
 var EQL=[["barbell","Barbell"],["dumbbell","Dumbbell"],["machine","Machine"],["cable","Cable"],["body only","Body only"],["bands","Bands"],["kettlebells","Kettlebell"],["e-z curl bar","EZ bar"],["other","Other"]];

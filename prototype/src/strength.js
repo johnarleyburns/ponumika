@@ -146,7 +146,7 @@ function updHr(){var b=document.getElementById("hrb");if(!b)return;var z=zoneOf(
 function hrTarget(){var m=S.hr.max,id=cur.id,k=run.cur&&run.cur.k;
  if(id=="str")return m*(run.act>0?.76:(run.rest>0?.62:.58));
  if(isIv())return m*(k=="work"?.92:k=="rest"?.64:k=="warm-up"?.6:k=="cool-down"?.55:.7);
- return m*({run:.8,cyc:.72,walk:.56,box:.75,row:.75,swim:.7,ell:.7,stairs:.78}[id]||.7)}
+ return m*({run:.8,cyc:.72,walk:.56,box:.75,row:.75,swim:.7,ell:.7,stairs:.78,dance:.7}[id]||.7)}
 function hrStep(dt){run.hr+=(hrTarget()-run.hr)*Math.min(1,dt*.08)+Math.sin(run.el*.9)*.15;if(run.act>0)run.act-=dt;
  run.hacc+=dt;if(run.hacc>=5){run.hacc=0;run.hrs.push(Math.round(run.hr))}
  var z=zoneOf(run.hr);if(z>=0)run.zt[z]+=dt}
