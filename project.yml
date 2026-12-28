@@ -32,6 +32,7 @@ targets:
     platform: iOS
     sources:
       - path: App
+      - path: Shared
     dependencies:
       - package: PonumikaCore
       - target: PonumikaWatch
@@ -51,6 +52,7 @@ targets:
     platform: watchOS
     sources:
       - path: Watch
+      - path: Shared
     dependencies:
       - package: PonumikaCore
     settings:

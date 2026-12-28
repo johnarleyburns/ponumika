@@ -21,7 +21,7 @@ Today (large two-column square tiles with group headings; hero card; fixed order
 Pager: Today · Calendar · Activities · Progress · More. Home face: date, clock, one suggestion/in-progress button. Swipe to a vertical 14-day agenda (＋ New, Month, per-day ＋; long-press 550 ms → Start now / Edit / Skip day / Delete). Run: Controls, Metrics, Tips pages. Phone↔watch via WatchConnectivity; the watch can run standalone.
 
 ## Milestones
-1. Tokens + shell: tab structure, DesignTokens, stick-figure renderer (SwiftUI Canvas), Today tiles.
+1. Tokens + shell: tab structure, DesignTokens, stick-figure renderer (SwiftUI Canvas), Today tiles. **Written 2026-12-27, not yet compiled** (no Swift toolchain in the authoring environment; CI is the first build): `ActivityCatalog` (21 activities, fixed order, four headings), `Greeting`, `FigureGeometry` with tests; `App/Today/TodayView`, `Shared/StickFigureView`, Watch home face. Tiles show one static pose per activity; the keyframed figure ports with the run screen in milestone 2. Start is not wired yet.
 2. Run engine: timers (background-safe, HealthKit-free initially), tones/bells, open-ended mode, tips with sources.
 3. Scheduling + notifications; Calendar.
 4. Watch app parity + WatchConnectivity.
