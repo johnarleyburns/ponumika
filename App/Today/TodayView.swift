@@ -5,6 +5,7 @@ import PonumikaCore
 /// activity as a large square tile in its fixed order under four headings.
 struct TodayView: View {
     @State private var selectedID = "str"
+    @State private var running: RunPlan?
 
     private var columns: [GridItem] {
         let gap = Space.s3
@@ -17,7 +18,7 @@ struct TodayView: View {
                 VStack(alignment: .leading, spacing: Space.s4) {
                     header(tk)
                     if let entry = ActivityCatalog.entry(id: selectedID) {
-                        HeroCard(entry: entry, tokens: tk)
+                        HeroCard(entry: entry, tokens: tk) { running = RunPlan(entry: entry) }
                     }
                     ForEach(ActivityCatalog.groups) { section in
                         Text(section.group.title.uppercased())
@@ -37,6 +38,9 @@ struct TodayView: View {
                 .frame(maxWidth: tk.contentWidth)
                 .frame(maxWidth: .infinity)
             }
+            .fullScreenCover(item: $running) { plan in
+                RunView(plan: plan)
+            }
         }
     }
 
@@ -55,10 +59,11 @@ struct TodayView: View {
     }
 }
 
-/// The one suggestion. Start is wired to the run screen in milestone 2.
+/// The one suggestion with its single Start button.
 private struct HeroCard: View {
     let entry: CatalogEntry
     let tokens: Tokens
+    let start: () -> Void
 
     var body: some View {
         VStack(spacing: Space.s3) {
@@ -67,9 +72,7 @@ private struct HeroCard: View {
             Text(entry.name)
                 .font(tokens.title)
                 .foregroundStyle(.white)
-            Button {
-                // Milestone 2: start the run.
-            } label: {
+            Button(action: start) {
                 Text("Start")
                     .font(tokens.bodyStrong)
                     .foregroundStyle(.black)

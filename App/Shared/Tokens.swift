@@ -11,6 +11,8 @@ struct Tokens {
     }
 
     var title: Font { .system(size: t.title, weight: .bold) }
+    /// The run clock: twice the title size, rounded digits.
+    var clock: Font { .system(size: t.title * 2, weight: .bold, design: .rounded) }
     var body: Font { .system(size: t.body) }
     var bodyStrong: Font { .system(size: t.body, weight: .semibold) }
     var caption: Font { .system(size: t.caption) }

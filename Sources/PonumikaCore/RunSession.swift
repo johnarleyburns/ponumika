@@ -24,13 +24,19 @@ public struct RunSession: Sendable, Equatable {
         return pausedAt != nil ? .paused : .running
     }
 
-    /// Whole seconds spent running: pauses are excluded, and the count stays
-    /// frozen while paused or finished. A fixed activity never exceeds its length.
-    public func elapsed(at now: Date) -> Int {
+    /// Seconds spent running, with the fraction: pauses are excluded, and the
+    /// value stays frozen while paused or finished. A fixed activity never
+    /// exceeds its length.
+    public func elapsedExact(at now: Date) -> TimeInterval {
         let reference = endedAt ?? pausedAt ?? now
         var seconds = reference.timeIntervalSince(startedAt) - pausedTotal
         if case .fixed(let total) = duration { seconds = min(seconds, TimeInterval(total)) }
-        return Int(max(0, seconds).rounded(.down))
+        return max(0, seconds)
+    }
+
+    /// Whole seconds spent running.
+    public func elapsed(at now: Date) -> Int {
+        Int(elapsedExact(at: now).rounded(.down))
     }
 
     /// The number the screen shows: remaining for fixed, elapsed for indefinite.
