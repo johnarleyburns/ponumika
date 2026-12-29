@@ -16,7 +16,9 @@ final class CalendarStore {
                                                 appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
         storage = CalendarStorage(url: dir.appendingPathComponent("schedule.json"))
         switch storage.load() {
-        case .events(let loaded): events = loaded
+        case .events(let loaded):
+            events = loaded
+            WidgetSnapshotWriter.refresh(events: loaded)
         case .recovered(let backup):
             recoveredNotice = "Your schedule file could not be read. It was kept as \(backup.lastPathComponent)."
         }
@@ -35,6 +37,7 @@ final class CalendarStore {
     private func persist() {
         let snapshot = events
         Task { await ReminderScheduler.sync(events: snapshot) }
+        WidgetSnapshotWriter.refresh(events: snapshot)
         do { try storage.save(events) } catch { recoveredNotice = "Could not save your schedule: \(error.localizedDescription)" }
     }
 }

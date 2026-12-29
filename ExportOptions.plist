@@ -15,6 +15,10 @@
 		<string>Ponumika App Store</string>
 		<key>guru.parso.ponumika.watchkitapp</key>
 		<string>Ponumika Watch App Store</string>
+		<key>guru.parso.ponumika.widgets</key>
+		<string>Ponumika Widgets App Store</string>
+		<key>guru.parso.ponumika.watchkitapp.widgets</key>
+		<string>Ponumika Watch Widgets App Store</string>
 	</dict>
 	<key>stripSwiftSymbols</key>
 	<true/>

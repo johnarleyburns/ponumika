@@ -14,7 +14,9 @@ final class HistoryStore {
                                                 appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
         storage = HistoryStorage(url: dir.appendingPathComponent("history.json"))
         switch storage.load() {
-        case .records(let loaded): records = loaded
+        case .records(let loaded):
+            records = loaded
+            WidgetSnapshotWriter.refresh(records: loaded)
         case .recovered(let backup):
             notice = "Your history file could not be read. It was kept as \(backup.lastPathComponent)."
         }
@@ -25,5 +27,6 @@ final class HistoryStore {
         guard let r = RunRecord.make(from: session, now: now, id: UUID().uuidString) else { return }
         records.append(r)
         do { try storage.save(records) } catch { notice = "Could not save your history: \(error.localizedDescription)" }
+        WidgetSnapshotWriter.refresh(records: records)
     }
 }
