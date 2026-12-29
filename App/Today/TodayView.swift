@@ -4,6 +4,7 @@ import PonumikaCore
 /// Today: a greeting, one suggestion with a single Start button, then every
 /// activity as a large square tile in its fixed order under four headings.
 struct TodayView: View {
+    let history: HistoryStore
     @State private var selectedID = "str"
     @State private var running: RunPlan?
 
@@ -39,7 +40,7 @@ struct TodayView: View {
                 .frame(maxWidth: .infinity)
             }
             .fullScreenCover(item: $running) { plan in
-                RunView(plan: plan)
+                RunView(plan: plan, history: history)
             }
         }
     }

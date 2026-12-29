@@ -3,6 +3,7 @@ import PonumikaCore
 
 /// Calendar: a strip of days, the selected day's events, and one button to add.
 struct CalendarView: View {
+    let history: HistoryStore
     @State private var store = CalendarStore()
     @State private var selected = CalendarView.today()
     @State private var adding = false
@@ -60,7 +61,7 @@ struct CalendarView: View {
             .padding(.top, Space.s3)
             .frame(maxWidth: tk.contentWidth)
             .frame(maxWidth: .infinity)
-            .fullScreenCover(item: $running) { RunView(plan: $0) }
+            .fullScreenCover(item: $running) { RunView(plan: $0, history: history) }
             .sheet(isPresented: $adding) {
                 AddEventView(day: selected) { store.add($0) }
             }

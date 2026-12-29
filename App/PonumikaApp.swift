@@ -13,13 +13,15 @@ struct PonumikaApp: App {
 /// The phone's tabs. Watch and iPad are not tabs in the app (they are mockups
 /// in the web prototype). Calendar, Progress and More arrive in later milestones.
 struct RootTabs: View {
+    @State private var history = HistoryStore()
+
     var body: some View {
         TabView {
-            TodayView()
+            TodayView(history: history)
                 .tabItem { Label("Today", systemImage: "sun.max") }
-            CalendarView()
+            CalendarView(history: history)
                 .tabItem { Label("Calendar", systemImage: "calendar") }
-            PlaceholderView(title: "Progress", symbol: "chart.bar")
+            ProgressTab(history: history)
                 .tabItem { Label("Progress", systemImage: "chart.bar") }
             PlaceholderView(title: "More", symbol: "ellipsis")
                 .tabItem { Label("More", systemImage: "ellipsis") }

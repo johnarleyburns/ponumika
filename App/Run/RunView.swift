@@ -6,11 +6,13 @@ import PonumikaCore
 /// is hidden but reachable: tap the clock to pause or resume.
 struct RunView: View {
     let plan: RunPlan
+    let history: HistoryStore
     @State private var session: RunSession
     @Environment(\.dismiss) private var dismiss
 
-    init(plan: RunPlan) {
+    init(plan: RunPlan, history: HistoryStore) {
         self.plan = plan
+        self.history = history
         _session = State(initialValue: plan.newSession(at: Date()))
     }
 
@@ -88,10 +90,11 @@ struct RunView: View {
         }
     }
 
-    /// The check ends the run and leaves. Nothing is saved here yet: history
-    /// arrives with Progress (milestone 5).
+    /// The check ends the run, keeps it in history if it lasted a minute or
+    /// more, and leaves.
     private func finish(at now: Date) {
         session.finish(at: now)
+        history.record(session, at: now)
         dismiss()
     }
 
