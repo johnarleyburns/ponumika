@@ -5,14 +5,35 @@ import PonumikaCore
 struct PonumikaApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootTabs()
         }
     }
 }
 
-struct ContentView: View {
+/// The phone's tabs. Watch and iPad are not tabs in the app (they are mockups
+/// in the web prototype). Calendar, Progress and More arrive in later milestones.
+struct RootTabs: View {
+    @State private var history = HistoryStore()
+
     var body: some View {
-        Text("Ponumika")
-            .font(.title)
+        TabView {
+            TodayView(history: history)
+                .tabItem { Label("Today", systemImage: "sun.max") }
+            CalendarView(history: history)
+                .tabItem { Label("Calendar", systemImage: "calendar") }
+            ProgressTab(history: history)
+                .tabItem { Label("Progress", systemImage: "chart.bar") }
+            MoreView()
+                .tabItem { Label("More", systemImage: "ellipsis") }
+        }
+    }
+}
+
+struct PlaceholderView: View {
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        ContentUnavailableView(title, systemImage: symbol, description: Text("Coming in a later build."))
     }
 }

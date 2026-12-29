@@ -4,15 +4,15 @@ if(S.last&&S.last.id=="house")S.last={};
 var _hid7=hid;hid=function(h){var i=_hid7(h);return i=="house"?"clean":i};
 
 /* ---- default playlist for every activity ---- */
-var DPL={};function dplReady(){if(!dplReady.d&&AUD.dpl&&AUD.music.length){dplReady.d=1;DPL=AUD.dpl;PLR.splice(0,2);Object.keys(DPN).forEach(function(k){if(k!="study"&&DPL[k])PLR.push([DPN[k],DPL[k]])})}}
-var DPN={str:"Strength · Electronic",run:"Running · High tempo",walk:"Walking · Easy stride",cyc:"Cycling · Drive",row:"Rowing · Primal drive",ell:"Elliptical · Light electronic",stairs:"Stairs · Disco energy",box:"Boxing · Rock",
+var DPL={};function dplReady(){if(!dplReady.d&&AUD.dpl&&AUD.music.length){dplReady.d=1;if(AUD.dpl&&AUD.dpl.stairs&&!AUD.dpl.dance)AUD.dpl.dance=AUD.dpl.stairs;DPL=AUD.dpl;PLR.splice(0,2);Object.keys(DPN).forEach(function(k){if(k!="study"&&DPL[k])PLR.push([DPN[k],DPL[k]])})}}
+var DPN={str:"Strength · Electronic",run:"Running · High tempo",walk:"Walking · Easy stride",cyc:"Cycling · Drive",row:"Rowing · Primal drive",ell:"Elliptical · Light electronic",stairs:"Stairs · Disco energy",dance:"Dance · Disco energy",box:"Boxing · Rock",
  yoga:"Yoga · Handpan and Indian-flavoured",clean:"Cleaning · Funk",laundry:"Laundry · Reggae and ska",yard:"Yard work · Happy rock",cook:"Cooking · Jazz and Osaka",study:"Deep Focus",
  read:"Reading · Calm",tasks:"Tasks · Light focus",med:"Meditation · Gentle",sleep:"Sleep · Soft",drive:"Driving · Easy"};
 var _bm7=buildMix;buildMix=function(){dplReady();if(!(sel.pk&&sel.pk.ids)&&DPL[cur.id]){var L=DPL[cur.id].map(mTr).filter(Boolean);if(L.length)return L}return _bm7()};
 var _av7=audVal;audVal=function(){dplReady();if(sel.au=="music"&&!sel.pk&&DPN[cur.id])return esc(DPN[cur.id]);return _av7()};
 var WHY={exercise:["Music matched to the effort can improve exercise performance and mood (meta-analysis).","xt"],calm:["Calm music has been linked to lower stress in a meta-analysis of music interventions.","xz"],sleep:["Listening to music before sleep helped some adults with insomnia in a Cochrane review.","xp"],
  focus:["A meta-analysis found only small effects of background music on adults, with some negative effects on reading. If it distracts you, turn it off.","xk"],mood:["No study sits behind these picks. They were chosen for mood and tempo.",null]};
-var WHYA={str:"exercise",run:"exercise",walk:"exercise",cyc:"exercise",row:"exercise",ell:"exercise",stairs:"exercise",box:"exercise",yard:"exercise",yoga:"calm",med:"calm",sleep:"sleep",study:"focus",read:"focus",tasks:"focus",cook:"mood",clean:"mood",laundry:"mood",drive:"mood"};
+var WHYA={str:"exercise",run:"exercise",walk:"exercise",cyc:"exercise",row:"exercise",ell:"exercise",stairs:"exercise",box:"exercise",dance:"exercise",yard:"exercise",yoga:"calm",med:"calm",sleep:"sleep",study:"focus",read:"focus",tasks:"focus",cook:"mood",clean:"mood",laundry:"mood",drive:"mood"};
 function whyNote(){var w=WHY[WHYA[cur.id]];if(!w)return"";return'<small class="gf" style="display:block;margin-top:10px">'+esc(w[0])+'<br>'+srcLine(w[1]?SRC[w[1]]:null)+'</small>'}
 var _mp7=musPanel;musPanel=function(){dplReady();return whyNote()+_mp7()};
 
@@ -29,7 +29,7 @@ function afterGo(){if(!run)return;S.pa[cur.id]={au:sel.au,bid:sel.bid,pk:sel.pk|
  sfxCtx();var m=SFXMAP[cur.id];if(cur.id!="box")sfx(m)}
 
 /* ---- sounds suited to each activity ---- */
-var SFXC=null,SFXB={},SFXMAP={str:"beep",run:"tick",walk:"tick",cyc:"tick",row:"tick",swim:"tick",ell:"tick",stairs:"tick",box:null,yoga:"gong",clean:"ding",laundry:"buzz",yard:"ding",drive:null,study:"chime",read:"chime",tasks:"chime",med:null,cook:"ding",sleep:null};
+var SFXC=null,SFXB={},SFXMAP={str:"beep",run:"tick",walk:"tick",cyc:"tick",row:"tick",swim:"tick",ell:"tick",stairs:"tick",dance:"tick",box:null,yoga:"gong",clean:"ding",laundry:"buzz",yard:"ding",drive:null,study:"chime",read:"chime",tasks:"chime",med:null,cook:"ding",sleep:null};
 function sfxCtx(){try{if(!SFXC||SFXC.state=="closed")SFXC=new (window.AudioContext||window.webkitAudioContext)();if(SFXC.state=="suspended")SFXC.resume();return SFXC}catch(e){return null}}
 function sfxLoad(n){var c=sfxCtx();if(!c||SFXB[n]!==undefined)return;SFXB[n]=0;fetch("aud/"+n+".mp3").then(function(r){return r.arrayBuffer()}).then(function(b){return new Promise(function(y,z){c.decodeAudioData(b,y,z)})}).then(function(buf){SFXB[n]=buf}).catch(function(){SFXB[n]=0})}
 function sfxT(f,t0,d,type,v){var c=SFXC,o=c.createOscillator(),g=c.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.008);g.gain.exponentialRampToValueAtTime(.0005,t0+d);o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+d+.05)}

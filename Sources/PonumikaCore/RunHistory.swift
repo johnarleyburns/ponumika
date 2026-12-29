@@ -1,0 +1,78 @@
+import Foundation
+
+public extension ISODay {
+    /// The wall-calendar day of `date` in `calendar`'s time zone.
+    init?(date: Date, calendar: Calendar) {
+        let c = calendar.dateComponents([.year, .month, .day], from: date)
+        guard let y = c.year, let m = c.month, let d = c.day else { return nil }
+        self.init(year: y, month: m, day: d)
+    }
+}
+
+/// One finished (or ended) run, as kept in history.
+public struct RunRecord: Sendable, Equatable, Codable, Identifiable {
+    public let id: String
+    public let activityID: String
+    public let startedAt: Date
+    public let seconds: Int
+    /// True when a fixed activity ran its full length.
+    public let completed: Bool
+
+    public init(id: String, activityID: String, startedAt: Date, seconds: Int, completed: Bool) {
+        self.id = id; self.activityID = activityID; self.startedAt = startedAt
+        self.seconds = seconds; self.completed = completed
+    }
+
+    /// Runs shorter than this are taps by accident and are not kept.
+    public static let minimumSeconds = 60
+
+    /// The record for a session ended at `now`, or nil when it was too short.
+    public static func make(from session: RunSession, now: Date, id: String) -> RunRecord? {
+        let seconds = session.elapsed(at: now)
+        guard seconds >= minimumSeconds else { return nil }
+        return RunRecord(id: id, activityID: session.activityID, startedAt: session.startedAt,
+                         seconds: seconds, completed: session.isComplete(at: now))
+    }
+}
+
+public struct HistorySummary: Sendable, Equatable {
+    public let records: [RunRecord]
+    public let calendar: Calendar
+
+    public init(records: [RunRecord], calendar: Calendar = .current) {
+        self.records = records
+        self.calendar = calendar
+    }
+
+    private func day(_ r: RunRecord) -> ISODay? { ISODay(date: r.startedAt, calendar: calendar) }
+
+    /// Newest first.
+    public var recent: [RunRecord] { records.sorted { $0.startedAt > $1.startedAt } }
+
+    public func totalSeconds(activityID: String) -> Int {
+        records.filter { $0.activityID == activityID }.reduce(0) { $0 + $1.seconds }
+    }
+
+    /// Whole minutes over the seven days ending `today`.
+    public func weekMinutes(today: ISODay) -> Int {
+        let start = today.adding(days: -6)
+        let secs = records.reduce(0) { sum, r in
+            guard let d = day(r), d >= start, d <= today else { return sum }
+            return sum + r.seconds
+        }
+        return secs / 60
+    }
+
+    /// Consecutive days with a run, ending today. A day that has not had its
+    /// run yet does not break a streak: counting then starts from yesterday.
+    public func streak(today: ISODay) -> Int {
+        let days = Set(records.compactMap(day))
+        var cursor = days.contains(today) ? today : today.adding(days: -1)
+        var n = 0
+        while days.contains(cursor) {
+            n += 1
+            cursor = cursor.adding(days: -1)
+        }
+        return n
+    }
+}

@@ -1,0 +1,207 @@
+import Foundation
+
+/// A tip that fires at a fraction of a fixed-length activity (0 = start, 1 = end).
+public struct TimedTip: Sendable, Equatable {
+    public let fraction: Double
+    public let kind: String
+    public let tip: Tip
+
+    public init(fraction: Double, kind: String, tip: Tip) {
+        self.fraction = fraction
+        self.kind = kind
+        self.tip = tip
+    }
+}
+
+/// The built-in tips, ported from the web prototype (`cues` in prototype/src and
+/// `CITE`/`SRC` in prototype/src/legacy.js, v6data.js, v7data.js). A tip without a
+/// source stays without one: the UI shows "No source yet" (hard rule 4). Tips are
+/// never given a source that was not in the prototype.
+public enum TipLibrary {
+    public static func tips(for activityID: String) -> [TimedTip] {
+        rows[activityID] ?? []
+    }
+
+    public static let sources: [String: TipSource] = [
+        "a": src("ACSM position stand: progression models in resistance training (2009)", nil),
+        "b": src("CDC: measuring physical activity intensity (talk test) (web)", nil),
+        "c": src("WHO guidelines on physical activity and sedentary behaviour (2020)", nil),
+        "d": src("Zaccaro et al.: breath control systematic review, Front Hum Neurosci (2018)", nil),
+        "e": src("NIOSH ergonomic guidelines for manual material handling (2007)", nil),
+        "f": src("NHTSA: drowsy driving (web)", nil),
+        "g": src("American Optometric Association: 20-20-20 rule (web)", nil),
+        "h": src("NIOSH: heat stress and hydration (web)", nil),
+        "i": src("USDA FSIS: leftovers and food safety (web)", nil),
+        "j": src("American Academy of Ophthalmology: 20-20-20 rule for eye strain (web)", "https://www.aao.org/eye-health/tips-prevention/computer-usage"),
+        "m": src("Goyal et al.: meditation programs and psychological stress, JAMA Intern Med (2014)", "https://doi.org/10.1001/jamainternmed.2013.13018"),
+        "o": src("OSHA: computer workstations eTool (web)", nil),
+        "rb": src("British Rowing: technique (legs, body, arms on the drive; reversed on the recovery; recovery about twice the drive) (web)", "https://www.britishrowing.org/indoor-rowing/go-row-indoor/how-to-indoor-row/british-rowing-technique/"),
+        "rc": src("Concept2: drive to recovery ratio should be 1:2 (web)", "https://www.concept2.com/indoor-rowers/training/tips-and-general-info/how-to-row-harder"),
+        "rs": src("Soper & Hume: towards an ideal rowing technique, Sports Med (2004)", "https://doi.org/10.2165/00007256-200434120-00003"),
+        "xa": src("Ainsworth et al.: 2011 Compendium of Physical Activities, Med Sci Sports Exerc (2011)", "https://doi.org/10.1249/MSS.0b013e31821ece12"),
+        "xb": src("Chaabène et al.: amateur boxing, physical and physiological attributes, Sports Med (2014)", "https://doi.org/10.1007/s40279-014-0274-7"),
+        "xc": src("CDC: laundry guidance (follow the care label; hot water not required for ordinary loads) (web)", "https://www.cdc.gov/mrsa/community/environment/laundry.html"),
+        "xd": src("Dunlosky et al.: effective learning techniques, Psychol Sci Public Interest (2013)", "https://doi.org/10.1177/1529100612453266"),
+        "xe": src("Cepeda et al.: distributed practice in verbal recall, Psychol Bull (2006)", "https://doi.org/10.1037/0033-2909.132.3.354"),
+        "xg": src("Ariga & Lleras: brief and rare mental breaks keep you focused, Cognition (2011)", "https://doi.org/10.1016/j.cognition.2010.12.007"),
+        "xh": src("Hanley et al.: washing dishes to wash the dishes (mindfulness, randomized), Mindfulness (2014)", "https://doi.org/10.1007/s12671-014-0360-9"),
+        "xi": src("Gibala et al.: low-volume high-intensity interval training, J Physiol (2012)", "https://doi.org/10.1113/jphysiol.2011.224725"),
+        "xj": src("Jump rope training and physical fitness in young people (systematic review with meta-analysis), J Sports Sci (2022)", "https://doi.org/10.1080/02640414.2022.2099161"),
+        "xk": src("Kämpfe et al.: background music and adult listeners (meta-analysis), Psychol Music (2010)", "https://doi.org/10.1177/0305735610376261"),
+        "xl": src("Slimani et al.: performance aspects and physiological responses in male amateur boxing, J Strength Cond Res (2017)", "https://doi.org/10.1519/jsc.0000000000001643"),
+        "xm": src("Karageorghis & Priest: music in the exercise domain, Int Rev Sport Exerc Psychol (2012)", "https://doi.org/10.1080/1750984X.2011.631026"),
+        "xo": src("Longitudinal associations of housework with frailty and mortality in older adults (observational), BMC Geriatrics (2022)", "https://doi.org/10.1186/s12877-022-03591-6"),
+        "xp": src("Cochrane review: listening to music for insomnia in adults (2022)", "https://doi.org/10.1002/14651858.CD010459.pub3"),
+        "xr": src("Roediger & Karpicke: test-enhanced learning, Psychol Sci (2006)", "https://doi.org/10.1111/j.1467-9280.2006.01693.x"),
+        "xs": src("Saxbe & Repetti: home environment, mood and cortisol, Pers Soc Psychol Bull (2009)", "https://doi.org/10.1177/0146167209352864"),
+        "xt": src("Terry et al.: effects of music in exercise and sport (meta-analysis), Psychol Bull (2020)", "https://doi.org/10.1037/bul0000216"),
+        "xw": src("Ward et al.: the mere presence of your smartphone and cognitive capacity, JACR (2017)", "https://doi.org/10.1086/691462"),
+        "xz": src("de Witte et al.: music interventions and stress-related outcomes (meta-analysis), Health Psychol Rev (2019)", "https://doi.org/10.1080/17437199.2019.1627897"),
+    ]
+
+    private static func src(_ title: String, _ url: String?) -> TipSource {
+        TipSource(title: title, url: url.flatMap { URL(string: $0) })
+    }
+
+    private static func cue(_ fraction: Double, _ kind: String, _ text: String, _ key: String?) -> TimedTip {
+        TimedTip(fraction: fraction, kind: kind,
+                 tip: Tip(text: text, source: key.flatMap { sources[$0] }))
+    }
+
+    private static let rows: [String: [TimedTip]] = [
+        "str": [
+            cue(0, "form", "Feet shoulder-width. Brace your trunk before each rep.", nil),
+            cue(0.06, "set", "Set 1 starts now. Smooth on the way up, slower on the way down.", "a"),
+            cue(0.28, "rest", "Rest. Slow breaths in through the nose. Shake out your legs.", "a"),
+            cue(0.36, "set", "Set 2. Keep your knees tracking over your toes.", nil),
+            cue(0.58, "rest", "Rest. Sip water. Next set is the last.", nil),
+            cue(0.66, "set", "Set 3. Same depth as set 1; quality over speed.", "a"),
+            cue(0.9, "form", "Finished. Walk it out and let your heart rate settle.", nil),
+        ],
+        "run": [
+            cue(0, "pace", "Easy start. Run at a pace where you can still talk.", "b"),
+            cue(0.35, "form", "Relaxed shoulders, quick light steps.", nil),
+            cue(0.7, "pace", "Hold your pace and breathe steadily.", nil),
+            cue(0.92, "form", "Slow to a walk for the last minute and let your heart rate drop.", nil),
+        ],
+        "walk": [
+            cue(0, "pace", "Easy start. Aim for a pace where you can still talk.", "b"),
+            cue(0.25, "form", "Shoulders back, eyes up, let your arms swing naturally.", nil),
+            cue(0.5, "pace", "Halfway. Pick up your pace slightly for two minutes.", "b"),
+            cue(0.7, "pace", "Back to easy pace. Shorten your stride if you feel it in your shins.", nil),
+            cue(0.92, "form", "Almost done. Slow down gradually for the last minute.", nil),
+        ],
+        "cyc": [
+            cue(0, "form", "Check your saddle height; knees slightly bent at the bottom.", nil),
+            cue(0.3, "form", "Relax your hands and shoulders; spin smoothly.", nil),
+            cue(0.6, "pace", "Pick up the cadence for two minutes.", nil),
+            cue(0.9, "pace", "Ease off and spin out your legs.", nil),
+        ],
+        "row": [
+            cue(0, "form", "Drive with your legs first, then lean back, then pull the handle to your ribs.", "rb"),
+            cue(0.3, "pace", "Aim for a steady stroke rate around 20 to 26 per minute.", nil),
+            cue(0.6, "form", "On the way back, arms first, then body, then legs. Keep your chest tall.", "rb"),
+            cue(0.9, "pace", "Ease the stroke rate down for the last minute.", nil),
+        ],
+        "swim": [
+            cue(0, "form", "Easy first lengths. Long strokes, and breathe out steadily underwater.", nil),
+            cue(0.3, "pace", "Count your strokes per length and try to keep the count steady.", nil),
+            cue(0.6, "form", "Rotate from the hips, not just the shoulders.", nil),
+            cue(0.85, "pace", "Swim easy for the last lengths and let your heart rate settle.", nil),
+        ],
+        "ell": [
+            cue(0, "form", "Stand tall with a light grip and let your legs set the rhythm.", nil),
+            cue(0.4, "pace", "Adjust the resistance so you can still talk in full sentences.", "b"),
+            cue(0.7, "form", "Try a few minutes in reverse to change which muscles work.", nil),
+            cue(0.92, "pace", "Lower the resistance and ease off for a minute.", nil),
+        ],
+        "stairs": [
+            cue(0, "form", "Step fully onto each stair and keep your hands light on the rails.", nil),
+            cue(0.35, "form", "Stand tall with hips under shoulders; avoid leaning on the rails.", nil),
+            cue(0.65, "pace", "Hold a pace you can sustain. Slow down if your breathing turns ragged.", nil),
+            cue(0.9, "pace", "Slow the steps for a minute to cool down.", nil),
+        ],
+        "box": [
+            cue(0, "plan", "Boxing training runs in timed rounds with short rests, the same rhythm as a fight.", "xb"),
+            cue(0.3, "form", "Keep your hands up and your chin down between every punch.", nil),
+            cue(0.6, "pace", "Jump rope as a warm-up has small to moderate fitness benefits in young people.", "xj"),
+            cue(0.9, "pace", "Round-by-round work and rest is interval training, which improves aerobic fitness in a short time.", "xi"),
+        ],
+        "dance": [
+            cue(0, "form", "Start easy and let the music set the pace.", nil),
+            cue(0.35, "pace", "Keep moving. Arms and legs together make it a workout.", nil),
+            cue(0.7, "pace", "Keep the steps small if you are out of breath.", nil),
+            cue(0.9, "pace", "Slow it down for the last minute.", nil),
+        ],
+        "yoga": [
+            cue(0, "breath", "Settle in. Breathe in for four, out for six.", "d"),
+            cue(0.2, "pose", "Cat and cow. Move with your breath, never into pain.", nil),
+            cue(0.4, "pose", "Downward dog. Bend your knees if your hamstrings are tight.", nil),
+            cue(0.6, "pose", "Low lunge, right side. Keep your front knee over your ankle.", nil),
+            cue(0.75, "pose", "Switch to the left side.", nil),
+            cue(0.9, "breath", "Lie back. Let your whole body get heavy.", "d"),
+        ],
+        "clean": [
+            cue(0, "plan", "Pick one room and clear clutter first. In one home study, a more cluttered home went with a flatter daily cortisol decline.", "xs"),
+            cue(0.25, "tip", "Work from top to bottom and dry before wet, so dust falls onto surfaces you have not cleaned yet.", nil),
+            cue(0.45, "mind", "Be fully in the task: the warm water, the smell of the soap, the motion. A small randomized trial found mindful dishwashing lowered nervousness.", "xh"),
+            cue(0.65, "form", "Use long-handled tools, keep your back straight and lift with your knees.", "e"),
+            cue(0.85, "move", "This counts as exercise: sweeping, mopping and vacuuming are rated moderate activity.", "xa"),
+            cue(0.95, "plan", "Last two minutes: put things back where they live and call it done.", nil),
+        ],
+        "laundry": [
+            cue(0, "plan", "Sort by colour and fabric, and read the care labels first.", "xc"),
+            cue(0.2, "safety", "Wash your hands after handling soiled laundry. Hot water is not needed for ordinary loads, so follow the label.", "xc"),
+            cue(0.5, "tip", "While the cycle runs, do a short task nearby so you can move clothes on as soon as it ends.", nil),
+            cue(0.7, "move", "Fold and put away in one pass. Folding and putting away is light activity, so stand tall.", "xa"),
+            cue(0.92, "plan", "Clear the lint filter and leave the door open so the drum can air out.", nil),
+        ],
+        "yard": [
+            cue(0, "safety", "Gloves on. Check the area for hazards before you start.", nil),
+            cue(0.3, "safety", "Water break. Hydrate before you feel thirsty.", "h"),
+            cue(0.55, "form", "Lifting: bend your knees, hold the load close, don’t twist.", "e"),
+            cue(0.8, "safety", "Switch sides or tasks to spread the load on your back.", "e"),
+        ],
+        "drive": [
+            cue(0, "safety", "Audio is set. Phone stays put while you drive.", nil),
+            cue(0.5, "tip", "Halfway there. Take a break soon if you feel drowsy.", "f"),
+            cue(0.92, "tip", "Nearly there. Finish your listening when you’ve parked.", nil),
+        ],
+        "study": [
+            cue(0, "focus", "One goal for this block. Say it out loud, and put your phone out of sight: in experiments, a phone on the desk reduced available attention, though later replications are mixed.", "xw"),
+            cue(0.2, "method", "Quiz yourself instead of rereading. Practice testing beat restudying for long-term retention.", "xr"),
+            cue(0.4, "break", "Short break. Stand up and look far away for twenty seconds. In a lab task, brief breaks kept attention from fading.", "xg"),
+            cue(0.55, "focus", "Back in. Start with the hardest item.", nil),
+            cue(0.7, "method", "Space it out: revisit yesterday's material before starting new material. Spaced study beat massed study across many experiments.", "xe"),
+            cue(0.9, "focus", "Wrap up. Write down where you will resume.", nil),
+        ],
+        "read": [
+            cue(0, "focus", "Silence notifications and pick one thing to read.", nil),
+            cue(0.4, "break", "Look up and focus on something far away for twenty seconds.", "j"),
+            cue(0.55, "focus", "Jot down one idea you want to keep.", nil),
+            cue(0.92, "focus", "Mark where you stopped so you can resume easily.", nil),
+        ],
+        "tasks": [
+            cue(0, "focus", "Pick one task and write its first step. Keep your phone out of reach.", nil),
+            cue(0.2, "focus", "Start with the hardest part while your energy is high.", nil),
+            cue(0.45, "break", "Break. Stand up, stretch your back, and look at something far away for twenty seconds.", "g"),
+            cue(0.5, "focus", "Back in. Reopen where you stopped and note the next step.", nil),
+            cue(0.75, "posture", "Posture check: feet flat, screen at eye level, shoulders relaxed.", "o"),
+            cue(0.92, "wrap", "Wrap up. Write down where you’ll resume and what’s left.", nil),
+        ],
+        "med": [
+            cue(0, "settle", "Settle in.", "m"),
+        ],
+        "cook": [
+            cue(0, "plan", "Read the recipe through and set out your ingredients first.", nil),
+            cue(0.3, "safety", "Use a stable cutting board and curl your fingertips when you slice.", nil),
+            cue(0.6, "safety", "Check the heat and use dry oven mitts.", nil),
+            cue(0.9, "safety", "Wash hands and boards after raw meat, and chill leftovers within two hours.", "i"),
+        ],
+        "sleep": [
+            cue(0, "breath", "Dim the lights. Breathe in for four, out for six.", "d"),
+            cue(0.35, "tip", "Let your jaw and shoulders soften.", nil),
+            cue(0.7, "tip", "No need to try to sleep. Just rest.", nil),
+        ],
+    ]
+}

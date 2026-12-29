@@ -1,0 +1,64 @@
+# Audit: native app vs web prototype (2026-12-28)
+
+The web prototype is the spec. Status: **Done** (compiled in CI, logic tested), **Partial**, **Missing**.
+Nothing here has run on a device yet; CI proves compile and `swift test` only.
+
+## iPhone
+
+| Area | Prototype | Native | Backbone |
+|---|---|---|---|
+| Today: greeting, hero, 21 tiles, fixed order, 4 groups | yes | **Done** (static pose tiles) | none needed |
+| Run: clock, figure at beat, sourced tips, ✓ | yes | **Partial**: generic run only | none |
+| Run: strength planner, sets (reps and weight), rests, add/remove/swap rules | yes | **Done** (PRs 7, 11); photos and muscle-group coverage **Missing** | free-exercise-db-plusplus (public, v1.22.0) |
+| Run: yoga routines from Free Yoga DB++, hold timer, skip with ✓ | yes | **Done** (PR 8); pose images **Missing** | free-yoga-db-plusplus (public, v0.1.0-preview) |
+| Run: boxing rounds and routines (amateur/pro/custom, round and rest configurable) | yes | **Done** (PR 8) | none (port `boxr.js`) |
+| Run: meditation timer, bell, guidance | yes | **Missing** | parso-audio-engine for the bell |
+| Run: per-activity tones and haptics | yes | **Done** (PR 11; rendered in memory, own pitch per activity) | parso-audio-engine not needed for tones |
+| Run: driving, voice only | yes | **Missing** | none |
+| Setup (length, until I end) | yes | **Done** (PR 12) | none |
+| Calendar: day strip, add, remove one day, start from event | yes | **Done** | none |
+| Calendar: month view, edit event, custom activities | yes | **Missing** | none |
+| Reminders (local notifications) | yes | **Done** | none |
+| Progress: week minutes, streak, recent runs | yes | **Partial** (no charts, no per-activity totals view) | none |
+| Run history stored locally | yes | **Done** | none |
+| Coach, Readiness, Goals, Tests, Race plan | yes | **Missing** | free-exercise-db-plusplus coach engine; Cadence planning (see below) |
+| Music, libraries, playlists, radio and talk | yes | **Missing** | parso-audio-engine; parso-tonearm |
+| Read with AI, audiobooks | yes | **Missing** | parso-voxglass |
+| Settings, language, devices and sensors | yes | **Missing** | none |
+| Data: export, import history (Strava, Garmin, FIT/GPX/TCX) | yes | **Missing** | free-exercise-db-plusplus FIT bridge |
+| Shortcuts and widgets | yes | **Missing** | Tonearm and Voxglass widget code |
+| CloudKit sync (optional) | yes | **Missing** | none |
+| Supporter badge ($29.99, unlocks nothing) | yes | **Missing** | none |
+| Dark theme, Dynamic Type, VoiceOver pass | yes | **Partial** (system fonts only) | none |
+
+## iPad
+Layout tokens exist (`DesignTokens.regular`, 880 pt content width). No iPad-specific screens yet: **Partial**.
+
+## Apple Watch
+**Done** (PRs 9, 10): home (greeting, suggestion, plain rows in fixed order), generic run page (clock, figure, tip with source flag, bottom green ✓, no top buttons), strength set entry (reps and weight boxes, − ✓ + bar, crown 1 rep / 0.5 weight, rest ✓).
+**Missing**: boxing and yoga pages, plan from the phone (WatchConnectivity), pictures toggle, calendar bottom bars, complications, HealthKit workout session, haptic and tone per activity.
+
+## The three repos as backbone
+
+All six repositories are publicly readable, so SwiftPM can fetch them in CI without tokens.
+
+| Repo | How Ponumika uses it | Constraint |
+|---|---|---|
+| free-exercise-db-plusplus | Direct SwiftPM dependency (exercise data, names, muscles, equipment, plan and coach engine) | iOS 15+; pulls Garmin's FIT SDK only for the FIT product |
+| free-yoga-db-plusplus | Direct dependency (poses, routines) | preview tag only |
+| parso-audio-engine (MIT, 1.6.2) | Direct dependency for playback, streaming, bell and tones | used by Tonearm already |
+| parso-workout-ios-app (Cadence) | Its logic lives in a subfolder (`CadenceCore/`), which SwiftPM cannot fetch by URL. Copy needed modules with credit (same owner, GPL-3) | decision below |
+| parso-tonearm | Root package is usable, but requires iOS 27 and pulls GRDB and C targets | decision below |
+| parso-voxglass | Root package is usable, but requires iOS 26 | decision below |
+
+### Decisions needed from the owner
+1. **Deployment target.** Ponumika is iOS 18. Tonearm needs 27 and Voxglass 26. Depending on them directly means raising it. Alternative: keep 18 and copy only the portable parts (Voxglass already has a Linux-portable `VoxglassPortable`).
+2. **Copy or depend** for Cadence logic. Default here: copy with a credits file, since it cannot be fetched by URL.
+
+## Order of work
+1. Exercise library from free-exercise-db-plusplus + strength run (sets, rests, photos).
+2. Boxing, yoga (yoga DB++), meditation, setup sheet, per-activity sound.
+3. Audio: companion music through parso-audio-engine.
+4. Watch run screens.
+5. iPad layouts, settings, data, widgets, sync, Supporter.
+6. Re-audit after each step; this table is updated in the same PR.

@@ -118,12 +118,13 @@ CITE.laundry=["xc","xc","-","xa","-"];
 CITE.box=["xb","-","xj","xi"];
 ART.clean=ART.house;
 ART.laundry=["#4aa8ff","#143a7a",'<g fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"><rect x="130" y="40" width="140" height="130" rx="14"/><circle cx="200" cy="112" r="38"/><path d="M146 62h30"/></g><path d="M170 118q15-14 30 0t30 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/><g fill="#fff" opacity=".7"><circle cx="300" cy="70" r="6"/><circle cx="318" cy="96" r="4"/><circle cx="96" cy="84" r="5"/></g>'];
+A.push({id:"dance",n:"Dance",e:"💃",bpm:124,mode:"glance",sub:"Music you move to",cues:[[0,"form","Start easy and let the music set the pace."],[.35,"pace","Keep moving. Arms and legs together make it a workout."],[.7,"pace","Keep the steps small if you are out of breath."],[.9,"pace","Slow it down for the last minute."]]});
 
 /* ===== Ponumika V5 · core: state, helpers, data loading ===== */
-var ORD=["str","run","walk","cyc","row","swim","ell","stairs","box","yoga","clean","laundry","yard","drive","study","read","tasks","med","cook","sleep"];
+var ORD=["str","run","walk","cyc","row","swim","ell","stairs","box","dance","yoga","clean","laundry","yard","drive","study","read","tasks","med","cook","sleep"];
 A=ORD.map(function(id){var a=A.find(function(x){return x.id==id});if(EX[id])a.ex=EX[id];return a});
 A[0].ex=null;/* strength uses the planner, not fixed exercises */
-var HRACT=["str","run","cyc","row","swim","ell","stairs","box","walk"];
+var HRACT=["str","run","cyc","row","swim","ell","stairs","box","walk","dance"];
 function isIv(){return !!cur&&(cur.id=="hiit"||!!(sel&&sel.iv))}
 var YA={},YRT=[],YFL={},YREF={},YATTR="",AUD={books:[],music:[],pods:[]},DB={},DBL=[],EVD={patterns:{}},PROG=[],DATA="loading";
 var EQL=[["barbell","Barbell"],["dumbbell","Dumbbell"],["machine","Machine"],["cable","Cable"],["body only","Body only"],["bands","Bands"],["kettlebells","Kettlebell"],["e-z curl bar","EZ bar"],["other","Other"]];
@@ -347,7 +348,7 @@ function updHr(){var b=document.getElementById("hrb");if(!b)return;var z=zoneOf(
 function hrTarget(){var m=S.hr.max,id=cur.id,k=run.cur&&run.cur.k;
  if(id=="str")return m*(run.act>0?.76:(run.rest>0?.62:.58));
  if(isIv())return m*(k=="work"?.92:k=="rest"?.64:k=="warm-up"?.6:k=="cool-down"?.55:.7);
- return m*({run:.8,cyc:.72,walk:.56,box:.75,row:.75,swim:.7,ell:.7,stairs:.78}[id]||.7)}
+ return m*({run:.8,cyc:.72,walk:.56,box:.75,row:.75,swim:.7,ell:.7,stairs:.78,dance:.7}[id]||.7)}
 function hrStep(dt){run.hr+=(hrTarget()-run.hr)*Math.min(1,dt*.08)+Math.sin(run.el*.9)*.15;if(run.act>0)run.act-=dt;
  run.hacc+=dt;if(run.hacc>=5){run.hacc=0;run.hrs.push(Math.round(run.hr))}
  var z=zoneOf(run.hr);if(z>=0)run.zt[z]+=dt}
@@ -660,7 +661,7 @@ function draw(){if(run&&!run.fin&&!run.parked){refreshSheet();return}setupPage()
 function home(k){if(!(k===true||(run&&run.parked))){stop();run=null;PARK=null}mpUpd();PAGE="today";tbar("today");var L=S.last.id&&aOf(S.last.id),c={};S.hist.slice(-60).forEach(function(h){var k=hid(h);c[k]=(c[k]||0)+1});
  $('<h1 class="lt">Today</h1>'+(PARK&&run&&run.parked?'<button class="card resume" onclick="resumeRun()"><small>Paused · tap to resume</small><b>'+PARK.cur.e+' '+esc(PARK.cur.n)+' · '+fmt(run.el)+'</b></button>':'')+(L&&!(PARK&&run&&run.parked)?'<button class="card resume" onclick="quick()"><small>Resume</small><b>'+L.e+' '+esc(L.n)+(L.id=="str"||S.last.open?'':' · '+S.last.min+' min')+'</b></button>':'')+sugHtml()+actGroups())}
 function actGroups(){return CATS.map(function(c){return'<h3 class="gh">'+c[0]+'</h3><div class="grid">'+c[1].map(function(id){var a=aOf(id);return'<button class="tile" style="'+bg(a)+'" onclick="setup(\''+id+'\')"><span>'+a.e+'</span>'+a.n+'</button>'}).join("")+'</div>'}).join("")+'<p class="note" style="text-align:center">Tips are general guidance, not medical advice.</p>'}
-var CATS=[["Exercise",["str","run","walk","cyc","row","swim","ell","stairs","box","yoga"]],["Home",["clean","laundry","yard","cook"]],["Focus",["study","read","tasks","med"]],["On the go and rest",["drive","sleep"]]];
+var CATS=[["Exercise",["str","run","walk","cyc","row","swim","ell","stairs","box","dance","yoga"]],["Home",["clean","laundry","yard","cook"]],["Focus",["study","read","tasks","med"]],["On the go and rest",["drive","sleep"]]];
 function showActs(){home()}
 /* ---- setup page ---- */
 function lenVal(){return isIv()?PR[sel.pr].n:sel.open?"Until I end":sel.min+" min"}
@@ -869,7 +870,7 @@ function aboutPage(){PAGE="about";tbar("more");var L=function(u,t){return lnk(u,
  '<h3 class="gh">Please note</h3><div class="card"><small>Guidance is general information, not medical advice. Check with a clinician before starting a new exercise program, especially intense intervals, inversions, backbends or hot yoga. Stop if something hurts. Heart rate and sample history in this prototype are simulated.</small></div><p class="note" style="text-align:center">Prototype · V5 · by Parso</p><div style="height:30px"></div>')}
 
 /* ===== Ponumika V5 · real audio: bundled music and audiobook excerpts, podcast finder ===== */
-var RA=null,RQ=null,ENG={str:3,run:3,cyc:3,row:3,ell:3,stairs:3,box:3,swim:3,walk:2,clean:2,laundry:2,yard:2,cook:2,drive:2,tasks:2,study:1,read:1,yoga:1,med:1,sleep:1};
+var RA=null,RQ=null,ENG={str:3,run:3,cyc:3,row:3,ell:3,stairs:3,box:3,dance:3,swim:3,walk:2,clean:2,laundry:2,yard:2,cook:2,drive:2,tasks:2,study:1,read:1,yoga:1,med:1,sleep:1};
 function mTr(id){return AUD.music.find(function(t){return t.id==id})}
 function bkOf(id){return AUD.books.find(function(b){return b.id==id})||AUD.books[0]}
 function mmss(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
@@ -948,15 +949,15 @@ if(S.last&&S.last.id=="house")S.last={};
 var _hid7=hid;hid=function(h){var i=_hid7(h);return i=="house"?"clean":i};
 
 /* ---- default playlist for every activity ---- */
-var DPL={};function dplReady(){if(!dplReady.d&&AUD.dpl&&AUD.music.length){dplReady.d=1;DPL=AUD.dpl;PLR.splice(0,2);Object.keys(DPN).forEach(function(k){if(k!="study"&&DPL[k])PLR.push([DPN[k],DPL[k]])})}}
-var DPN={str:"Strength · Electronic",run:"Running · High tempo",walk:"Walking · Easy stride",cyc:"Cycling · Drive",row:"Rowing · Primal drive",ell:"Elliptical · Light electronic",stairs:"Stairs · Disco energy",box:"Boxing · Rock",
+var DPL={};function dplReady(){if(!dplReady.d&&AUD.dpl&&AUD.music.length){dplReady.d=1;if(AUD.dpl&&AUD.dpl.stairs&&!AUD.dpl.dance)AUD.dpl.dance=AUD.dpl.stairs;DPL=AUD.dpl;PLR.splice(0,2);Object.keys(DPN).forEach(function(k){if(k!="study"&&DPL[k])PLR.push([DPN[k],DPL[k]])})}}
+var DPN={str:"Strength · Electronic",run:"Running · High tempo",walk:"Walking · Easy stride",cyc:"Cycling · Drive",row:"Rowing · Primal drive",ell:"Elliptical · Light electronic",stairs:"Stairs · Disco energy",dance:"Dance · Disco energy",box:"Boxing · Rock",
  yoga:"Yoga · Handpan and Indian-flavoured",clean:"Cleaning · Funk",laundry:"Laundry · Reggae and ska",yard:"Yard work · Happy rock",cook:"Cooking · Jazz and Osaka",study:"Deep Focus",
  read:"Reading · Calm",tasks:"Tasks · Light focus",med:"Meditation · Gentle",sleep:"Sleep · Soft",drive:"Driving · Easy"};
 var _bm7=buildMix;buildMix=function(){dplReady();if(!(sel.pk&&sel.pk.ids)&&DPL[cur.id]){var L=DPL[cur.id].map(mTr).filter(Boolean);if(L.length)return L}return _bm7()};
 var _av7=audVal;audVal=function(){dplReady();if(sel.au=="music"&&!sel.pk&&DPN[cur.id])return esc(DPN[cur.id]);return _av7()};
 var WHY={exercise:["Music matched to the effort can improve exercise performance and mood (meta-analysis).","xt"],calm:["Calm music has been linked to lower stress in a meta-analysis of music interventions.","xz"],sleep:["Listening to music before sleep helped some adults with insomnia in a Cochrane review.","xp"],
  focus:["A meta-analysis found only small effects of background music on adults, with some negative effects on reading. If it distracts you, turn it off.","xk"],mood:["No study sits behind these picks. They were chosen for mood and tempo.",null]};
-var WHYA={str:"exercise",run:"exercise",walk:"exercise",cyc:"exercise",row:"exercise",ell:"exercise",stairs:"exercise",box:"exercise",yard:"exercise",yoga:"calm",med:"calm",sleep:"sleep",study:"focus",read:"focus",tasks:"focus",cook:"mood",clean:"mood",laundry:"mood",drive:"mood"};
+var WHYA={str:"exercise",run:"exercise",walk:"exercise",cyc:"exercise",row:"exercise",ell:"exercise",stairs:"exercise",box:"exercise",dance:"exercise",yard:"exercise",yoga:"calm",med:"calm",sleep:"sleep",study:"focus",read:"focus",tasks:"focus",cook:"mood",clean:"mood",laundry:"mood",drive:"mood"};
 function whyNote(){var w=WHY[WHYA[cur.id]];if(!w)return"";return'<small class="gf" style="display:block;margin-top:10px">'+esc(w[0])+'<br>'+srcLine(w[1]?SRC[w[1]]:null)+'</small>'}
 var _mp7=musPanel;musPanel=function(){dplReady();return whyNote()+_mp7()};
 
@@ -973,7 +974,7 @@ function afterGo(){if(!run)return;S.pa[cur.id]={au:sel.au,bid:sel.bid,pk:sel.pk|
  sfxCtx();var m=SFXMAP[cur.id];if(cur.id!="box")sfx(m)}
 
 /* ---- sounds suited to each activity ---- */
-var SFXC=null,SFXB={},SFXMAP={str:"beep",run:"tick",walk:"tick",cyc:"tick",row:"tick",swim:"tick",ell:"tick",stairs:"tick",box:null,yoga:"gong",clean:"ding",laundry:"buzz",yard:"ding",drive:null,study:"chime",read:"chime",tasks:"chime",med:null,cook:"ding",sleep:null};
+var SFXC=null,SFXB={},SFXMAP={str:"beep",run:"tick",walk:"tick",cyc:"tick",row:"tick",swim:"tick",ell:"tick",stairs:"tick",dance:"tick",box:null,yoga:"gong",clean:"ding",laundry:"buzz",yard:"ding",drive:null,study:"chime",read:"chime",tasks:"chime",med:null,cook:"ding",sleep:null};
 function sfxCtx(){try{if(!SFXC||SFXC.state=="closed")SFXC=new (window.AudioContext||window.webkitAudioContext)();if(SFXC.state=="suspended")SFXC.resume();return SFXC}catch(e){return null}}
 function sfxLoad(n){var c=sfxCtx();if(!c||SFXB[n]!==undefined)return;SFXB[n]=0;fetch("aud/"+n+".mp3").then(function(r){return r.arrayBuffer()}).then(function(b){return new Promise(function(y,z){c.decodeAudioData(b,y,z)})}).then(function(buf){SFXB[n]=buf}).catch(function(){SFXB[n]=0})}
 function sfxT(f,t0,d,type,v){var c=SFXC,o=c.createOscillator(),g=c.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.008);g.gain.exponentialRampToValueAtTime(.0005,t0+d);o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+d+.05)}
@@ -1349,10 +1350,10 @@ var _moreTab10=moreTab;moreTab=function(){_moreTab10();var h=document.querySelec
    Everything is computed on this device. No account, no upload. ===== */
 var RC={skip:0};
 var RPR={ /* time-of-day priors: [startHour,endHour,weight] */
- str:[[6,9,.5],[16,20,.8]],run:[[6,9,.8],[16,19,.6]],walk:[[7,10,.5],[11,14,.5],[16,19,.6]],cyc:[[7,10,.4],[15,18,.5]],row:[[6,9,.3],[17,20,.3]],swim:[[6,9,.3],[17,20,.3]],ell:[[6,9,.3],[17,20,.3]],stairs:[[12,14,.3]],box:[[17,20,.5]],
+ str:[[6,9,.5],[16,20,.8]],run:[[6,9,.8],[16,19,.6]],walk:[[7,10,.5],[11,14,.5],[16,19,.6]],cyc:[[7,10,.4],[15,18,.5]],row:[[6,9,.3],[17,20,.3]],swim:[[6,9,.3],[17,20,.3]],ell:[[6,9,.3],[17,20,.3]],stairs:[[12,14,.3]],box:[[17,20,.5]],dance:[[18,21,.5]],
  yoga:[[6,9,.7],[19,22,.8]],med:[[5,9,.7],[12,14,.2],[20,23,.7]],clean:[[9,13,.4]],laundry:[[9,13,.3]],yard:[[9,12,.4],[15,18,.3]],cook:[[7,9,.3],[11,13,.4],[16,19,.7]],
  study:[[8,12,.6],[13,17,.5]],read:[[19,23,.7],[12,14,.2]],tasks:[[8,12,.6],[13,17,.5]],drive:[],sleep:[[21,24,.9],[0,5,.9]]};
-var ROUT={run:1,walk:1,cyc:1,yard:1},RIND={str:1,yoga:1,ell:1,stairs:1,box:1,row:1,swim:1},RHARD={run:1,box:1,row:1,swim:1,cyc:1,stairs:1},REX=["str","run","walk","cyc","row","swim","ell","stairs","box","yoga"],RWD={study:1,tasks:1},RWE={clean:1,laundry:1,yard:1,cyc:1};
+var ROUT={run:1,walk:1,cyc:1,yard:1},RIND={str:1,yoga:1,ell:1,stairs:1,box:1,dance:1,row:1,swim:1},RHARD={run:1,box:1,row:1,swim:1,cyc:1,stairs:1},REX=["str","run","walk","cyc","row","swim","ell","stairs","box","dance","yoga"],RWD={study:1,tasks:1},RWE={clean:1,laundry:1,yard:1,cyc:1};
 function rcGoals(){if(!S.goals)S.goals={week:150,focus:[]};return S.goals}
 function rcDay(t){var d=new Date(t);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
 function rcWx(){var w=S.wx;if(!w||w=="auto")return null;return{cold:{t:30,c:"dry",w:6},rain:{t:52,c:"rain",w:10},hot:{t:96,c:"clear",w:5},mild:{t:64,c:"clear",w:6}}[w]||null}
@@ -1398,7 +1399,7 @@ function rcCtxLine(c){var p=[];if(c.wx)p.push((c.wx.c=="rain"?"Rainy":c.wx.t<40?
  if(c.yest.some(function(x){return hid(x)=="str"}))p.push("You lifted yesterday, so today can be lighter.");else if(c.yest.length)p.push("You were active yesterday.");else if(!c.H.length)p.push("Here is a good place to start.");else p.push("Nothing logged yesterday, so a fresh start.");return p.join(" ")}
 function rcGreet(h){return h<5?"Still up?":h<12?"Good morning.":h<17?"Good afternoon.":h<21?"Good evening.":"Good night."}
 function rcFig(id){return tileFig(id)}
-var RNOUN={str:"strength session",run:"easy run",walk:"walk",cyc:"ride",row:"row",swim:"swim",ell:"elliptical",stairs:"stair climb",box:"boxing session",yoga:"yoga flow",med:"meditation",clean:"clean-up",laundry:"laundry",yard:"yard work",cook:"cooking",study:"study block",read:"reading",tasks:"task block",sleep:"wind-down"};
+var RNOUN={str:"strength session",run:"easy run",walk:"walk",cyc:"ride",row:"row",swim:"swim",ell:"elliptical",stairs:"stair climb",box:"boxing session",dance:"dance session",yoga:"yoga flow",med:"meditation",clean:"clean-up",laundry:"laundry",yard:"yard work",cook:"cooking",study:"study block",read:"reading",tasks:"task block",sleep:"wind-down"};
 function rcDark(h){var m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h);if(!m)return"#0d2330";return"#"+[1,2,3].map(function(i){return("0"+Math.round(parseInt(m[i],16)*.42).toString(16)).slice(-2)}).join("")}
 function sugHtml(){if(busy())return"";var r=recommend(),c=r.ctx,L=r.list;if(!L.length)return"";var i=RC.skip%Math.min(L.length,6),p=L[i],isR=p.id=="rest",a=isR?{n:"Take it easy today",e:"",id:"sleep"}:aOf(p.id),g=ART[a.id]||["#2a6f6f","#10303a"],d=new Date(c.now),
  date=d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}),why=p.R.length?p.R.join(". ")+".":"Matches your day.",ex=!isR&&REX.indexOf(p.id)>=0,
@@ -1472,7 +1473,7 @@ function defSheet(){var ids=Object.keys(cfgS()).filter(function(i){return aOf(i)
 var _moreTab12=moreTab;moreTab=function(){_moreTab12();var h=document.querySelector("h1.lt");if(!h)return;var t=document.createElement("div");t.innerHTML=grp("Activities",[li("↺","Activity defaults","Which activities skip setup",String(Object.keys(cfgS()).length),"defSheet()")]);var nx=h.nextSibling;while(t.firstChild)h.parentNode.insertBefore(t.firstChild,nx)};
 
 /* ===== v13: custom activities and a Calendar tab (schedule activities at times, days of the week, and particular dates) ===== */
-var CUB=["str","run","walk","cyc","row","swim","ell","stairs","box","yoga","clean","laundry","yard","cook","study","read","tasks","med","sleep"],CATN4=["Exercise","Home","Focus","On the go and rest"];
+var CUB=["str","run","walk","cyc","row","swim","ell","stairs","box","dance","yoga","clean","laundry","yard","cook","study","read","tasks","med","sleep"],CATN4=["Exercise","Home","Focus","On the go and rest"];
 function cuL(){if(!S.custom)S.custom=[];return S.custom}
 function cuReg(c){if(aOf(c.id))return;var b=aOf(c.base)||aOf("str");A.push({id:c.id,n:c.n,e:"",bpm:b.bpm||0,mode:"glance",sub:"Your activity",custom:1,cues:[[0,"start","Begin when you are ready."],[.5,"halfway","Halfway. Keep a steady pace."],[.97,"finish","Nearly done. Finish well."]]});
  if(BUD[c.base])BUD[c.id]=BUD[c.base];if(ART[c.base])ART[c.id]=ART[c.base];var cat=CATS[c.cat]||CATS[0];if(cat[1].indexOf(c.id)<0)cat[1].push(c.id);if(c.cat==0&&REX.indexOf(c.id)<0)REX.push(c.id)}
@@ -1604,15 +1605,451 @@ var _moreTab13=moreTab;moreTab=function(){_moreTab13();var h=document.querySelec
 
 /* ===== v14: Apple Watch mockup alongside the phone prototype (shared data) ===== */
 function wSheet(){sheet(shHead("Apple Watch")+'<p class="note" style="margin:6px 16px 10px">A watch-first mockup that shares this prototype\'s calendar, custom activities, saved settings and history.</p><iframe class="wfr" src="watch.html" title="Ponumika for Apple Watch mockup"></iframe>',wSheet)}
-var _moreTab14=moreTab;moreTab=function(){_moreTab14();var g=Array.prototype.find.call(document.querySelectorAll("#app .list"),function(l){return/New activity/.test(l.textContent)});var h=document.querySelector("h1.lt");if(!h)return;var t=document.createElement("div");t.innerHTML=grp("Devices",[li("⌚","Apple Watch","Watch-first mockup","","wSheet()")]);var nx=h.nextSibling;while(t.firstChild)h.parentNode.insertBefore(t.firstChild,nx)};
+var _moreTab14=moreTab;moreTab=function(){_moreTab14();var g=Array.prototype.find.call(document.querySelectorAll("#app .list"),function(l){return/New activity/.test(l.textContent)});var h=document.querySelector("h1.lt");if(!h)return;var t=document.createElement("div");t.innerHTML=grp("Devices",[li("⌚","Apple Watch","Watch-first mockup","","wSheet()"),li("📱","iPad","Sidebar layout preview","","ipadTab()"),li("🎨","Design system","Tokens shared by phone, iPad and watch","","window.open('system.html','_blank')")]);var nx=h.nextSibling;while(t.firstChild)h.parentNode.insertBefore(t.firstChild,nx)};
 window.addEventListener("storage",function(e){if(e.key!="clad5"||!e.newValue)return;try{var n=JSON.parse(e.newValue);for(var k in n)S[k]=n[k];(S.custom||[]).forEach(cuReg);if(!run||run.parked){if(PAGE=="today")home(true);else if(PAGE=="cal")calTab();else if(PAGE=="more")moreTab()}}catch(x){}});
-(function(){try{if(window.top!==window||innerWidth<1180)return;var f=document.createElement("iframe");f.id="wside";f.src="watch.html";f.title="Ponumika for Apple Watch mockup";document.body.appendChild(f);document.body.classList.add("withwatch")}catch(e){}})();
+(function(){try{if(window.top!==window||innerWidth<1180||document.documentElement.dataset.dev==="ipad")return;var f=document.createElement("iframe");f.id="wside";f.src="watch.html";f.title="Ponumika for Apple Watch mockup";document.body.appendChild(f);document.body.classList.add("withwatch")}catch(e){}})();
 TBI.watch=svgI('<rect x="7" y="6.5" width="10" height="11" rx="3"/><path d="M9 6.5l.6-3.5h4.8l.6 3.5M9 17.5l.6 3.5h4.8l.6-3.5"/>');
 tbar=function(a){var el=$id("tb");if(!el){el=document.createElement("nav");el.id="tb";el.setAttribute("aria-label","Sections");document.body.appendChild(el)}
  el.style.display="flex";el.innerHTML=[["today","Today","home()"],["cal","Calendar","calTab()"],["watch","Watch","watchTab()"],["prog","Progress","prog()"],["more","More","moreTab()"]].map(function(t){return'<button class="tbb'+(a==t[0]?" on":"")+'"'+(a==t[0]?' aria-current="page"':"")+' onclick="'+t[2]+'">'+TBI[t[0]]+'<span>'+t[1]+'</span></button>'}).join("");$id("app").classList.add("hastb")};
 function watchTab(){if(!(run&&run.parked)){stop();run=null;mpUpd()}PAGE="watch";tbar("watch");$('<iframe class="wtabf" src="watch.html" title="Ponumika for Apple Watch mockup"></iframe>')}
 
 var _is15=initSel;initSel=function(id,l){var s=_is15(id,l),c=cuL().find(function(x){return x.id==id});if(c&&c.open&&(!l||l.open===undefined))s.open=true;return s};
+
+/* iPad support: device tab (a bezel around index.html?d=ipad), and the section list.
+   Inside the iPad frame (html[data-dev=ipad]) the tab bar becomes a sidebar (ipad.css),
+   and the preview-only Watch/iPad tabs are hidden: they are not part of the real app. */
+var IPAD=document.documentElement.dataset.dev==="ipad";
+TBI.cal=TBI.cal||TBI.act;
+TBI.ipad=svgI('<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M11 18h2"/>');
+tbar=function(a){var el=$id("tb");if(!el){el=document.createElement("nav");el.id="tb";el.setAttribute("aria-label","Sections");document.body.appendChild(el)}
+ var L=[["today","Today","home()"],["cal","Calendar","calTab()"]];
+ if(!IPAD)L.push(["watch","Watch","watchTab()"],["ipad","iPad","ipadTab()"]);
+ L.push(["prog","Progress","prog()"],["more","More","moreTab()"]);
+ el.style.display="flex";
+ el.innerHTML=(IPAD?'<div class="sbt">Ponumika</div>':'')+L.map(function(t){return'<button class="tbb'+(a==t[0]?" on":"")+'"'+(a==t[0]?' aria-current="page"':"")+' onclick="'+t[2]+'">'+TBI[t[0]]+'<span>'+NT(t[1])+'</span></button>'}).join("");
+ $id("app").classList.add("hastb")}
+var IPO="p";
+function ipadTab(){if(!(run&&run.parked)){stop();run=null;mpUpd()}PAGE="ipad";tbar("ipad");
+ $('<div class="ips"><div class="ipc"><div class="seg" role="group" aria-label="Orientation"><button id="ipp" onclick="ipadO(\'p\')">Portrait</button><button id="ipl" onclick="ipadO(\'l\')">Landscape</button></div><a class="tx" href="index.html?d=ipad" target="_blank" rel="noopener">Open full size ↗</a></div><div class="ipw" id="ipw"><div class="ipb" id="ipb"><iframe class="ipf" src="index.html?d=ipad" title="Ponumika on iPad"></iframe></div></div><p class="note" style="text-align:center">iPad layout: sidebar navigation, wider Today grid, centered sheets. Same data and features as the phone.</p></div>');
+ ipadO(IPO)}
+function ipadO(o){IPO=o;var b=$id("ipb"),w=$id("ipw");if(!b||!w)return;
+ var W=o=="p"?820:1180,H=o=="p"?1180:820,pad=22,avail=Math.min(w.parentNode.clientWidth||innerWidth-32,1100),
+ sc=Math.min(1,avail/(W+pad*2),(innerHeight-190)/(H+pad*2));if(sc<.2)sc=.2;
+ b.style.width=(W+pad*2)+"px";b.style.height=(H+pad*2)+"px";b.style.transform="scale("+sc+")";
+ w.style.width=((W+pad*2)*sc)+"px";w.style.height=((H+pad*2)*sc)+"px";
+ var f=b.querySelector("iframe");f.style.width=W+"px";f.style.height=H+"px";
+ ["p","l"].forEach(function(k){var e=$id("ip"+k);if(e){e.classList.toggle("on",k==o);e.setAttribute("aria-pressed",k==o)}})}
+window.addEventListener("resize",function(){if(PAGE=="ipad")ipadO(IPO)});
+
+/* ===== depth.js: the hidden-depth layer (docs/SUPERSET.md). More is a short list of doors;
+   every capability from Platterhead, Voxglass and Cladiron lives one level down. Nothing here touches Today or Run. ===== */
+function dp(){var d=S.dp=S.dp||{},D={health:0,ready:null,goal:"general",exp:"beginner",kp:1,xf:0,norm:0,rg:0,cf:0,sil:0,spd:1,slp:0,eqb:[0,0,0,0,0,0,0,0,0,0],eqp:"Flat",src:{},lang:"en",bl:["en"],sync:0,wifi:1,cache:1,sup:0,tests:{},listen:{},rw:{},rwv:"",rwr:1};
+ for(var k in D)if(d[k]===undefined)d[k]=D[k];return d}
+function pg(title,back,body,right){PAGE="more";tbar("more");$(nav(back||"moreTab()",title,right||"")+'<h1 class="lt">'+esc(title)+'</h1>'+body+'<div style="height:30px"></div>')}
+function tgl(ico,t,sub,on,fn){return'<div class="li" style="cursor:default">'+(ico?'<span class="lic" aria-hidden="true">'+ico+'</span>':'')+'<span class="ltx"><span class="lt">'+t+'</span>'+(sub?'<small>'+sub+'</small>':'')+'</span><button class="tg'+(on?" on":"")+'" role="switch" aria-checked="'+(!!on)+'" aria-label="'+esc(t)+'" onclick="'+fn+'"><i></i></button></div>'}
+function dset(k,v,redraw){dp()[k]=v;save();if(redraw)try{eval(redraw)}catch(e){}}
+function dtog(k,redraw){dset(k,dp()[k]?0:1,redraw)}
+/* ---------- i18n for navigation labels (first drafts, same status as Cladiron's: needs native review) ---------- */
+var LANGS=[["en","English","ltr"],["de","Deutsch","ltr"],["fr","Français","ltr"],["es","Español","ltr"],["it","Italiano","ltr"],["pt","Português (Brasil)","ltr"],["nl","Nederlands","ltr"],["fi","Suomi","ltr"],["el","Ελληνικά","ltr"],["ja","日本語","ltr"],["zh","简体中文","ltr"],["ru","Русский","ltr"],["pl","Polski","ltr"],["he","עברית","rtl"],["fa","فارسی","rtl"]];
+var NAVT={de:["Heute","Kalender","Fortschritt","Mehr","Watch","iPad"],fr:["Aujourd’hui","Calendrier","Progrès","Plus","Watch","iPad"],es:["Hoy","Calendario","Progreso","Más","Watch","iPad"],it:["Oggi","Calendario","Progressi","Altro","Watch","iPad"],pt:["Hoje","Calendário","Progresso","Mais","Watch","iPad"],nl:["Vandaag","Agenda","Voortgang","Meer","Watch","iPad"],fi:["Tänään","Kalenteri","Edistyminen","Lisää","Watch","iPad"],el:["Σήμερα","Ημερολόγιο","Πρόοδος","Περισσότερα","Watch","iPad"],ja:["今日","カレンダー","進捗","その他","Watch","iPad"],zh:["今天","日历","进度","更多","Watch","iPad"],ru:["Сегодня","Календарь","Прогресс","Ещё","Watch","iPad"],pl:["Dziś","Kalendarz","Postępy","Więcej","Watch","iPad"],he:["היום","יומן","התקדמות","עוד","Watch","iPad"],fa:["امروز","تقویم","پیشرفت","بیشتر","Watch","iPad"]};
+var NAVI={"Today":0,"Calendar":1,"Progress":2,"More":3,"Watch":4,"iPad":5};
+function NT(l){var t=NAVT[dp().lang];return t&&NAVI[l]!==undefined?t[NAVI[l]]:l}
+function applyLang(){var L=dp().lang,m=LANGS.filter(function(x){return x[0]==L})[0]||LANGS[0],h=document.documentElement;h.lang=L;h.dir=m[2]}
+applyLang();
+/* ---------- More: a short list of doors ---------- */
+moreTab=function(){stop();run=null;mpUpd();var d=dp(),nsrc=Object.keys(d.src).filter(function(k){return d.src[k]}).length;
+ PAGE="more";tbar("more");
+ $('<h1 class="lt">More'+(d.sup?' <span class="badge" title="Supporter">♥ Supporter</span>':"")+'</h1><form class="find" onsubmit="findGo(event)" role="search"><input id="fq" type="search" placeholder="Find music, books, exercises, poses…" aria-label="Find" autocomplete="off"></form>'+
+ grp("Your activities",[li("＋","New activity","Judo, tai chi, a painting class","","cuList()"),li("↺","Activity defaults","Which activities skip setup","","defSheet()")])+
+ grp("",[li("📚","Libraries","Music, books, podcasts, radio, strength, yoga","","libPage()"),li("🎓","Coach","Readiness, goals, tests, research","","coachPage()"),li("🎚","Playback","Speed, sleep timer, sound","","playbackPage()"),li("🔗","Sources",nsrc?nsrc+" connected":"Connect your own libraries","","sourcesPage()"),li("🗂","Data","Backup, export, downloads","","dataPage()")])+
+ grp("",[li("⚙️","Settings","","","settingsPage()"),li("🌐","Language",(LANGS.filter(function(x){return x[0]==d.lang})[0]||LANGS[0])[1],"","langPage()"),li("🚪","Shortcuts and widgets","Siri, widgets, Control Center, CarPlay","","doorsPage()"),li("📱","Devices","Apple Watch and iPad previews, design system","","devicesPage()"),li("ⓘ","About and support","","","aboutPage()")])+'<div style="height:30px"></div>')};
+function devicesPage(){pg("Devices","moreTab()",grp("",[li("⌚","Apple Watch","Watch-first mockup","","wSheet()"),li("📱","iPad","Sidebar layout preview","","ipadTab()"),li("🎨","Design system","Tokens shared by phone, iPad and watch","","window.open('system.html','_blank')")]))}
+/* ---------- Find: one search over everything ---------- */
+function findGo(e){if(e)e.preventDefault();var q=($id("fq")||{}).value||"";findPage(q)}
+function findPage(q){q=(q||"").trim();var ql=q.toLowerCase(),hit=function(s){return s.toLowerCase().indexOf(ql)>=0},sec=[];
+ if(q){lbBase();[["music","🎵","Music"],["books","📖","Audiobooks"],["pods","🎙","Podcasts"],["ex","🏋️","Exercises"],["yoga","🧘","Yoga poses"]].forEach(function(k){var r=LBD[k[0]].row,L=lbItems(k[0]).filter(function(x){var a=r(x);return hit(a[0]+" "+a[1])});if(L.length)sec.push([k,L])});
+  var rs=RADIO.filter(function(s){return hit(s[1]+" "+s[2])});if(rs.length)sec.push([["radio","📻","Radio and talk"],rs.map(function(s){return{id:s[0],n:s[1]}})]);
+  var tx=RTEXT.filter(function(t){return hit(t.t+" "+t.a)});if(tx.length)sec.push([["read","🔊","Read with AI"],tx])}
+ var body=!q?'<p class="note">Search music, audiobooks, podcasts, radio, exercises, yoga poses and books to read aloud.</p>':sec.length?sec.map(function(s){var k=s[0],L=s[1];return'<h3 class="gh">'+k[1]+' '+k[2]+' · '+L.length+'</h3><div class="list">'+L.slice(0,4).map(function(x){var nm=x.t||x.n,sub=k[0]=="read"?x.a:(LBD[k[0]]?LBD[k[0]].row(x)[1]:"");return'<button class="li" onclick="findOpen(\''+k[0]+'\')"><span class="ltx"><span class="lt">'+esc(nm)+'</span>'+(sub?'<small>'+esc(sub)+'</small>':"")+'</span><span class="chv">›</span></button>'}).join("")+(L.length>4?'<button class="li" onclick="findOpen(\''+k[0]+'\')"><span class="ltx"><span class="lt">All '+L.length+' results</span></span><span class="chv">›</span></button>':"")+'</div>'}).join(""):'<p class="note">Nothing matches “'+esc(q)+'”.</p>';
+ PAGE="more";tbar("more");FQ=q;$(nav("moreTab()","Find","")+'<form class="find" onsubmit="findGo(event)" role="search"><input id="fq" type="search" value="'+esc(q)+'" placeholder="Find" aria-label="Find" autocomplete="off"></form>'+body+'<div style="height:30px"></div>');if(!q)try{$id("fq").focus()}catch(e){}}
+var FQ="";
+function findOpen(k){if(k=="radio")return radioPage();if(k=="read")return readList();LBK=k;LBQ=FQ;LBF="all";LBM="items";LBR=null;LBPK=false;lbDraw()}
+/* ---------- Libraries ---------- */
+function libPage(){lbBase();var n=function(k){return lbItems(k).length};
+ pg("Libraries","moreTab()",grp("Listen",[li("🎵","Music","Search and add from files, Jamendo, Apple Music",n("music"),"lbOpen('music')"),li("📖","Audiobooks","LibriVox and your own files",n("books"),"lbOpen('books')"),li("🔊","Read with AI","Public-domain books read aloud on this device",RTEXT.length,"readList()"),li("🎙","Podcasts","",n("pods"),"lbOpen('pods')"),li("📻","Radio and talk","Live streams from the station itself",RADIO.length,"radioPage()")])+
+ grp("Train",[li("🏋️","Strength","Exercises and routines, build your own",n("ex"),"lbOpen('ex')"),li("🧘","Yoga","Poses and routines, build your own",n("yoga"),"lbOpen('yoga')")],"Libraries are stored on this device. Removing an item only hides it in Ponumika."))}
+/* ---------- Coach ---------- */
+function coachPage(){var d=dp();pg("Coach","moreTab()",grp("",[li("❤️","Readiness",d.health?"Using Health and your check-in":"Off","","readyPage()"),li("🎯","Goals and experience",gName(d.goal)+" · "+d.exp,"","goalSheet()"),li("📏","Tests","Strength and fitness checks you can repeat","","testsPage()")])+
+ grp("Why you can trust it",[li("📚","Research and bibliography","Every study the coach cites","","regSheet()"),li("🧭","How the coach decides","Rules, in plain language","","methodSheet()")],"The coach suggests; it never prescribes. Your own plan and targets always win, and every suggestion has a way out."))}
+var CGOALS=[["general","General fitness"],["strength","Strength"],["muscle","Muscle size"],["endurance","Endurance"],["calm","Calm and recovery"]];
+function gName(g){return(CGOALS.filter(function(x){return x[0]==g})[0]||CGOALS[0])[1]}
+function goalSheet(){var d=dp();sheet(shHead("Goals and experience")+'<h3 class="gh">Goal</h3><div class="list">'+CGOALS.map(function(g){return opt(g[1],d.goal==g[0],"dset('goal','"+g[0]+"');goalSheet();if(PAGE=='more')coachPage()")}).join("")+'</div><h3 class="gh">Experience</h3>'+seg([["beginner","New"],["intermediate","Some"],["advanced","Experienced"]],d.exp,"setExp")+'<p class="note">Goal and experience set progression: how fast loads rise, when a deload is suggested, and how hard intervals are.</p>',goalSheet)}
+function setExp(v){dset("exp",v);goalSheet();if(PAGE=="more"&&$id("app").querySelector("h1")&&$id("app").querySelector("h1").textContent=="Coach")coachPage()}
+function readyPage(){var d=dp(),t=new Date().toDateString(),r=d.ready&&d.ready.d==t?d.ready.v:0,
+ fused=r?(r>=4&&d.health?"Ready":r>=4?"Ready":r==3?"Steady":"Take it easy"):"No check-in yet",
+ why=r?'<p class="note">Sample reading for this prototype: you said '+r+'/5'+(d.health?', resting heart rate and HRV are near your 7-day baseline and you slept 7 h 10 min':"")+'. Health signals are blended with what you tell the coach, and never override it.</p>':"";
+ pg("Readiness","coachPage()",grp("",[tgl("❤️","Use Apple Health","HRV, resting heart rate and sleep. Read on this device only.",d.health,"dtog('health','readyPage()')")])+
+ '<h3 class="gh">How do you feel today?</h3><div class="card">'+seg([["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]],""+r,"setReady")+'<div class="bar" style="margin-top:12px"><span>Readiness</span><b>'+fused+'</b></div>'+why+'</div>'+
+ '<p class="note" style="margin:10px 16px">A low day changes the suggestion on Today to something gentler. A high day never forces a hard one. You can ignore all of this and the app works the same.</p>')}
+function setReady(v){var d=dp();d.ready={d:new Date().toDateString(),v:+v};save();readyPage()}
+function methodSheet(){sheet(shHead("How the coach decides")+'<div class="card"><ol class="how"><li><b>Eligibility.</b> Same-lift recovery, muscle-group windows, and a lower-body collision check rule things out first, with the time each becomes available again.</li><li><b>Balance.</b> What is left is scored against a balanced week: strength sets per muscle on a 4 / 8 / 12 scale, cardio minutes, and yoga as its own ring.</li><li><b>You.</b> Your goal, experience, equipment, alternatives you picked before, and readiness shape the pick. Your stated weekly targets always win.</li><li><b>Explain.</b> “Why this?” shows what was ruled out, why the winner won, and a tappable study for every claim. Without a source, the app says “No source yet”.</li></ol><p class="note">Rules are deterministic and run on this device. There is no AI guessing and no server.</p></div>')}
+/* ---------- Tests (assessments) ---------- */
+var TESTS=[["e1rm","Strength: estimated 1-rep max","lb or kg","Estimated from a set of 2 to 10 reps","Brzycki, JOPERD 1993","10.1080/07303084.1993.10606684",8],
+ ["push","Push-ups","reps","Max reps with good form, no time limit","Yang et al., JAMA Netw Open 2019","10.1001/jamanetworkopen.2018.8341",6],
+ ["pull","Pull-ups","reps","Max strict reps","",null,6],
+ ["plank","Plank hold","seconds","Forearm plank until form breaks","Strand et al., J Hum Kinet 2014","10.2478/hukin-2014-0011",6],
+ ["hollow","Hollow hold","seconds","Hold until your lower back lifts","",null,6],
+ ["cooper","Cooper 12-minute run","metres","Farthest distance in 12 minutes, estimates VO2max","Cooper, JAMA 1968","10.1001/jama.1968.03140030033008",12],
+ ["wingate","Wingate anaerobic test","watts","30 s all-out on a bike with resistance","Bar-Or, Sports Med 1987","10.2165/00007256-198704060-00001",12]];
+var TB="coachPage()";function testsPage(b){TB=b||"coachPage()";var d=dp();pg("Tests",TB,'<p class="note" style="margin:0 16px 8px">Optional checks you can repeat. Results feed the coach’s starting loads and show your trend. Retest about every 6 to 12 weeks.</p>'+grp("",TESTS.map(function(t){var h=d.tests[t[0]]||[],l=h[h.length-1];return li("📏",t[1],l?"Last "+l[1]+" "+t[2]+" · "+new Date(l[0]).toLocaleDateString(undefined,{month:"short",day:"numeric"}):t[3],h.length?h.length+"×":"","testSheet('"+t[0]+"')")})))}
+function testSheet(id){var t=TESTS.filter(function(x){return x[0]==id})[0],h=dp().tests[id]||[],mx=Math.max.apply(null,h.map(function(x){return x[1]}).concat([1])),due=h.length?Math.max(0,Math.round((new Date(h[h.length-1][0]).getTime()+t[6]*7*864e5-Date.now())/864e5)):0;
+ sheet(shHead(t[1])+'<div class="card"><p>'+t[3]+'.</p>'+(h.length?'<div class="spark" role="img" aria-label="Past results">'+h.slice(-12).map(function(x){return'<i style="height:'+Math.max(8,Math.round(x[1]/mx*56))+'px" title="'+x[1]+'"></i>'}).join("")+'</div><small>'+(due?"Retest in about "+due+" days.":"Time to retest.")+'</small>':'<small>No result yet.</small>')+
+ '<div class="bar" style="margin-top:12px"><span>Result ('+t[2]+')</span><input id="tr" type="number" inputmode="decimal" min="0" style="width:110px" aria-label="Result"></div><button class="pri" style="width:100%;margin-top:10px" onclick="testSave(\''+id+'\')">Save result</button></div><p class="note">'+(t[5]?'<a class="tx" href="https://doi.org/'+t[5]+'" target="_blank" rel="noopener">The science › '+esc(t[4])+'</a>':'No source yet')+'</p>',function(){testSheet(id)})}
+function testSave(id){var v=parseFloat(($id("tr")||{}).value);if(!(v>=0))return;var d=dp();(d.tests[id]=d.tests[id]||[]).push([Date.now(),v]);save();testSheet(id);if(PAGE=="more")testsPage(TB)}
+/* ---------- Playback ---------- */
+var EQB=["32","64","125","250","500","1k","2k","4k","8k","16k"],EQP={Flat:[0,0,0,0,0,0,0,0,0,0],Voice:[-3,-2,-1,0,2,3,3,2,0,-1],"Bass boost":[6,5,4,2,0,0,0,0,0,0],Loudness:[5,3,0,-1,-1,0,1,3,4,5]};
+function playbackPage(){var d=dp();pg("Playback","moreTab()",
+ grp("Spoken word",[ '<div class="li" style="display:block;cursor:default"><span class="lt">Default speed</span><div class="seg3" style="margin-top:8px">'+seg([["1","1×"],["1.25","1.25×"],["1.5","1.5×"],["2","2×"],["3","3×"]],""+d.spd,"setSpd")+'</div><small>Each book remembers its own speed. Range 0.5× to 3.5×.</small></div>','<div class="li" style="display:block;cursor:default"><span class="lt">Sleep timer</span><div style="margin-top:8px">'+seg([["0","Off"],["15","15 min"],["30","30 min"],["60","60 min"],["ch","Chapter"]],""+d.slp,"setSlp")+'</div><small>Fades out. Wind-down always sets one for you.</small></div>',tgl("🤫","Skip silence","Shortens long pauses at your speed",d.sil,"dtog('sil','playbackPage()')")])+
+ grp("Music",[tgl("🔁","Keep Playing","When the queue runs out, add tracks that match the last one: tempo within 8% and a compatible key.",d.kp,"dtog('kp','playbackPage()')"),'<div class="li" style="display:block;cursor:default"><div class="bar"><span class="lt">Crossfade</span><b id="cfv">'+(d.cf?d.cf+" s":"Off")+'</b></div><input type="range" min="0" max="12" value="'+d.cf+'" aria-label="Crossfade seconds" oninput="dset(\'cf\',+this.value);$id(\'cfv\').textContent=this.value>0?this.value+\' s\':\'Off\'"></div>',tgl("🔉","Even out volume","Normalize loudness across tracks and books",d.norm,"dtog('norm','playbackPage()')")])+
+ dis("Advanced sound",d.eqp,'<div class="card">'+seg(Object.keys(EQP).map(function(k){return[k,k]}),d.eqp,"setEqp")+'<div class="eq">'+EQB.map(function(b,i){return'<label><input type="range" min="-12" max="12" value="'+d.eqb[i]+'" orient="vertical" aria-label="'+b+' Hz" oninput="setEqb('+i+',+this.value)"><small>'+b+'</small></label>'}).join("")+'</div></div>'+grp("",[tgl("📐","ReplayGain","Use gain tags in files",d.rg,"dtog('rg','playbackPage()')"),tgl("🎧","Crossfeed","Softer stereo on headphones",d.xf,"dtog('xf','playbackPage()')")]))+
+ '<p class="note" style="margin:10px 16px">Preview: this prototype keeps these settings; the iPhone app applies them to every source. They never change what Today looks like.</p>')}
+function setSpd(v){dset("spd",+v);playbackPage()}function setSlp(v){dset("slp",v);playbackPage()}
+function setEqp(k){var d=dp();d.eqp=k;d.eqb=EQP[k].slice();save();playbackPage();var a=document.querySelector("details.dis");if(a)a.open=true}
+function setEqb(i,v){var d=dp();d.eqb[i]=v;d.eqp="Custom";save()}
+/* ---------- Sources ---------- */
+var PROV=[["archive","archive.org","🏛","Public items, lists, collections and favorites","URL only (private lists: username and password)"],["jamendo","Jamendo","🎼","Free Creative Commons music by genre","No sign-in"],["dropbox","Dropbox","📦","Read-only access to folders you pick","OAuth with PKCE"],["gdrive","Google Drive","🗂","Only the files you choose in Google’s picker","OAuth, drive.file scope"],["onedrive","OneDrive","☁️","Read-only access to folders","OAuth with PKCE"],["pcloud","pCloud","☁️","Read-only access","OAuth"],["box","Box","📦","Read-only access","OAuth"],["subsonic","Subsonic / Navidrome","🖥","Your own server. Also Ampache and Funkwhale","Server URL, username and password"],["webdav","WebDAV","🖥","Nextcloud, ownCloud, rclone or a NAS","Server URL, username and password"],["jellyfin","Jellyfin","🖥","Your music library","Server URL, username and password"],["emby","Emby","🖥","Your music library","Server URL, username and password"],["plex","Plex","🖥","Advanced: direct server URL","Server URL and token"]];
+function sourcesPage(){var d=dp();pg("Sources","moreTab()",'<p class="note" style="margin:0 16px 8px">Ponumika talks only to services you connect. Nothing is connected by default, credentials stay in this device’s Keychain, and nothing passes through a Parso server.</p>'+
+ grp("Music and audio libraries",PROV.map(function(p){return li(p[2],p[1],p[3],d.src[p[0]]?"Connected":"","provSheet('"+p[0]+"')")}))+
+ grp("Books",[li("🌍","Book languages",d.bl.length+" selected","","bookLangs()")],"Direct libraries appear only for languages you turn on, and every item shows its licence.")+
+ grp("Sensors",[li("🫀","Heart-rate strap","Bluetooth chest strap","","sensorSheet()")]))}
+function provSheet(id){var p=PROV.filter(function(x){return x[0]==id})[0],on=dp().src[id];sheet(shHead(p[1])+'<div class="card"><p>'+p[3]+'.</p><div class="bar"><span>Sign-in</span><b style="font-weight:500">'+p[4]+'</b></div><small>Preview of the connection flow. Ponumika asks Apple Keychain to hold credentials, reads only what you allow, and never copies your music.</small><button class="'+(on?"":"pri")+'" style="width:100%;margin-top:12px" onclick="provTog(\''+id+'\')">'+(on?"Disconnect":"Connect")+'</button></div>',function(){provSheet(id)})}
+function provTog(id){var d=dp();d.src[id]=d.src[id]?0:1;save();provSheet(id);if(PAGE=="more")sourcesPage()}
+var BLANG=[["en","English"],["de","German"],["fr","French"],["es","Spanish"],["it","Italian"],["pt","Portuguese"],["nl","Dutch"],["pl","Polish"],["fi","Finnish"],["ja","Japanese"],["zh","Chinese"],["he","Hebrew"],["fa","Persian"],["la","Latin"],["grc","Ancient Greek"]];
+var BDIR={pl:["Wolne Lektury","audio + books"],it:["Liber Liber","audio + books"],fr:["Litteratureaudio","audio, CC or public domain only"],ja:["Aozora Bunko","text, public domain in Japan"],he:["Project Ben-Yehuda","text, “Public domain in Israel”"],zh:["Kanripo","text, CC BY-SA 4.0"],fa:["Ganjoor","audio, reciters allow free reuse"],la:["Perseus","text, CC BY-SA"],grc:["Perseus and First1KGreek","text, CC BY-SA"]};
+function bookLangs(){var d=dp();sheet(shHead("Book languages")+'<p class="note">Choose the languages you read and listen in. Leaving all off includes every language. This is separate from the app’s own language.</p><div class="list">'+BLANG.map(function(l){var on=d.bl.indexOf(l[0])>=0,x=BDIR[l[0]];return tgl("",l[1],on&&x?x[0]+": "+x[1]:"",on,"blTog('"+l[0]+"')")}).join("")+'</div>',bookLangs)}
+function blTog(c){var d=dp(),i=d.bl.indexOf(c);if(i<0)d.bl.push(c);else d.bl.splice(i,1);save();bookLangs();if(PAGE=="more")sourcesPage()}
+function sensorSheet(){sheet(shHead("Heart-rate strap")+'<div class="card"><p>Pair a Bluetooth chest strap for live zones during cardio, with automatic reconnection and battery level. On Apple Watch, heart rate comes from the watch.</p><small>Available in the iPhone app.</small></div>')}
+/* ---------- Data ---------- */
+function dataPage(){var d=dp();pg("Data","moreTab()",grp("Backup",[li("⬇️","Export everything","One file with activities, schedules, history, library and positions","","exportAll()"),'<label class="li" style="cursor:pointer"><span class="lic">⬆️</span><span class="ltx"><span class="lt">Restore from a backup</span><small>Choose a Ponumika .json file</small></span><span class="chv">›</span><input type="file" accept=".json,application/json" style="display:none" onchange="importAll(this.files)"></label>'],'<span id="dst">Your data never leaves this device unless you export it.</span>')+
+ grp("Export",[li("📄","Workouts as CSV","For spreadsheets","","exportCsv()"),li("⌚","Garmin FIT","Strength workouts, importable again","","fitSheet()"),li("🗂","Sample history",S.hist.length+" sessions","","dataSheet()")])+
+ grp("Downloads",[tgl("📶","Wi-Fi only","Large downloads wait for Wi-Fi",d.wifi,"dtog('wifi','dataPage()')"),tgl("💾","Remember what I stream","Played audio is there offline next time",d.cache,"dtog('cache','dataPage()')"),li("🧹","Clear cached audio","Your library and positions stay","","clearCache()")])+
+ grp("Sync",[tgl("☁️","iCloud sync","Optional. Off by default. No account of ours.",d.sync,"dtog('sync','dataPage()')")]))}
+function dl(name,type,txt){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
+function exportAll(){var o={app:"Ponumika",v:1,at:new Date().toISOString(),state:S};dl("ponumika-backup-"+new Date().toISOString().slice(0,10)+".json","application/json",JSON.stringify(o));var e=$id("dst");if(e)e.textContent="Backup saved to your downloads."}
+function importAll(fl){var f=fl&&fl[0];if(!f)return;var r=new FileReader();r.onload=function(){var e=$id("dst");try{var o=JSON.parse(r.result);if(o.app!="Ponumika"||!o.state)throw 0;/* never delete: merge, keeping anything already here that the backup lacks */
+ for(var k in o.state)if(o.state[k]!=null)S[k]=o.state[k];save();if(e)e.textContent="Restored "+((o.state.hist||[]).length)+" sessions. Nothing here was deleted.";mpUpd()}catch(x){if(e)e.textContent="That file is not a Ponumika backup. Nothing was changed."}};r.readAsText(f)}
+function exportCsv(){var rows=[["date","activity","minutes"]];S.hist.forEach(function(h){rows.push([new Date(h.d||0).toISOString().slice(0,10),h.n||h.id||"",Math.round((h.min||0)*10)/10])});dl("ponumika-history.csv","text/csv",rows.map(function(r){return r.join(",")}).join("\n"))}
+function clearCache(){try{caches&&caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}catch(e){}var e=$id("dst");if(e)e.textContent="Cached audio cleared."}
+/* ---------- Language ---------- */
+function langPage(){var d=dp();pg("Language","moreTab()",'<p class="note" style="margin:0 16px 8px">Ponumika follows your iPhone’s language. Pick one here only to preview. Hebrew and Persian mirror the whole layout.</p>'+grp("",LANGS.map(function(l){return opt(l[1]+(l[2]=="rtl"?" · right to left":""),d.lang==l[0],"setLang('"+l[0]+"')")}),"Translations are first drafts and need a native speaker’s review before release. Book titles, authors and exercise names come from their catalogs."))}
+function setLang(c){dset("lang",c);applyLang();langPage()}
+/* ---------- Shortcuts, widgets, CarPlay ---------- */
+function doorsPage(){pg("Shortcuts and widgets","moreTab()",'<p class="note" style="margin:0 16px 8px">Ways to start or resume without opening the app. Previews of the iPhone experience.</p>'+
+ '<h3 class="gh">Home Screen widget</h3><div class="door wd"><small>Today</small><b>Walk · 20 min</b><span>Clear, 62° · good for outside</span></div>'+
+ '<h3 class="gh">Lock Screen Live Activity</h3><div class="door la"><span>🏃 Running</span><b>12:40</b><div class="meter"><i style="width:42%"></i></div></div>'+
+ '<h3 class="gh">Control Center</h3><div class="door cc"><span>⏯ Pause</span><span>😴 Sleep timer</span><span>▶ Start today’s</span></div>'+
+ '<h3 class="gh">Siri and Shortcuts</h3><div class="list"><div class="li"><span class="ltx"><span class="lt">“Start my walk in Ponumika”</span></span></div><div class="li"><span class="ltx"><span class="lt">“Resume my book”</span></span></div><div class="li"><span class="ltx"><span class="lt">“Sleep timer 30 minutes”</span></span></div></div>'+
+ '<h3 class="gh">CarPlay</h3><div class="door cp"><b>Driving</b><div class="cpr"><span>📖 Resume: The Art of War</span><span>🎵 Drive playlist</span><span>🎙 Podcasts</span></div></div>'+
+ '<h3 class="gh">Share to Ponumika</h3><div class="list"><div class="li"><span class="ltx"><span class="lt">Add a link or file from any app</span><small>An archive.org item, a podcast feed or an audio file goes straight to your library.</small></span></div></div>')}
+
+/* ===== depth2.js: spoken word and music depth (Read with AI, radio, listening, Keep Playing), Progress and About hooks ===== */
+var RADIO=[["soma_groove","SomaFM Groove Salad","Chilled electronic","https://ice1.somafm.com/groovesalad-128-mp3"],["soma_drone","SomaFM Drone Zone","Ambient","https://ice1.somafm.com/dronezone-128-mp3"],["soma_space","SomaFM Deep Space One","Space ambient","https://ice1.somafm.com/deepspaceone-128-mp3"],["kexp","KEXP 90.3 Seattle","Music and talk","https://kexp.streamguys1.com/kexp160.aac"],["bbcws","BBC World Service","News and talk","https://stream.live.vc.bbcmedia.co.uk/bbc_world_service"],["rsc","Radio Swiss Classic","Classical","https://stream.srg-ssr.ch/m/rsc_de/mp3_128"]];
+var RAD=null,RADI=null,RADS="";
+function radioPage(){pg("Radio and talk","libPage()",'<p class="note" style="margin:0 16px 8px">Live streams play straight from the station. Nothing passes through Parso, and nothing is recorded or tracked.</p>'+grp("",RADIO.map(function(s){var on=RADI==s[0];return'<button class="li" onclick="radTog(\''+s[0]+'\')"><span class="lic">'+(on?"⏸":"▶")+'</span><span class="ltx"><span class="lt">'+esc(s[1])+'</span><small>'+esc(on&&RADS?RADS:s[2])+'</small></span></button>'})))}
+function radTog(id){var s=RADIO.filter(function(x){return x[0]==id})[0];if(RADI==id){radStop();return radioPage()}radStop();try{if(typeof raStop=="function")raStop();speechSynthesis.cancel();RW.on=false}catch(e){}
+ RAD=new Audio();RAD.src=s[3];RADI=id;RADS="Connecting…";RAD.onplaying=function(){RADS="Live";if(PAGE=="more"&&RADI==id)radioPage()};RAD.onerror=function(){RADS="Couldn’t connect. Check your connection.";if(PAGE=="more")radioPage()};RAD.play().catch(function(){});radioPage()}
+function radStop(){if(RAD){try{RAD.pause();RAD.removeAttribute("src");RAD.load()}catch(e){}}RAD=null;RADI=null;RADS=""}
+/* ---------- Read with AI (on-device voices; Web Speech here, AVSpeechSynthesizer on iPhone) ---------- */
+var RTEXT=[{id:"pp",t:"Pride and Prejudice",a:"Jane Austen",src:"Project Gutenberg #1342",u:"https://www.gutenberg.org/ebooks/1342",p:["It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.","However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered the rightful property of some one or other of their daughters.","“My dear Mr. Bennet,” said his lady to him one day, “have you heard that Netherfield Park is let at last?”","Mr. Bennet replied that he had not."]},
+ {id:"alice",t:"Alice’s Adventures in Wonderland",a:"Lewis Carroll",src:"Project Gutenberg #11",u:"https://www.gutenberg.org/ebooks/11",p:["Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”"]},
+ {id:"med",t:"Meditations",a:"Marcus Aurelius, trans. George Long",src:"Project Gutenberg #2680",u:"https://www.gutenberg.org/ebooks/2680",p:["Begin the morning by saying to thyself, I shall meet with the busy-body, the ungrateful, arrogant, deceitful, envious, unsocial."]}];
+var RW={id:null,i:0,on:false,S:[]};
+function rtSent(t){var o=[];t.p.forEach(function(p,pi){(p.match(/[^.!?]+[.!?”"]*\s*/g)||[p]).forEach(function(s){if(s.trim())o.push([pi,s])})});return o}
+function readList(sh){var h=RTEXT.map(function(t){var i=dp().rw[t.id]||0;return li("📖",esc(t.t),esc(t.a)+" · "+esc(t.src),i?"Resume":"","readOpen('"+t.id+"')")}).join("");
+ var foot='<p class="note">Excerpts here. The iPhone app reads the whole book from the Project Gutenberg mirror, and other public-domain text libraries, with the voices on your device. Nothing is sent anywhere.</p>';
+ if(sh)sheet(shHead("Read with AI")+'<div class="list">'+h+'</div>'+foot);else pg("Read with AI","libPage()",'<div class="list">'+h+'</div>'+foot)}
+function readOpen(id){var t=RTEXT.filter(function(x){return x.id==id})[0];if(RW.id!=id){rdStop();RW.id=id;RW.S=rtSent(t);RW.i=dp().rw[id]||0}readDraw()}
+function readDraw(){var t=RTEXT.filter(function(x){return x.id==RW.id})[0],d=dp(),n=0,vs=[];try{vs=speechSynthesis.getVoices()||[]}catch(e){}
+ var body=t.p.map(function(p,pi){var h="";RW.S.forEach(function(s,k){if(s[0]==pi){h+='<span class="rs'+(k==RW.i?" on":"")+'" id="rs'+k+'" onclick="readGo('+k+')">'+esc(s[1])+'</span>'}});return'<p>'+h+'</p>'}).join("");
+ sheet(shHead(t.t,"rdClose()")+'<p class="note" style="margin:0 0 6px">'+esc(t.a)+' · <a class="tx" href="'+t.u+'" target="_blank" rel="noopener">'+esc(t.src)+'</a></p><div class="reader">'+body+'</div><div class="rdc"><button class="ib" aria-label="Previous sentence" onclick="readGo(RW.i-1)">⏮</button><button class="ib big" aria-label="'+(RW.on?"Pause":"Play")+'" onclick="readTog()">'+(RW.on?"⏸":"▶")+'</button><button class="ib" aria-label="Next sentence" onclick="readGo(RW.i+1)">⏭</button></div>'+seg([["0.85","0.85×"],["1","1×"],["1.2","1.2×"],["1.5","1.5×"]],""+d.rwr,"readRate")+(vs.length?'<div class="li" style="cursor:default;margin-top:10px"><span class="ltx"><span class="lt">Voice</span></span><select aria-label="Voice" onchange="readVoice(this.value)">'+vs.slice(0,60).map(function(v){return'<option'+(v.name==d.rwv?" selected":"")+'>'+esc(v.name)+'</option>'}).join("")+'</select></div>':'<small style="display:block;margin-top:10px">No voice is available in this browser. The iPhone app uses the voices installed on the device.</small>'),readDraw)}
+function rdClose(){closeSheet();rdPill()}
+function readTog(){if(RW.on){rdStop();}else{RW.on=true;try{radStop();if(typeof raStop=="function")raStop()}catch(e){}readSay()}readDraw()}
+function readGo(i){i=Math.max(0,Math.min(RW.S.length-1,i));RW.i=i;dp().rw[RW.id]=i;save();if(RW.on){try{speechSynthesis.cancel()}catch(e){}readSay()}readDraw();var e=$id("rs"+i);if(e&&e.scrollIntoView)try{e.scrollIntoView({block:"nearest"})}catch(x){}}
+function readSay(){if(!RW.on||RW.i>=RW.S.length){RW.on=false;rdPill();return}try{var u=new SpeechSynthesisUtterance(RW.S[RW.i][1]),d=dp(),id=RW.id;u.rate=d.rwr;var vs=speechSynthesis.getVoices();vs.forEach(function(v){if(v.name==d.rwv)u.voice=v});
+ u.onend=function(){if(RW.on&&RW.id==id){RW.i++;d.rw[id]=RW.i>=RW.S.length?0:RW.i;save();if($id("rs"+RW.i)||document.querySelector(".reader"))readDraw2();readSay()}};speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){RW.on=false}}
+function readDraw2(){var r=document.querySelectorAll(".reader .rs");r.forEach(function(e,k){e.classList.toggle("on",k==RW.i)});var e=$id("rs"+RW.i);if(e&&e.scrollIntoView)try{e.scrollIntoView({block:"nearest"})}catch(x){}}
+function rdStop(){RW.on=false;try{speechSynthesis.cancel()}catch(e){}rdPill()}
+function readRate(v){dp().rwr=+v;save();if(RW.on){try{speechSynthesis.cancel()}catch(e){}readSay()}readDraw()}
+function readVoice(n){dp().rwv=n;save();if(RW.on){try{speechSynthesis.cancel()}catch(e){}readSay()}}
+function rdPill(){var e=$id("rdpill");if(!RW.on||$id("sheet").style.display=="block"){if(e)e.remove();return}if(!e){e=document.createElement("button");e.id="rdpill";e.onclick=function(){readOpen(RW.id)};document.body.appendChild(e)}var t=RTEXT.filter(function(x){return x.id==RW.id})[0];e.textContent="🔊 Reading · "+t.t}
+var _cs=closeSheet;closeSheet=function(){_cs();rdPill()};
+/* ---------- Listening time ---------- */
+setInterval(function(){var k=null,id=null,t=null;try{if(RA&&!RA.paused&&RQ){k=RQ.kind;var x=RQ.list[RQ.i]||{};id=x.id;t=x.t}else if(RW.on){k="read";id=RW.id;t=(RTEXT.filter(function(x){return x.id==RW.id})[0]||{}).t}else if(RAD&&RADI&&RADS=="Live"){k="radio";id=RADI;t=(RADIO.filter(function(x){return x[0]==RADI})[0]||[])[1]}}catch(e){}
+ if(!k)return;var d=dp(),day=new Date().toISOString().slice(0,10),L=d.listen[day]=d.listen[day]||{};L[k]=(L[k]||0)+10;var T=d.lt=d.lt||{};if(id!=null){T[id]=T[id]||[0,t||"",k];T[id][0]+=10}save()},10000);
+var LKN={music:"Music",book:"Audiobooks",pod:"Podcasts",read:"Read with AI",radio:"Radio"};
+function listenPage(b){var d=dp(),days=[];for(var i=6;i>=0;i--){var x=new Date(Date.now()-i*864e5).toISOString().slice(0,10);days.push([x,d.listen[x]||{}])}
+ var tot=function(o){return Object.keys(o).reduce(function(a,k){return a+o[k]},0)},mx=Math.max.apply(null,days.map(function(x){return tot(x[1])}).concat([60])),wk={};days.forEach(function(x){for(var k in x[1])wk[k]=(wk[k]||0)+x[1][k]});
+ var top=Object.keys(d.lt||{}).map(function(k){return d.lt[k]}).sort(function(a,b){return b[0]-a[0]}).slice(0,5),mn=function(s){return s<60?"<1 min":s<3600?Math.round(s/60)+" min":(s/3600).toFixed(1)+" h"};
+ pg("Listening",b||"prog()",'<div class="card"><div class="bars7" role="img" aria-label="Listening this week">'+days.map(function(x){var t=tot(x[1]);return'<div><i style="height:'+Math.max(3,Math.round(t/mx*70))+'px"></i><small>'+new Date(x[0]+"T12:00").toLocaleDateString(undefined,{weekday:"narrow"})+'</small></div>'}).join("")+'</div><div class="bar" style="margin-top:8px"><span>This week</span><b>'+mn(tot(wk))+'</b></div></div>'+
+ (Object.keys(wk).length?grp("By kind",Object.keys(wk).map(function(k){return'<div class="li" style="cursor:default"><span class="ltx"><span class="lt">'+(LKN[k]||k)+'</span></span><span class="lv">'+mn(wk[k])+'</span></div>'})):"")+
+ (top.length?grp("Most played",top.map(function(x){return'<div class="li" style="cursor:default"><span class="ltx"><span class="lt">'+esc(x[1])+'</span><small>'+(LKN[x[2]]||x[2])+'</small></span><span class="lv">'+mn(x[0])+'</span></div>'})):'<p class="note">Listening time appears here as you play music, books, podcasts or radio. It is counted on this device only.</p>'))}
+/* ---------- Keep Playing: strict tempo + Camelot-key chain over a (sample) Sound Index ---------- */
+function sidx(x){if(!x.ix){var h=0,s=String(x.id);for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;x.bpm=x.bpm||60+h%90;x.key=x.key||(((h>>>8)%12)+1)+((h>>>4)%2?"A":"B");x.ix=1}return x}
+function camOK(a,b){var an=parseInt(a),bn=parseInt(b),dn=Math.abs(an-bn);return an==bn||(a.slice(-1)==b.slice(-1)&&(dn==1||dn==11))}
+function kpPick(last,used){var c=AUD.music.filter(function(x){return!used[x.id]&&x.f&&(sidx(x),Math.abs(x.bpm-last.bpm)/last.bpm<=.08&&camOK(x.key,last.key))});return c.length?c[Math.floor(Math.random()*c.length)]:null}
+function kpExtend(){var used={};RQ.list.forEach(function(x){used[x.id]=1});var last=sidx(RQ.list[RQ.list.length-1]),n=0;while(n<5){var x=kpPick(last,used);if(!x)break;var c=Object.assign({},x);c._why=[last.t,last.bpm,last.key];RQ.list.push(c);used[x.id]=1;last=x;n++}
+ if(!n){var r=AUD.music.filter(function(x){return!used[x.id]&&x.f});if(r.length){var y=Object.assign({},r[Math.floor(Math.random()*r.length)]);y._why="shuffle";RQ.list.push(y)}}}
+var _raEnded=raEnded;raEnded=function(){if(RQ&&RQ.kind=="music"&&!RQ.preview&&dp().kp&&RQ.i>=RQ.list.length-1)kpExtend();_raEnded()};
+function whySheet(){var x=RQ&&RQ.list[RQ.i];if(!x)return;sidx(x);var w=x._why,body;
+ if(!w)body='<p>You chose this track.</p>';else if(w=="shuffle")body='<p><b>Shuffled · no match.</b> Nothing unplayed fit the last track closely enough, so Ponumika never forces a bad blend. It picked something else instead.</p>';
+ else{var dif=Math.round((x.bpm-w[1])/w[1]*1000)/10;body='<p>Added by <b>Keep Playing</b> after “'+esc(w[0])+'” ('+w[1]+' BPM, key '+w[2]+').</p><div class="bar"><span>This track</span><b>'+x.bpm+' BPM · '+x.key+'</b></div><div class="bar"><span>Tempo change</span><b>'+(dif>0?"+":"")+dif+'%</b></div><small>Rule: tempo within 8% and a key that is the same, one step around the wheel, or the relative major or minor.</small>'}
+ sheet(shHead("Why this track?")+'<div class="card"><b>'+esc(x.t)+'</b><small style="display:block;margin-bottom:8px">'+esc(x.a||"")+'</small>'+body+'</div><p class="note">Preview: tempo and key are sample values in this prototype. The iPhone app analyses your own files on the device.</p>')}
+var _audSheet=audSheet;audSheet=function(){_audSheet();var p=document.querySelector("#sheet .shp");if(!p)return;var h="";if(RQ&&RQ.kind=="music")h+=li("❓","Why this track?",esc(RQ.list[RQ.i].t),"","whySheet()");if(["read","study","sleep","clean","laundry","yard","cook","med","walk"].indexOf(cur.id)>=0)h+=li("🔊","Read with AI","Hear a public-domain book read aloud","","readList(1)");if(h)p.insertAdjacentHTML("beforeend",'<div class="list" style="margin-top:12px">'+h+'</div>')};
+/* ---------- Progress and About hooks ---------- */
+var _prog2=prog;prog=function(){_prog2();var l=document.querySelector("#app .list");if(l)l.insertAdjacentHTML("beforeend",li("📏","Tests","Strength and fitness checks","","testsPage('prog()')")+li("🎧","Listening","Time spent listening, on this device","","listenPage('prog()')"))};
+var _about=aboutPage;aboutPage=function(){_about();var h=$id("app").querySelector("h3.gh");if(h)h.insertAdjacentHTML("beforebegin",grp("Support",[li("♥","Supporter badge",dp().sup?"Thank you":"Free forever. Optional, $29.99 once, unlocks nothing","","supSheet()")]))};
+function supSheet(){var on=dp().sup;sheet(shHead("Support Ponumika")+'<div class="card"><p>Ponumika is free forever: every feature, no ads, no account, no tracking. If it helps you, you can make a one-time $29.99 contribution to development.</p><p><b>It unlocks nothing.</b> It only adds a Supporter badge as a thank you.</p><button class="'+(on?"":"pri")+'" style="width:100%" onclick="supTog()">'+(on?"Remove badge":"Contribute $29.99 (preview)")+'</button></div><p class="note">Preview only: nothing is charged here.</p>',supSheet)}
+function supTog(){dtog("sup");supSheet();if(PAGE=="about")aboutPage()}
+
+/* ===== Dance: its own tile, after Boxing in the Exercise group ===== */
+CITE.dance=["-","-","-","-"];
+ART.dance=["#ff6aa8","#4b1d6e",'<g fill="#fff" opacity=".9"><circle cx="112" cy="146" r="9"/><rect x="119" y="96" width="4" height="50"/><path d="M123 96q16 4 18 18"/><circle cx="318" cy="130" r="8"/><rect x="324" y="88" width="4" height="42"/></g><circle cx="216" cy="62" r="11" fill="#fff"/><path d="M216 74v32M216 86l-30-22M216 86l30-18M216 106l-16 22M216 106l20 18" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>'];
+BUD.dance=function(c){function P(lh,rh,lf,rf,ub,by){var a=arm(ub,lh[0],lh[1]+by,0,1),b=arm(ub,rh[0],rh[1]+by,0,1),l=leg(lf[0],lf[1]+by,1,-.3),r=leg(rf[0],rf[1]+by,1,-.3);return{aL:a[0],fL:a[1],aR:b[0],fR:b[1],lL:l[0],sL:l[1],lR:r[0],sR:r[1],ub:ub,by:by}}
+ var A1=P([54,16],[110,70],[64,120],[90,120],5,0),B1=P([58,26],[102,26],[70,112],[90,120],0,-5),A2=P([48,70],[104,16],[70,120],[96,120],-5,0),B2=P([58,26],[102,26],[70,120],[90,112],0,-5);
+ var s=PK([A1,B1,A2,B2],2.0,1);s.bg=bdGround(2.0,c)+'<g fill="'+c+'" stroke="none" opacity=".7" style="'+AN("s",.9,1.12,1,0,"30px 26px")+'"><circle cx="26" cy="30" r="4"/><rect x="29" y="14" width="2" height="16"/></g>';return s};
+BDFWD.push("dance");
+
+/* ===== boxr.js: boxing routines. Amateur (default) and Pro, plus Custom. Round and rest always configurable.
+   Amateur: 2 jump rope, 2 shadow, 4 heavy bag, 1 speed bag, 1 abs. Pro: every section doubled. 5 min warm-up and cool-down. ===== */
+BXR=[{id:"am",n:"Amateur",s:[2,2,4,1,1],rt:120,rs:30},{id:"pro",n:"Pro",s:[4,4,8,2,2],rt:180,rs:60},{id:"custom",n:"Custom",s:null}];
+(function(){var b=S.bx=S.bx||{};if(!b.v2){b.v2=1;b.r="am";b.rt=120;b.rs=30}if(b.wu==null)b.wu=300;if(b.cd==null)b.cd=300;if(!b.c)b.c=[2,2,4,1,1]})();
+var BXW="Easy jog in place, arm circles, light shadow boxing. Build up slowly and loosen your shoulders and hips.",BXC="Walk it out. Slow breathing, then gentle stretches for shoulders, hips and calves.";
+function bxR(){if(S.bx.r=="custom")return{id:"custom",n:"Custom",s:S.bx.c};return BXR.find(function(r){return r.id==S.bx.r})||BXR[0]}
+function bxRounds(r){return r.s.reduce(function(a,b){return a+b},0)}
+function bxSecs(r){var n=bxRounds(r);return(S.bx.wu||0)+(S.bx.cd||0)+n*S.bx.rt+Math.max(0,n-1)*S.bx.rs}
+function bxMinOf(r){return Math.round(bxSecs(r)/60)}
+function bxSteps(){var r=bxR(),N=bxRounds(r),out=[],t=0,g=0;
+ if(S.bx.wu>0){out.push({type:"warm",t0:0,dur:S.bx.wu,n:"Warm-up",f:BXW,g:0,G:N});t+=S.bx.wu}
+ r.s.forEach(function(cnt,si){for(var k=0;k<cnt;k++){g++;var S0=BXS[si];out.push({type:"work",t0:t,dur:S.bx.rt,si:si,n:S0.n,rd:k+1,rds:cnt,g:g,G:N,f:S0.f[k%S0.f.length]});t+=S.bx.rt;
+  if(g<N){var nxs=k+1<cnt?si:si+1;while(nxs<r.s.length&&!r.s[nxs])nxs++;var nx=k+1<cnt?{n:S0.n,rd:k+2,rds:cnt}:{n:BXS[nxs].n,rd:1,rds:r.s[nxs]};out.push({type:"rest",t0:t,dur:S.bx.rs,si:si,n:"Rest",nx:nx,g:g,G:N});t+=S.bx.rs}}});
+ if(S.bx.cd>0)out.push({type:"cool",t0:t,dur:S.bx.cd,n:"Cool-down",f:BXC,g:N,G:N});
+ return out}
+function bxCues(st){return st.map(function(s){var x=s.type=="work"?s.n+", round "+s.g+" of "+s.G+". "+s.f:s.type=="rest"?"Rest. Next up: "+s.nx.n+", round "+s.nx.rd+" of "+s.nx.rds+".":s.n+". "+s.f;return{t:s.t0,k:"round",x:x,s:null,skip:false,d:0}})}
+function bxLab(n){return n.type=="work"?n.n+" · round "+n.rd+" of "+n.rds:n.type=="rest"?"Rest":n.n}
+function bUpd(){var r=run,st=r.bs,e=$id;if(!st||!e("bhd"))return;var i=0;while(i<st.length-1&&r.el>=st[i+1].t0)i++;var s=st[i];
+ if(i!=r.bi){r.bi=i;var w=s.type=="work";e("bsec").textContent=w?s.n.toUpperCase()+" · ROUND "+s.rd+" OF "+s.rds:s.type=="rest"?"REST":s.n.toUpperCase();
+  e("bst").innerHTML=(s.type=="warm"||s.type=="cool")?"":w?'<b style="color:var(--warm)">Work</b>':s.type=="rest"?'<b style="color:var(--mut)">Rest · next: '+esc(s.nx.n)+'</b>':'<b style="color:var(--mut)">'+s.n+'</b>';
+  e("cue").textContent=w?s.f:s.type=="rest"?"Breathe, shake out your hands and sip some water. Next: "+s.nx.n+", round "+s.nx.rd+" of "+s.nx.rds+".":s.f;
+  e("bnx").innerHTML=st.slice(i+1,i+3).map(function(n){return'<div class="li"><span class="ltx"><span class="lt">'+esc(bxLab(n))+'</span><small>'+fmt(n.dur)+'</small></span></div>'}).join("")||'<div class="li"><span class="ltx"><small>Last one</small></span></div>';
+  sfx(w?"bell3":"bell1")}
+ var left=Math.max(0,s.t0+s.dur-r.el);e("bhd").textContent=fmt(left);e("bov").textContent=s.g&&(s.type=="work"||s.type=="rest")?"Round "+s.g+" of "+s.G+" overall":"";e("tm").textContent=fmt(r.tot-r.el);e("pg").style.width=Math.min(100,r.el/r.tot*100)+"%";
+ if(s.type=="work"&&left<=10&&left>0&&s.dur>=30&&!r.b10[i]){r.b10[i]=1;sfx("clack")}mpUpd()}
+function bxInfo(id){var r=id=="custom"?{s:S.bx.c}:BXR.find(function(x){return x.id==id}),n=bxRounds(r),rt=id=="custom"?S.bx.rt:S.bx.rt,tot=(S.bx.wu||0)+(S.bx.cd||0)+n*S.bx.rt+(n-1)*S.bx.rs;return n+" rounds · "+Math.round(tot/60)+" min · "+r.s.join("/")}
+function mmLabel(s){return s==0?"Off":s>=60?(s%60?Math.floor(s/60)+":"+("0"+s%60).slice(-2)+" min":s/60+" min"):s+" sec"}
+function boxBody(){var r=bxR(),cu=S.bx.r=="custom";
+ return grp("Workout",[li("🥊","Routine",esc(bxInfo(S.bx.r)),esc(r.n),"bxSheet('r')"),li("⏱","Round time",null,mmLabel(S.bx.rt),"bxSheet('t')"),li("⏸","Rest between rounds",null,mmLabel(S.bx.rs),"bxSheet('s')"),li("🔥","Warm-up",null,mmLabel(S.bx.wu),"bxSheet('wu')"),li("🧊","Cool-down",null,mmLabel(S.bx.cd),"bxSheet('cd')")],"Amateur is the default. Pro doubles every section. Round time and rest are yours to set. Drills are standard gym practice, not from a trial.")+
+ grp("Sections",BXS.map(function(s,i){return'<div class="li" style="cursor:default"><span class="lic" aria-hidden="true">'+s.e+'</span><span class="ltx"><span class="lt">'+esc(s.n)+'</span><small>'+r.s[i]+(r.s[i]==1?" round":" rounds")+'</small></span></div>'}))}
+function bxStep(k,v){return'<div class="li" style="cursor:default"><span class="ltx"><span class="lt">Custom</span></span><span class="bxs"><button aria-label="Less" onclick="bxNudge(\''+k+'\',-1)">−</button><b>'+mmLabel(v)+'</b><button aria-label="More" onclick="bxNudge(\''+k+'\',1)">+</button></span></div>'}
+var BXN={t:[15,30,600,"rt"],s:[5,10,180,"rs"],wu:[60,0,1200,"wu"],cd:[60,0,1200,"cd"]};
+function bxNudge(k,d){var c=BXN[k];if(k=="c0"){return}var v=S.bx[c[3]]+d*c[0];S.bx[c[3]]=Math.max(c[1],Math.min(c[2],v));save();bxSheet(k);if(PAGE=="setup")draw();if(OPTON())optDraw()}
+function OPTON(){return typeof OPTID!="undefined"&&OPTID&&document.querySelector("#sheet .ophead")}
+function bxSheet(k){var h,o;
+ if(k=="r"){h="Routine";o=BXR.map(function(r){return opt(esc(r.n),S.bx.r==r.id,"bxSet('r','"+r.id+"')",esc(bxInfo(r.id)))})}
+ else if(k=="c"){h="Rounds";o=BXS.map(function(s,i){return'<div class="li" style="cursor:default"><span class="lic">'+s.e+'</span><span class="ltx"><span class="lt">'+esc(s.n)+'</span></span><span class="bxs"><button aria-label="Fewer" onclick="bxRd('+i+',-1)">−</button><b>'+S.bx.c[i]+'</b><button aria-label="More" onclick="bxRd('+i+',1)">+</button></span></div>'})}
+ else if(k=="t"){h="Round time";o=[120,180].map(function(v){return opt(v/60+" minutes",S.bx.rt==v,"bxSet('t',"+v+")",v==180?"Pro round":"Amateur round")}).concat([bxStep("t",S.bx.rt)])}
+ else if(k=="s"){h="Rest between rounds";o=[30,60].map(function(v){return opt(v==60?"1 minute":"30 seconds",S.bx.rs==v,"bxSet('s',"+v+")",v==60?"Pro rest":"Amateur rest")}).concat([bxStep("s",S.bx.rs)])}
+ else{h=k=="wu"?"Warm-up":"Cool-down";o=[0,300,600].map(function(v){return opt(v?v/60+" minutes":"Off",S.bx[k]==v,"bxSet('"+k+"',"+v+")",v==300?"Default":"")}).concat([bxStep(k,S.bx[k])])}
+ sheet(shHead(h)+'<div class="list" role="radiogroup">'+o.join("")+'</div>'+(k=="r"?'<div style="margin:10px 0"><button class="tx" onclick="bxSet(\'r\',\'custom\');bxSheet(\'c\')">Set rounds yourself</button></div>':""),function(){bxSheet(k)})}
+function bxRd(i,d){S.bx.c[i]=Math.max(0,Math.min(12,S.bx.c[i]+d));if(!bxRounds({s:S.bx.c}))S.bx.c[i]=1;S.bx.r="custom";save();bxSheet("c");if(PAGE=="setup")draw();if(OPTON())optDraw()}
+function bxSet(k,v){if(k=="r"){S.bx.r=v;var d=BXR.find(function(x){return x.id==v});if(d&&d.rt){S.bx.rt=d.rt;S.bx.rs=d.rs}}else if(k=="t")S.bx.rt=v;else if(k=="s")S.bx.rs=v;else S.bx[k]=v;save();if(k=="r"&&v=="custom")return;var op=OPTON();if(!op)closeSheet();if(PAGE=="setup")draw();if(op)optDraw()}
+
+/* ===== calm.js: the "Wizard of Oz" pass. One big button per moment, almost no text, the stick figure everywhere.
+   Everything that existed is still here, one gesture deeper: long-press / the ⋯ button for options, ⓘ for sources,
+   More for libraries, coach, sound, data and settings. Loaded last so it only changes presentation. ===== */
+function pgAttr(){try{document.body.dataset.pg=PAGE;if(PAGE!="run")document.body.dataset.sr=""}catch(e){}}
+var _tbarC=tbar;tbar=function(a){var r=_tbarC(a);pgAttr();return r};
+var _noTbC=noTb;noTb=function(){_noTbC();pgAttr()};
+/* ---------- one-tap start: no setup page unless you ask ---------- */
+var _setupC=setup;
+function begin(id,min){var go1=function(){_setupC(id);cfgApply(id);if(min&&sel&&!sel.open)sel.min=min;go()};
+ if(busy()){if(PARK.cur.id==id){resumeRun();return}askSwitch(go1,id);return}go1()}
+setup=function(id,force){if(force){_setupC(id,true);return}begin(id)};
+hStart=function(id,min){begin(id,min)};
+SETREM=true;
+var _goC=go;go=function(){if(cur&&sel&&cfgS){cfgS()[cur.id]=cfgSnap();save()}_goC()};
+/* ---------- Today ---------- */
+function cmGo(id,min){begin(id,min)}
+function cmFig(id){return'<span class="cmfig" aria-hidden="true">'+rcFig(id)+'</span>'}
+home=function(k){if(!(k===true||(run&&run.parked))){stop();run=null;PARK=null}mpUpd();PAGE="today";tbar("today");
+ var r=recommend(),c=r.ctx,L=r.list,d=new Date(c.now),date=d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}),
+ wx=c.wx?'<span class="cmwx">'+(c.wx.c=="rain"?"🌧":c.wx.t<40?"❄️":c.wx.t>90?"🔥":"☀️")+" "+esc(rcTemp(c.wx.t))+"</span>":"",
+ hero="",tot=0;
+ c.today.forEach(function(x){tot+=x.min||0});
+ if(busy()){var pc=PARK.cur,g0=ART[pc.id]||["#2a6f6f","#10303a"];RC.cur=pc.id;
+  hero='<div class="cmhero" style="background:linear-gradient(160deg,'+g0[0]+','+g0[1]+')">'+cmFig(pc.id)+'<div class="cmt"><h2>'+esc(pc.n)+'</h2><span>'+fmt(run.el)+'</span></div><button class="cmgo" style="color:'+rcDark(g0[0])+'" onclick="resumeRun()">Resume</button></div>'}
+ else if(L.length){var i=RC.skip%Math.min(L.length,6),p=L[i],isR=p.id=="rest",a=isR?{n:"Rest day",e:"",id:"sleep"}:aOf(p.id),g=ART[a.id]||["#2a6f6f","#10303a"];RC.cur=p.id;
+  var sub=isR?"You earned it":p.ev?t12(p.ev.time):(p.id=="str"?"":p.min+" min"),ttl=p.ev&&p.ev.title?p.ev.title:a.n;
+  hero='<div class="cmhero" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+
+   '<div class="cmtools"><button class="cmi" aria-label="Why this" onclick="hWhy()">ⓘ</button><button class="cmi" aria-label="Something else" onclick="hNext()">⇄</button>'+(isR?'':'<button class="cmi" aria-label="Options" onclick="optSheet(\''+p.id+'\')">⋯</button>')+'</div>'+
+   cmFig(a.id)+'<div class="cmt"><h2>'+esc(ttl)+'</h2>'+(sub?'<span>'+esc(sub)+'</span>':"")+'</div>'+
+   (isR?'<button class="cmgo" style="color:'+rcDark(g[0])+'" onclick="hRest()">Log rest</button>':'<button class="cmgo" data-id="'+p.id+'" style="color:'+rcDark(g[0])+'" onclick="cmGo(\''+p.id+'\','+(p.min||0)+')">Start</button>')+'</div>'}
+ var alts=L.filter(function(x){return x.id!="rest"&&x.id!=RC.cur}).slice(0,2);
+ $('<div class="cm"><div class="cph"><small>'+esc(date)+wx+'</small><h1 class="lt">'+rcGreet(c.h)+'</h1></div>'+hero+
+  (RC.all?'<div class="tdyg">'+_ag11()+'</div>':'<div class="grid cmalt">'+alts.map(function(x){return rcTile(x.id)}).join("")+'</div>')+
+  '<div class="cmfoot"><button class="cal" onclick="hAll()">'+(RC.all?"Show less":"All activities")+'</button>'+(tot?'<button class="cal" onclick="prog()">'+Math.round(tot)+' min today</button>':"")+'</div></div>')};
+/* long-press (or right-click) any Start or tile for its options */
+(function(){var T=null,LP=false;
+ function idOf(el){var t=el.closest&&el.closest(".tile,.cmgo");if(!t)return null;if(t.dataset&&t.dataset.id)return t.dataset.id;var m=/setup\('([a-z]+)'/.exec(t.getAttribute("onclick")||"");return m?m[1]:null}
+ document.addEventListener("pointerdown",function(e){LP=false;var id=idOf(e.target);if(!id||PAGE!="today")return;clearTimeout(T);T=setTimeout(function(){LP=true;optSheet(id)},480)},true);
+ ["pointerup","pointercancel","pointermove"].forEach(function(n){document.addEventListener(n,function(){clearTimeout(T)},true)});
+ document.addEventListener("click",function(e){if(LP){LP=false;e.stopPropagation();e.preventDefault()}},true);
+ document.addEventListener("contextmenu",function(e){var id=idOf(e.target);if(id&&PAGE=="today"){e.preventDefault();optSheet(id)}},true)})();
+/* ---------- options: three things, then "More" ---------- */
+var OPTID=null;
+function optSheet(id){if(busy())return;var a=aOf(id);if(!a)return;cur=a;sel=initSel(id,S.last.id==id?S.last:{});cfgApply(id);OPTID=id;optDraw()}
+function optSave(){cfgS()[OPTID]=cfgSnap();save()}
+function optDraw(){var a=cur,isS=a.id=="str",isY=a.id=="yoga",isB=a.id=="box",iv=isIv(),g=ART[a.id]||["#2a6f6f","#10303a"],
+ box=isB?'<div class="oprow"><b>Routine</b>'+seg([["am","Amateur"],["pro","Pro"],["custom","Custom"]],S.bx.r,"optBx")+'</div><div class="oprow"><b>Round</b>'+seg([["120","2 min"],["180","3 min"]],String(S.bx.rt),"optBt")+'</div><div class="oprow"><b>Rest</b>'+seg([["30","30 s"],["60","1 min"]],String(S.bx.rs),"optBs")+'</div>':"",
+ lens=(isS||isY||isB||a.id=="med"||iv)?"":'<div class="oprow"><b>Length</b>'+seg([["15","15"],["30","30"],["45","45"],["60","60"],["0","∞"]],sel.open?"0":String(sel.min),"optLen")+'</div>',
+ au=[["music","Music"]];if(AMBA.indexOf(a.id)>=0)au.push(["amb","Calm"]);au.push(["book","Book"],["pod","Talk"],["none","Quiet"]);
+ sheet('<div class="ophead" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+cmFig(a.id)+'<h2>'+esc(a.n)+'</h2></div>'+lens+box+
+  '<div class="oprow"><b>With</b>'+seg(au,sel.au,"optAu")+'</div>'+
+  '<div class="opmore"><button class="tx" onclick="closeSheet();setup(\''+a.id+'\',true)">More options</button></div>'+
+  '<button class="pri opgo" onclick="closeSheet();cmGo(\''+a.id+'\',0)">Start</button>',optDraw)}
+function optBx(v){bxSet('r',v);if(v=='custom'){closeSheet();bxSheet('c')}else optDraw()}function optBt(v){bxSet('t',+v)}function optBs(v){bxSet('s',+v)}
+function optLen(v){if(v=="0"){sel.open=true;sel.min=30}else{sel.open=false;sel.min=+v}optSave();optDraw()}
+function optAu(v){sel.au=v;optSave();optDraw()}
+/* ---------- run: figure, time, one line, one button ---------- */
+function rvInit(){var ok=PAGE=="run"&&$id("buddy")&&$id("cue")&&$id("pz");if(!ok){if(document.body.dataset.rv=="1")document.body.dataset.rv="";return false}
+ if(document.body.dataset.rv=="1"&&$id("pz").className=="cmpz")return true;document.body.dataset.rv="1";
+ var g=ART[cur.id]||["#2a6f6f","#10303a"],b=$id("buddy");if(b)b.style.cssText="position:relative;overflow:hidden";
+ document.documentElement.style.setProperty("--rv1",g[0]);document.documentElement.style.setProperty("--rv2",g[1]);
+ var f=document.querySelector("button[onclick='done()']");if(f){f.textContent="End";f.className="cmend"}
+ $id("pz").className="cmpz";return true}
+var _viewC=view;view=function(){_viewC();rvInit()};
+var _updC=upd;upd=function(){_updC();if(!rvInit())return;var c=$id("cue"),q=run&&run.cur;if(!c)return;
+ var key=q?q.x:"";if(c.dataset.k===key&&c.firstChild&&c.firstChild.className=="cx")return;if(!q&&!c.innerHTML)return;c.dataset.k=key;
+ c.innerHTML=q?'<span class="cx">'+esc(q.x)+'</span><button class="ci" aria-label="Source" onclick="cueSrc()">ⓘ</button>':"";c.classList.toggle("empty",!q)};
+function cueSrc(){var q=run&&run.cur;if(!q)return;sheet(shHead("Source")+'<div class="card"><p>'+esc(q.x)+'</p><small>'+srcLine(q.s)+'</small></div>')}
+/* the pause button label is rewritten by pause(); keep it short */
+var _pauseC=pause;pause=function(){_pauseC();var z=$id("pz");if(z)z.textContent=run&&run.paused?"Resume":"Pause"};
+/* ---------- summary: a smile, one line, Done ---------- */
+var _doneR=doneRender;doneRender=function(o){_doneR(o);var app=$id("app"),h=app.querySelector("h1.lt");if(!h)return;
+ var line=app.querySelector(".card p");var big=document.createElement("div");big.className="cmsum";var gs=ART[cur.id]||["#2a6f6f","#10303a"];big.style.background="linear-gradient(160deg,"+gs[0]+","+gs[1]+")";big.innerHTML=cmFig(cur.id)+'<h1 class="lt">Nice.</h1><p>'+(line?line.textContent:"")+'</p>';
+ var firstCard=h.nextElementSibling;h.replaceWith(big);if(firstCard&&firstCard.classList.contains("card"))firstCard.remove();
+ var n=null;app.querySelectorAll("h3.gh").forEach(function(x){if(!n&&/^Notes$/.test(x.textContent))n=x});var btn=app.querySelector("button.pri");
+ if(n&&btn){var d=document.createElement("details");d.className="dis cmmore";d.innerHTML='<summary><span>More</span></summary><div class="disb"></div>';var box=d.querySelector(".disb"),x=n;while(x&&x!==btn){var nx=x.nextElementSibling;box.appendChild(x);x=nx}btn.parentNode.insertBefore(d,btn)}};
+/* ---------- More: six doors ---------- */
+function actHub(){pg("Activities","moreTab()",grp("",[li("＋","New activity","","","cuList()"),li("↺","Saved settings","","","defSheet()")]))}
+function setHub(){var d=dp();pg("Settings","moreTab()",grp("",[li("⚙️","Preferences","","","settingsPage()"),li("🌐","Language","","","langPage()"),li("🚪","Widgets and Siri","","","doorsPage()"),li("📱","Devices","","","devicesPage()"),li("♥","About and support",d.sup?"Supporter":"","","aboutPage()")]))}
+moreTab=function(){stop();run=null;mpUpd();var d=dp();PAGE="more";tbar("more");
+ $('<div class="cm"><div class="cph"><h1 class="lt">More'+(d.sup?' <span class="badge" title="Supporter">♥</span>':"")+'</h1></div><form class="find" onsubmit="findGo(event)" role="search"><input id="fq" type="search" placeholder="Find" aria-label="Find" autocomplete="off"></form>'+
+ grp("",[li("🏃","Activities","","","actHub()"),li("📚","Library","","","libPage()"),li("🎓","Coach","","","coachPage()"),li("🎚","Sound","","","playbackPage()"),li("🗂","Data","","","dataPage()"),li("⚙️","Settings","","","setHub()")])+'<div style="height:30px"></div></div>')};
+/* Library gains the connect rows so More stays short */
+var _libPageC=libPage;libPage=function(){_libPageC();var l=document.querySelectorAll("#app .list");if(l.length)l[l.length-1].insertAdjacentHTML("beforeend",li("🔗","Connect","","","sourcesPage()"))};
+/* shorter lead-ins on the second level */
+(function(){var rep=[[/<p class="note" style="margin:0 16px 8px">Ponumika talks only[^<]*<\/p>/,'<p class="note" style="margin:0 16px 8px">Nothing is connected unless you connect it.</p>'],
+ [/<p class="note" style="margin:0 16px 8px">Optional checks you can repeat[^<]*<\/p>/,'']];
+ var _sp=sourcesPage;sourcesPage=function(){_sp();var n=document.querySelector("#app .note");if(n)n.textContent="Nothing is connected unless you connect it."};
+ var _tp=testsPage;testsPage=function(b){_tp(b);var n=document.querySelector("#app .note");if(n)n.remove()};
+ var _lp=langPage;langPage=function(){_lp();var n=document.querySelector("#app .note");if(n)n.textContent="Hebrew and Persian mirror the layout."};
+ var _dp=doorsPage;doorsPage=function(){_dp();var n=document.querySelector("#app .note");if(n)n.remove()}})();
+/* ===================== second pass: Strength, Yoga, Boxing, Calendar, Progress ===================== */
+/* ---- Strength run: figure, one exercise, weight and reps, Log set ---- */
+function strCalm(){var a=$id("app");if(!a)return;document.body.dataset.sr="1";var g=ART.str||["#2a6f6f","#10303a"];document.documentElement.style.setProperty("--rv1",g[0]);document.documentElement.style.setProperty("--rv2",g[1]);
+ var lp=$id("lp");if(lp&&!lp.closest("details")){var lab=lp.closest("label");if(lab){var d=document.createElement("details");d.className="dis effort";d.innerHTML='<summary><span>Effort</span></summary><div class="disb"></div>';lab.parentNode.insertBefore(d,lab);d.querySelector(".disb").appendChild(lab)}}
+ var h=null;a.querySelectorAll("h3.gh").forEach(function(x){if(/^Up next$/i.test(x.textContent))h=x});
+ if(h){var l=h.nextElementSibling;if(l&&l.classList.contains("list")){var li=l.children;for(var i=li.length-2;i>=1;i--)li[i].remove();var last=l.lastElementChild;if(last&&li.length>1){}h.remove()}}
+ var r=$id("rest");if(r)r.style.display=(run&&run.rest>0)?"":"none"}
+var _rsC=renderStr;renderStr=function(){_rsC.apply(this,arguments);strCalm()};
+var _usC=updStr;updStr=function(){_usC.apply(this,arguments);var r=$id("rest");if(r&&run)r.style.display=run.rest>0?"":"none"};
+var _rmC=runMoreSheet;runMoreSheet=function(){_rmC();var l=document.querySelector("#sheet .shp .list");if(l)l.insertAdjacentHTML("afterbegin",li("⚙︎","Settings","","","actSet()"))};
+var _bkC=backRun;backRun=function(){document.body.dataset.sr="";return _bkC.apply(this,arguments)};
+/* ---- Calendar: the month, the day, one plus ---- */
+var _calC=calTab;calTab=function(){_calC();var a=$id("app");if(!a)return;
+ var tail=a.lastElementChild;if(tail&&tail.classList.contains("list")&&/New activity/.test(tail.textContent))tail.remove();else a.querySelectorAll(".list").forEach(function(x){if(/My activities/.test(x.textContent))x.remove()});
+ var sc=a.querySelector(".cah2 .tx");if(sc){sc.className="cmplus";sc.setAttribute("aria-label","Schedule");sc.textContent="＋"}
+ var n=a.querySelector("p.note");if(n&&/Nothing scheduled/.test(n.textContent)){var f=document.createElement("div");f.className="cmempty";f.innerHTML='<span class="cmfig" aria-hidden="true" style="background:linear-gradient(160deg,'+(ART.yoga||["#2a6f6f"])[0]+','+(ART.yoga||["","#10303a"])[1]+')">'+tileFig("yoga")+'</span><span>Nothing planned</span>';n.replaceWith(f)}};
+/* ---- Progress: one number, a row per activity ---- */
+function pth(id){var g=ART[id]||["#2a6f6f","#10303a"];return'<span class="pth" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')" aria-hidden="true">'+tileFig(id)+'</span>'}
+function prRow(t,sub,val,fn,id){return'<button class="li prr" onclick="'+fn+'">'+(id?pth(id):'')+'<span class="ltx"><span class="lt">'+t+'</span>'+(sub?'<small>'+sub+'</small>':'')+'</span><span class="lv">'+(val||"")+'</span><span class="chv" aria-hidden="true">›</span></button>'}
+prog=function(){stop();run=null;mpUpd();PAGE="prog";tbar("prog");var per=PG.per,m={},tr=0,AB=allBadges(),earned=AB.filter(function(b){return b.e}).length;
+ S.hist.forEach(function(h){if(!inPer(h,per))return;var id=hid(h);m[id]=(m[id]||0)+h.min;tr+=h.min});
+ var ids=Object.keys(m).filter(function(i){return aOf(i)}).sort(function(a,b){return m[b]-m[a]}),acc=0,st=ids.map(function(id){var i=A.indexOf(aOf(id)),a0=acc/tr*100;acc+=m[id];return PC[(i<0?13:i)%PC.length]+" "+a0.toFixed(2)+"% "+(acc/tr*100).toFixed(2)+"%"}).join(","),
+ ring=tr?'conic-gradient('+st+')':'var(--line)';
+ $('<div class="cm"><div class="cph"><h1 class="lt">Progress</h1></div>'+seg([["today","Today"],["week","Week"],["all","All"]],per,"setPer")+
+ '<div class="prh"><div class="pie" role="img" aria-label="Time by activity" style="background:'+ring+'"><span>'+(tr?dm(tr):"0")+'</span></div></div>'+
+ (ids.length?'<div class="list">'+ids.map(function(id){return prRow(esc(aOf(id).n),"",dm(m[id]),"progAct('"+id+"')",id)}).join("")+'</div>':'<div class="cmempty"><span>Nothing yet</span></div>')+
+ '<div class="list" style="margin-top:16px">'+prRow("Awards","",earned+" of "+AB.length,"awardsSheet()")+prRow("Tests","","","testsPage('prog()')")+prRow("Listening","","","listenPage('prog()')")+prRow("Data","",S.hist.length+"","dataSheet()")+'</div><div style="height:30px"></div></div>')};
+var _paC=progAct;progAct=function(id){_paC(id);var a=$id("app"),ac=aOf(id),s=aStats(id),now=Date.now(),g=ART[id]||["#2a6f6f","#10303a"],days=[],dl=[],mx=1;
+ for(var i=6;i>=0;i--){var d0=dayStart(now)-i*DAY,v=sum(s.L.filter(function(h){return h.d>=d0&&h.d<d0+DAY}),function(h){return h.min});days.push(v);mx=Math.max(mx,v);dl.push(new Date(d0).toLocaleDateString(undefined,{weekday:"narrow"}))}
+ var nav=a.querySelector(".nav"),rest=[];var x=nav&&nav.nextElementSibling;while(x){rest.push(x);x=x.nextElementSibling}
+ var box=document.createElement("details");box.className="dis cmmore";box.innerHTML='<summary><span>More</span></summary><div class="disb"></div>';rest.forEach(function(n){box.querySelector(".disb").appendChild(n)});
+ var top=document.createElement("div");top.className="cm";top.innerHTML='<div class="cmsum" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+cmFig(id)+'<h1 class="lt">'+esc(ac.n)+'</h1></div>'+
+  '<div class="pnum"><div><b>'+dm(s.wm)+'</b><small>This week</small></div><div><b>'+dm(s.min)+'</b><small>All time</small></div></div><div class="spark7" role="img" aria-label="Last 7 days">'+days.map(function(v,i){return'<div><i style="height:'+Math.max(4,Math.round(v/mx*64))+'px"></i><small>'+dl[i]+'</small></div>'}).join("")+'</div>';
+ top.appendChild(box);nav.insertAdjacentElement("afterend",top)};
+/* ===================== third pass: the remaining pages ===================== */
+/* ---- Drive (voice only): same figure, time, Pause ---- */
+var _viewV=view;view=function(){_viewV();var v=document.querySelector("#app .voice");if(!v){if(document.body.dataset.rv=="v")document.body.dataset.rv="";return}
+ document.body.dataset.rv="v";var g=ART[cur.id]||["#2a6f6f","#10303a"];document.documentElement.style.setProperty("--rv1",g[0]);document.documentElement.style.setProperty("--rv2",g[1]);
+ var pz=$id("pz");if(pz)pz.className="cmpz";var e=v.querySelector("button[onclick='done()']");if(e){e.className="cmend";e.textContent="End"}
+ v.querySelectorAll("small,p").forEach(function(x){if(/Eyes on the road|voice only/.test(x.textContent))x.remove()})};
+/* ---- About: a figure, the name, four rows ---- */
+var _aboutC=aboutPage;aboutPage=function(){_aboutC();var a=$id("app"),nav=a.querySelector(".nav");if(!nav)return;var sup=dp().sup;
+ var cards=[],h=null;a.querySelectorAll("h3.gh").forEach(function(x){cards.push([x.textContent,x.nextElementSibling])});
+ var get=function(t){var r=cards.filter(function(c){return c[0]==t})[0];return r?r[1].outerHTML:""};
+ var g=ART.yoga||["#2a6f6f","#10303a"];
+ var body='<div class="cm"><div class="cmsum" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+cmFig("yoga")+'<h1 class="lt">Ponumika</h1><p>by Parso</p></div>'+
+  grp("",[li("♥","Supporter badge",sup?"Thank you":"","","supSheet()"),li("🔒","Principles","","","abSheet('Principles')"),li("📚","Evidence and credits","","","abSheet('Credits')"),li("⚕︎","Please note","","","abSheet('Please note')")])+'</div>';
+ window.AB_HTML={Principles:get("Principles"),Credits:get("Credits")+get("Evidence behind the tips")+get("Music and sound credits"),"Please note":get("Please note")};
+ nav.insertAdjacentHTML("afterend",body);var x=nav.nextElementSibling.nextElementSibling;while(x){var n=x.nextElementSibling;x.remove();x=n}var h=a.querySelector("h1.lt:not(.cmsum h1)");if(h&&!h.closest(".cm"))h.remove()};
+function abSheet(k){sheet(shHead(k)+(AB_HTML[k]||""))}
+/* ---- Awards: a figure and a row of dots per activity ---- */
+awardsSheet=function(){var AB=allBadges(),ge=globalBadges(),dots=function(L){return'<span class="dots">'+L.map(function(b){return'<i class="'+(b.e?"on":"")+'" title="'+esc(b.l)+'"></i>'}).join("")+'</span>'};
+ sheet(shHead("Awards")+'<div class="list">'+(ge.length?'<div class="li" style="cursor:default"><span class="pth" style="background:linear-gradient(160deg,#ffc247,#f07e3a)"></span><span class="ltx"><span class="lt">Overall</span></span>'+dots(ge)+'</div>':"")+
+  A.map(function(a){var L=ladder(a.id);return L.length?'<div class="li" style="cursor:default">'+pth(a.id)+'<span class="ltx"><span class="lt">'+esc(a.n)+'</span></span>'+dots(L)+'</div>':""}).join("")+'</div>',awardsSheet)};
+/* ---- Audio: choose, then play ---- */
+var _audC=audSheet;audSheet=function(){_audC();var p=document.querySelector("#sheet .shp");if(!p)return;var info=[];
+ p.querySelectorAll(":scope>small.gf,:scope>.card,:scope>p.note").forEach(function(x){if(/Music matched|bundled|No pick|No sound/.test(x.textContent))info.push(x)});
+ if(info.length){var d=document.createElement("details");d.className="dis";d.innerHTML='<summary><span>About this</span></summary><div class="disb"></div>';info.forEach(function(x){d.querySelector(".disb").appendChild(x)});p.appendChild(d)}};
+/* ---- empty states get the figure ---- */
+function emptyFig(t,id){return'<div class="cmempty"><span class="cmfig" aria-hidden="true" style="background:linear-gradient(160deg,'+(ART[id]||["#2a6f6f"])[0]+','+(ART[id]||["","#10303a"])[1]+')">'+tileFig(id)+'</span><span>'+t+'</span></div>'}
+var _cuC=cuList;cuList=function(){_cuC();document.querySelectorAll("#sheet .note").forEach(function(n){if(/None yet/.test(n.textContent))n.outerHTML=emptyFig("Nothing yet","yoga")})};
+var _dfC=defSheet;defSheet=function(){_dfC();document.querySelectorAll("#sheet .shp > p, #sheet .shp > small").forEach(function(n){if(/Activities that skip setup|None yet/.test(n.textContent))n.remove()});var q=document.querySelector("#sheet .shp");if(q&&/None yet/.test(q.textContent)){q.querySelectorAll("p,small,.note").forEach(function(n){if(/None yet|first time you start/.test(n.textContent))n.outerHTML=emptyFig("Nothing saved","walk")})}};
+
+/* Sync 2026-12-27 with Cladiron 1.x: Race plan (Coach), Import history (Data), Apple Weather credit (About) */
+var RGOALS=[["5k","5 km",5,8,1],["10k","10 km",10,14,1],["half","Half marathon",21.1,18,2],["mar","Marathon",42.2,31,2],["sprint","Sprint triathlon",0,8,1],["oly","Olympic triathlon",0,14,2]];
+function rg(){var d=dp();d.race=d.race||{g:"10k",wk:12,lr:6};return d.race}
+function rgOf(id){return RGOALS.filter(function(x){return x[0]==id})[0]||RGOALS[1]}
+function racePlan(){var r=rg(),g=rgOf(r.g),n=Math.max(3,Math.min(30,r.wk)),tp=Math.min(g[4],n-2),cur=Math.max(3,r.lr),out=[];
+ for(var i=1;i<=n;i++){var ph,lr;
+  if(i>n-tp){ph="Taper";lr=Math.max(3,Math.round(cur*(i==n?.5:.7)*10)/10)}
+  else if(i%4==0&&i<n-tp){ph="Lighter";lr=Math.round(cur*.8*10)/10}
+  else{ph="Build";cur=Math.min(Math.max(g[3],cur),cur*1.1);cur=Math.round(cur*10)/10;lr=cur}
+  out.push([i,ph,lr])}
+ return out}
+function racePage(){var r=rg(),g=rgOf(r.g),P=racePlan(),mx=Math.max.apply(null,P.map(function(x){return x[2]})),
+ stp=function(k,v,lbl,u){return'<div class="rpst"><span>'+lbl+'</span><button class="ib" aria-label="Fewer" onclick="rgStep(\''+k+'\',-1)">−</button><b>'+v+(u||"")+'</b><button class="ib" aria-label="More" onclick="rgStep(\''+k+'\',1)">+</button></div>'};
+ pg("Race plan","coachPage()",'<div class="cm">'+seg(RGOALS.slice(0,4).map(function(x){return[x[0],x[1].replace(" marathon","").replace("Half","Half")]}),r.g,"rgSet")+seg(RGOALS.slice(4).map(function(x){return[x[0],x[1]]}),r.g,"rgSet")+
+  stp("wk",r.wk," weeks to race"," ").replace("<b>"+r.wk+" </b>","<b>"+r.wk+"</b>")+stp("lr",r.lr," longest run, last 30 days"," km")+'</div>'+
+  grp("Your longest run each week",P.map(function(x){var w=Math.max(8,Math.round(x[2]/mx*100));return'<div class="li rprow"><span class="ltx"><span class="lt">Week '+x[0]+' · '+x[1]+'</span></span><span class="rpbar"><i class="rp'+x[1][0]+'" style="width:'+w+'%"></i></span><b>'+x[2]+' km</b></div>'}),(mx<g[3]*.9?"At this pace you reach "+mx+" km, short of the "+g[3]+" km a "+g[1].toLowerCase()+" plan builds to. Add weeks or start from a longer run. ":"")+"No run grows more than 10% past your longest run in the last 30 days. With less than 3 km on record a plan starts at 3 km. The last "+Math.min(g[4],P.length-2)+" week"+(Math.min(g[4],P.length-2)>1?"s":"")+" cut volume and keep the same intensity.")+
+  grp("",[li("📚","The science","Four studies, each with its link","","rgSci()")],r.g=="sprint"||r.g=="oly"?"In the app a triathlon plan steps run, ride and swim the same way. The ride and swim step is a cautious default, not tested by the study.":"Race plans are built on the device from your own training. Nothing is sent anywhere."))}
+function rgSet(v){rg().g=v;save();racePage()}
+function rgStep(k,d){var r=rg();if(k=="wk")r.wk=Math.max(3,Math.min(30,r.wk+d));else r.lr=Math.max(3,Math.min(60,r.lr+d));save();racePage()}
+function rgSci(){sheet(shHead("The science")+'<div class="list">'+[
+ ["Longest step: no run more than 10% past your longest in 30 days","Frandsen et al. 2025, Br J Sports Med 59(17). Observational; applied to rides and swims as a cautious default.","10.1136/bjsports-2024-109380"],
+ ["Taper: about half the volume, same intensity","Bosquet et al. 2007, Med Sci Sports Exerc 39(8). Two weeks with 41 to 60% less volume.","10.1249/mss.0b013e31806010e0"],
+ ["Taper in endurance athletes, up to 21 days","Wang et al. 2023, PLoS One 18(5).","10.1371/journal.pone.0282838"],
+ ["Half and full marathon: grow weekly distance and the long run","Doherty et al. 2020, J Sci Med Sport 23(2). Association, not cause.","10.1016/j.jsams.2019.09.013"],
+ ["Marathon longest run of 31 km, mostly easy","Knopp et al. 2024, Sports Med Open 10(1). Describes common practice, not which plan works best.","10.1186/s40798-024-00717-5"]].map(function(c){return'<div class="li" style="align-items:flex-start"><span class="ltx"><span class="lt">'+c[0]+'</span><small>'+c[1]+' <a href="https://doi.org/'+c[2]+'" target="_blank" rel="noopener">doi.org/'+c[2]+'</a></small></span></div>'}).join("")+'</div>')}
+var _coachS=coachPage;coachPage=function(){_coachS();var a=$id("app"),f=a.querySelector(".list .li");if(!f)return;var l=f.parentElement;l.insertAdjacentHTML("beforeend",li("🏁","Race plan","Build weeks to a 5 km, 10 km, half, marathon or triathlon","","racePage()"))};
+/* Import history */
+function impSheet(){sheet(shHead("Import history")+grp("",[li("🟧","Strava","Your account export (.zip)","","impGo('Strava')"),li("⌚","Garmin","Your account export (.zip)","","impGo('Garmin')"),li("📄","FIT, GPX or TCX files","From any device or app","","impGo('files')")],"Read on this device. Activities already here are matched by start time and skipped. Nothing is deleted or changed. Your files are not sent anywhere."))}
+function impGo(k){var i=$id("impf");if(!i){i=document.createElement("input");i.type="file";i.id="impf";i.multiple=true;i.style.display="none";i.accept=".zip,.fit,.gpx,.tcx";i.onchange=function(){impDone(i.dataset.k,i.files);i.value=""};document.body.appendChild(i)}i.dataset.k=k;i.click()}
+function impDone(k,f){if(!f||!f.length)return;var n=f.length,sz=0;for(var i=0;i<n;i++)sz+=f[i].size;sheet(shHead("Import history")+'<div class="cm" style="text-align:center;padding:12px"><p><b>'+n+' file'+(n>1?"s":"")+' chosen</b></p><p class="note">'+(sz/1024>1024?(sz/1048576).toFixed(1)+" MB":Math.ceil(sz/1024)+" KB")+' from '+esc(k=="files"?"your files":k)+'. The native app reads them here, adds new activities and skips ones you already have. The web prototype does not read them.</p><button class="cmgo" onclick="closeSheet()">Done</button></div>')}
+var _dataS=dataPage;dataPage=function(){_dataS();var a=$id("app"),hs=a.querySelectorAll("h3.gh"),ex=null;hs.forEach(function(h){if(/^Export$/i.test(h.textContent.trim()))ex=h});if(ex)ex.insertAdjacentHTML("beforebegin",'<h3 class="gh">Import</h3><div class="list">'+li("⤵️","Import history","Strava, Garmin, FIT, GPX, TCX","","impSheet()")+'</div>')};
+/* Apple Weather credit, required wherever weather data is shown */
+var _aboutS=aboutPage;aboutPage=function(){_aboutS();if(window.AB_HTML)AB_HTML.Credits+='<div class="card"><h3 class="gh">Weather</h3><p class="note">Weather data from Apple Weather. <a href="https://weatherkit.apple.com/legal-attribution.html" target="_blank" rel="noopener">Other data sources</a></p></div>'};
 
 /* ---- start ---- */
 home();load().then(function(){if(!cur&&!run)home()});
@@ -1629,18 +2066,19 @@ function one(e){
  var c=getComputedStyle(e),r=e.getBoundingClientRect(),tag=e.tagName;
  if(c.display=="none"||!r.width)return;
  if(own(e)){var fs=parseFloat(c.fontSize),t=null;
-  if(tag=="H1")t="title";else if(tag=="H2")t=e.closest(".hero,.grt")?"title":"cap";else if(fs>=40)t=null;
+  if(tag=="H1")t="title";else if(tag=="H2")t=e.closest(".hero,.grt,.cmhero,.ophead")?"title":"cap";else if(fs>=40)t=null;
   else if(fs<=14.9)t="cap";else if(fs<=21.9)t="body";else t=(e.closest(".big,.mpi"))?null:"title";
   if(t)e.dataset.t=t}
  var rd=parseFloat(c.borderTopLeftRadius)||0,bl=parseFloat(c.borderBottomLeftRadius)||0,w=r.width,h=r.height;
  if(rd>0&&c.borderTopLeftRadius.indexOf("%")<0&&Math.min(w,h)>=14){
   var k;if(Math.abs(bl-rd)>2)k="sheet";
   else if(Math.abs(w-h)<4&&rd>=w/2-1)k=null;                      // circle
+  else if(rd>=h/2-1&&/(^| )(cmgo|cmpz|opgo)( |$)/.test(e.className))k="pill";
   else if(rd>=h/2-1&&h<=46&&(tag!="BUTTON"||/(^| )(chip|dchip|dc)( |$)/.test(e.className)))k="pill";
   else k=Math.min(w,h)<=72?"ctl":"card";
   if(k)e.dataset.r=k}
  if(tag=="BUTTON"&&!e.closest("#tb")&&w>=100&&h>=30&&h<=120&&!/(^| )(tile|tf|cuf|cd|dc|li|ib|tx|tbb)( |$)/.test(e.className)&&!e.closest(".seg,.cgr,.cug")){
-  e.dataset.h=/(^| )(pri|hgo)( |$)/.test(e.className)?"cta":"ctl"}
+  e.dataset.h=/(^| )(pri|hgo|cmgo|cmpz)( |$)/.test(e.className)?"cta":"ctl"}
  else if(tag=="BUTTON"&&(/(^| )(ib|tx|dc)( |$)/.test(e.className)||e.closest(".seg")))e.dataset.h="cmp";
 }
 function walk(n){if(n.nodeType!=1)return;one(n);var a=n.querySelectorAll("*");for(var i=0;i<a.length;i++)one(a[i])}

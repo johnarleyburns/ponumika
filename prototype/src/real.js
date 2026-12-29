@@ -1,5 +1,5 @@
 /* ===== Ponumika V5 · real audio: bundled music and audiobook excerpts, podcast finder ===== */
-var RA=null,RQ=null,ENG={str:3,run:3,cyc:3,row:3,ell:3,stairs:3,box:3,swim:3,walk:2,clean:2,laundry:2,yard:2,cook:2,drive:2,tasks:2,study:1,read:1,yoga:1,med:1,sleep:1};
+var RA=null,RQ=null,ENG={str:3,run:3,cyc:3,row:3,ell:3,stairs:3,box:3,dance:3,swim:3,walk:2,clean:2,laundry:2,yard:2,cook:2,drive:2,tasks:2,study:1,read:1,yoga:1,med:1,sleep:1};
 function mTr(id){return AUD.music.find(function(t){return t.id==id})}
 function bkOf(id){return AUD.books.find(function(b){return b.id==id})||AUD.books[0]}
 function mmss(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}

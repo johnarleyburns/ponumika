@@ -54,3 +54,4 @@ CITE.laundry=["xc","xc","-","xa","-"];
 CITE.box=["xb","-","xj","xi"];
 ART.clean=ART.house;
 ART.laundry=["#4aa8ff","#143a7a",'<g fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"><rect x="130" y="40" width="140" height="130" rx="14"/><circle cx="200" cy="112" r="38"/><path d="M146 62h30"/></g><path d="M170 118q15-14 30 0t30 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/><g fill="#fff" opacity=".7"><circle cx="300" cy="70" r="6"/><circle cx="318" cy="96" r="4"/><circle cx="96" cy="84" r="5"/></g>'];
+A.push({id:"dance",n:"Dance",e:"💃",bpm:124,mode:"glance",sub:"Music you move to",cues:[[0,"form","Start easy and let the music set the pace."],[.35,"pace","Keep moving. Arms and legs together make it a workout."],[.7,"pace","Keep the steps small if you are out of breath."],[.9,"pace","Slow it down for the last minute."]]});

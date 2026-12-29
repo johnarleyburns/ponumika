@@ -13,13 +13,13 @@ fi
 if grep -rnE 'SWIFT_STRICT_CONCURRENCY: *"?(minimal|targeted)' project.yml; then
   bad "strict concurrency must be 'complete'"
 fi
-if grep -rnE '@unchecked Sendable|nonisolated\(unsafe\)' Sources App Watch 2>/dev/null; then
+if grep -rnE '@unchecked Sendable|nonisolated\(unsafe\)' Sources App Watch Shared 2>/dev/null; then
   bad "unchecked Sendable / nonisolated(unsafe) needs an explicit review; remove or justify in CLAUDE.md"
 fi
 
 # 2. Privacy invariants: no analytics/telemetry/ads SDKs, no account systems.
 if grep -rniE 'firebase|crashlytics|amplitude|mixpanel|segment\.|appsflyer|admob|sentry|posthog' \
-     Package.swift project.yml Sources App Watch 2>/dev/null; then
+     Package.swift project.yml Sources App Watch Shared 2>/dev/null; then
   bad "telemetry/ads/analytics dependency (Ponumika ships none)"
 fi
 
@@ -31,7 +31,7 @@ if git ls-files -z | xargs -0 grep -nE -- '-----BEGIN (RSA |EC )?PRIVATE KEY----
   bad "private key material in repo"
 fi
 # 4. Design tokens: phone type sizes come only from the design system.
-if grep -rnE '\.font\(\.system\(size: *[0-9]' App 2>/dev/null; then
+if grep -rnE '\.font\(\.system\(size: *[0-9]' App Watch Shared 2>/dev/null; then
   bad "hard-coded font size in App/; use design-system tokens (docs/DESIGN_SYSTEM.md)"
 fi
 

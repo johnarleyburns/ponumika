@@ -1,0 +1,23 @@
+import AVFoundation
+import PonumikaCore
+
+/// Plays the per-activity tones. They are rendered in memory (no audio files,
+/// nothing downloaded) and mix with whatever else is playing instead of
+/// stopping it.
+@MainActor
+final class SoundPlayer {
+    static let shared = SoundPlayer()
+    private var player: AVAudioPlayer?
+    var isMuted = false
+
+    func play(_ event: SoundEvent, activityID: String) {
+        guard !isMuted, !ActivitySound.isSilent(activityID) else { return }
+        let data = ToneRenderer.wav(ActivitySound.notes(for: activityID, event: event))
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
+        player = try? AVAudioPlayer(data: data)
+        player?.play()
+    }
+}

@@ -3,10 +3,10 @@
    Everything is computed on this device. No account, no upload. ===== */
 var RC={skip:0};
 var RPR={ /* time-of-day priors: [startHour,endHour,weight] */
- str:[[6,9,.5],[16,20,.8]],run:[[6,9,.8],[16,19,.6]],walk:[[7,10,.5],[11,14,.5],[16,19,.6]],cyc:[[7,10,.4],[15,18,.5]],row:[[6,9,.3],[17,20,.3]],swim:[[6,9,.3],[17,20,.3]],ell:[[6,9,.3],[17,20,.3]],stairs:[[12,14,.3]],box:[[17,20,.5]],
+ str:[[6,9,.5],[16,20,.8]],run:[[6,9,.8],[16,19,.6]],walk:[[7,10,.5],[11,14,.5],[16,19,.6]],cyc:[[7,10,.4],[15,18,.5]],row:[[6,9,.3],[17,20,.3]],swim:[[6,9,.3],[17,20,.3]],ell:[[6,9,.3],[17,20,.3]],stairs:[[12,14,.3]],box:[[17,20,.5]],dance:[[18,21,.5]],
  yoga:[[6,9,.7],[19,22,.8]],med:[[5,9,.7],[12,14,.2],[20,23,.7]],clean:[[9,13,.4]],laundry:[[9,13,.3]],yard:[[9,12,.4],[15,18,.3]],cook:[[7,9,.3],[11,13,.4],[16,19,.7]],
  study:[[8,12,.6],[13,17,.5]],read:[[19,23,.7],[12,14,.2]],tasks:[[8,12,.6],[13,17,.5]],drive:[],sleep:[[21,24,.9],[0,5,.9]]};
-var ROUT={run:1,walk:1,cyc:1,yard:1},RIND={str:1,yoga:1,ell:1,stairs:1,box:1,row:1,swim:1},RHARD={run:1,box:1,row:1,swim:1,cyc:1,stairs:1},REX=["str","run","walk","cyc","row","swim","ell","stairs","box","yoga"],RWD={study:1,tasks:1},RWE={clean:1,laundry:1,yard:1,cyc:1};
+var ROUT={run:1,walk:1,cyc:1,yard:1},RIND={str:1,yoga:1,ell:1,stairs:1,box:1,dance:1,row:1,swim:1},RHARD={run:1,box:1,row:1,swim:1,cyc:1,stairs:1},REX=["str","run","walk","cyc","row","swim","ell","stairs","box","dance","yoga"],RWD={study:1,tasks:1},RWE={clean:1,laundry:1,yard:1,cyc:1};
 function rcGoals(){if(!S.goals)S.goals={week:150,focus:[]};return S.goals}
 function rcDay(t){var d=new Date(t);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
 function rcWx(){var w=S.wx;if(!w||w=="auto")return null;return{cold:{t:30,c:"dry",w:6},rain:{t:52,c:"rain",w:10},hot:{t:96,c:"clear",w:5},mild:{t:64,c:"clear",w:6}}[w]||null}
@@ -52,7 +52,7 @@ function rcCtxLine(c){var p=[];if(c.wx)p.push((c.wx.c=="rain"?"Rainy":c.wx.t<40?
  if(c.yest.some(function(x){return hid(x)=="str"}))p.push("You lifted yesterday, so today can be lighter.");else if(c.yest.length)p.push("You were active yesterday.");else if(!c.H.length)p.push("Here is a good place to start.");else p.push("Nothing logged yesterday, so a fresh start.");return p.join(" ")}
 function rcGreet(h){return h<5?"Still up?":h<12?"Good morning.":h<17?"Good afternoon.":h<21?"Good evening.":"Good night."}
 function rcFig(id){return tileFig(id)}
-var RNOUN={str:"strength session",run:"easy run",walk:"walk",cyc:"ride",row:"row",swim:"swim",ell:"elliptical",stairs:"stair climb",box:"boxing session",yoga:"yoga flow",med:"meditation",clean:"clean-up",laundry:"laundry",yard:"yard work",cook:"cooking",study:"study block",read:"reading",tasks:"task block",sleep:"wind-down"};
+var RNOUN={str:"strength session",run:"easy run",walk:"walk",cyc:"ride",row:"row",swim:"swim",ell:"elliptical",stairs:"stair climb",box:"boxing session",dance:"dance session",yoga:"yoga flow",med:"meditation",clean:"clean-up",laundry:"laundry",yard:"yard work",cook:"cooking",study:"study block",read:"reading",tasks:"task block",sleep:"wind-down"};
 function rcDark(h){var m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h);if(!m)return"#0d2330";return"#"+[1,2,3].map(function(i){return("0"+Math.round(parseInt(m[i],16)*.42).toString(16)).slice(-2)}).join("")}
 function sugHtml(){if(busy())return"";var r=recommend(),c=r.ctx,L=r.list;if(!L.length)return"";var i=RC.skip%Math.min(L.length,6),p=L[i],isR=p.id=="rest",a=isR?{n:"Take it easy today",e:"",id:"sleep"}:aOf(p.id),g=ART[a.id]||["#2a6f6f","#10303a"],d=new Date(c.now),
  date=d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}),why=p.R.length?p.R.join(". ")+".":"Matches your day.",ex=!isR&&REX.indexOf(p.id)>=0,
