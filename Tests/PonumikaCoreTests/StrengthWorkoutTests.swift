@@ -122,6 +122,21 @@ import Testing
         #expect(w.items[0].done.count == 2)               // history is kept
     }
 
+    @Test func theNameTravelsWithTheItemForTheWatch() throws {
+        let made = PlannedExercise.make(exerciseID: "x", name: "Back Squat", compound: true, stretching: false, goal: .muscle)
+        #expect(made.name == "Back Squat")
+        let data = try JSONEncoder().encode(StrengthWorkout(items: [made]))
+        #expect(try JSONDecoder().decode(StrengthWorkout.self, from: data).items[0].name == "Back Squat")
+    }
+
+    @Test func freeSetsNeverRunOutDuringARealWorkout() {
+        var w = StrengthWorkout(items: [PlannedExercise.freeSets])
+        w.start()
+        for _ in 0..<20 { w.logSet(reps: 8, weight: 50, at: t0) }
+        #expect(!w.isComplete)
+        #expect(w.items[0].done.count == 20)
+    }
+
     @Test func emptyWorkoutIsNeverComplete() {
         #expect(!StrengthWorkout().isComplete)
         #expect(StrengthWorkout().current == nil)

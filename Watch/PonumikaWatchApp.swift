@@ -23,7 +23,11 @@ struct WatchRoot: View {
         NavigationStack {
             WatchHome { running = $0 }
                 .navigationDestination(item: $running) { plan in
-                    WatchRunView(plan: plan, history: history)
+                    if plan.entry.id == "str" {
+                        WatchStrengthView(plan: nil, runPlan: plan, history: history)
+                    } else {
+                        WatchRunView(plan: plan, history: history)
+                    }
                 }
         }
     }

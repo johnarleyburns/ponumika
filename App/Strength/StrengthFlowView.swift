@@ -11,8 +11,7 @@ struct StrengthFlowView: View {
     @State private var goal: StrengthGoal = .muscle
     @State private var session: RunSession
     @State private var adding = false
-    @State private var reps = 8
-    @State private var weight = 0.0
+    @State private var entry = SetEntry()
     @Environment(\.dismiss) private var dismiss
     private let library = try? ExerciseLibrary.bundled()
 
@@ -93,11 +92,11 @@ struct StrengthFlowView: View {
             Text(name(item?.exerciseID ?? "")).font(tk.title).foregroundStyle(.white).multilineTextAlignment(.center)
             Text("Aim for \(item?.reps.lowerBound ?? 0)–\(item?.reps.upperBound ?? 0)\(item?.isTimed == true ? " s" : " reps")")
                 .font(tk.caption).foregroundStyle(.white.opacity(0.8))
-            stepper("Reps", value: Binding(get: { Double(reps) }, set: { reps = max(0, Int($0)) }), step: 1, tk)
-            stepper("Weight", value: $weight, step: 5, tk)
+            stepper("Reps", value: Binding(get: { Double(entry.reps) }, set: { entry.reps = max(0, Int($0)) }), step: 1, tk)
+            stepper("Weight", value: Binding(get: { entry.weight }, set: { entry.weight = max(0, $0) }), step: 5, tk)
             Spacer(minLength: 0)
             checkButton(tk) {
-                workout.logSet(reps: reps, weight: weight, at: Date())
+                workout.logSet(reps: entry.reps, weight: entry.weight, at: Date())
                 prefill()
             }
         }
@@ -165,13 +164,12 @@ struct StrengthFlowView: View {
     /// Start the next set from what was just done, or the rep range's low end.
     private func prefill() {
         if let item = workout.current {
-            reps = item.done.last?.reps ?? item.reps.lowerBound
-            weight = item.done.last?.weight ?? weight
+            entry = SetEntry.next(after: item.done.last, rangeLow: item.reps.lowerBound, carriedWeight: entry.weight)
         }
     }
 
     private func add(_ e: ExerciseSummary, library: ExerciseLibrary) {
-        let item = PlannedExercise.make(exerciseID: e.id, compound: e.mechanic == "compound",
+        let item = PlannedExercise.make(exerciseID: e.id, name: e.name, compound: e.mechanic == "compound",
                                         stretching: e.category == "stretching", goal: goal)
         workout.add(item)
     }

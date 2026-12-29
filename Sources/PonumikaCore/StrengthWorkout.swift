@@ -31,6 +31,8 @@ public struct LoggedSet: Sendable, Equatable, Codable {
 /// One exercise in the plan: how many sets, the rep range, the rest after a set.
 public struct PlannedExercise: Sendable, Equatable, Codable, Identifiable {
     public var exerciseID: String
+    /// The name to show where the exercise database is not available (the Watch).
+    public var name: String
     public var sets: Int
     public var reps: ClosedRange<Int>
     public var restSeconds: Int
@@ -41,22 +43,27 @@ public struct PlannedExercise: Sendable, Equatable, Codable, Identifiable {
 
     public var id: String { exerciseID }
 
-    public init(exerciseID: String, sets: Int, reps: ClosedRange<Int>, restSeconds: Int,
+    public init(exerciseID: String, name: String = "", sets: Int, reps: ClosedRange<Int>, restSeconds: Int,
                 isTimed: Bool = false, done: [LoggedSet] = [], note: String = "") {
-        self.exerciseID = exerciseID; self.sets = sets; self.reps = reps
+        self.exerciseID = exerciseID; self.name = name; self.sets = sets; self.reps = reps
         self.restSeconds = restSeconds; self.isTimed = isTimed; self.done = done; self.note = note
     }
 
     public var isFinished: Bool { done.count >= sets }
 
+    /// Sets for the open-ended "free sets" item, which has no planned length.
+    public static let freeSets = PlannedExercise(exerciseID: "free", name: "Free sets", sets: 99, reps: 8...12, restSeconds: 90)
+
     /// A new item from the goal's defaults. Compound lifts get the full sets and
     /// rest; isolation work one set fewer (at least two) and 30 s less (at least 45).
-    public static func make(exerciseID: String, compound: Bool, stretching: Bool, goal: StrengthGoal) -> PlannedExercise {
+    public static func make(exerciseID: String, name: String = "", compound: Bool, stretching: Bool,
+                            goal: StrengthGoal) -> PlannedExercise {
         if stretching {
-            return PlannedExercise(exerciseID: exerciseID, sets: 1, reps: 30...30, restSeconds: 10, isTimed: true)
+            return PlannedExercise(exerciseID: exerciseID, name: name, sets: 1, reps: 30...30, restSeconds: 10, isTimed: true)
         }
         return PlannedExercise(
             exerciseID: exerciseID,
+            name: name,
             sets: compound ? goal.sets : max(2, goal.sets - 1),
             reps: compound ? goal.compoundReps : goal.isolationReps,
             restSeconds: compound ? goal.restSeconds : max(45, goal.restSeconds - 30))
