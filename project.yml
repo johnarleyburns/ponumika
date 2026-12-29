@@ -39,6 +39,8 @@ targets:
         product: PonumikaExercises
       - package: PonumikaCore
         product: PonumikaYoga
+      - package: PonumikaCore
+        product: PonumikaYogaPhotos
       - target: PonumikaWatch
         embed: true
     settings:
