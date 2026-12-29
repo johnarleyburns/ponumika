@@ -9,9 +9,9 @@ public struct RunPlan: Sendable, Equatable, Identifiable {
 
     /// Fixed length by default (30 minutes, meditation 10). Driving and strength
     /// have no set length: a workout ends when its sets are done.
-    public init(entry: CatalogEntry, minutes: Int? = nil) {
+    public init(entry: CatalogEntry, minutes: Int? = nil, openEnded: Bool = false) {
         self.entry = entry
-        if entry.mode == .voice || entry.id == "str" {
+        if openEnded || entry.mode == .voice || entry.id == "str" {
             duration = .indefinite
         } else {
             duration = .fixed(seconds: 60 * (minutes ?? ActivityCatalog.defaultMinutes(for: entry.id)))
