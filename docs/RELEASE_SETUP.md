@@ -42,9 +42,9 @@ Run `scripts/setup-secrets.sh` as a repo admin, with `gh auth login` done. By de
 | `APPSTORE_API_KEY_ID`, `APPSTORE_API_ISSUER_ID`, `APPSTORE_API_PRIVATE_KEY` | App Store Connect team key (App Manager or Admin), `.p8` contents |
 | `TEAM_ID` | read from the app profile |
 | `APP_PROVISIONING_PROFILE_BASE64`, `WATCH_PROVISIONING_PROFILE_BASE64` | app and Watch app profiles |
-| `WIDGETS_PROVISIONING_PROFILE_BASE64`, `WATCH_WIDGETS_PROVISIONING_PROFILE_BASE64` | widget profiles; optional until the widget targets exist |
+| `WIDGETS_PROVISIONING_PROFILE_BASE64`, `WATCH_WIDGETS_PROVISIONING_PROFILE_BASE64` | widget and complication profiles |
 
-Until the first nine are set, the TestFlight job logs a notice and skips; tests and validation still run. When a widget target is added, give it Release signing settings in `project.yml` and an entry in `ExportOptions.plist`, as the app targets have.
+Until all are set, the TestFlight job logs a notice and skips; tests and validation still run. When a widget target is added, give it Release signing settings in `project.yml` and an entry in `ExportOptions.plist`, as the app targets have.
 
 ## 4. Runner
 Workflows use the `xcode-27` runner label, the same as Tonearm (Ponumika targets iOS 27).
