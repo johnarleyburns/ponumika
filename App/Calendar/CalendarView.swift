@@ -28,7 +28,7 @@ struct CalendarView: View {
                     .padding(.horizontal, Space.s4)
                 }
                 if let notice = store.recoveredNotice {
-                    Text(notice).font(tk.caption).foregroundStyle(.orange).padding(.horizontal, Space.s4)
+                    CautionLine(text: notice, tokens: tk).padding(.horizontal, Space.s4)
                 }
                 let todays = CalendarPlan.events(on: selected, in: store.events)
                 if todays.isEmpty {
@@ -47,15 +47,8 @@ struct CalendarView: View {
                     }
                     .listStyle(.plain)
                 }
-                Button { adding = true } label: {
-                    Text("Add")
-                        .font(tk.bodyStrong)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
-                        .background(Color.green, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, Space.s4)
+                PrimaryButton(title: "Add", label: "Add an activity", tokens: tk) { adding = true }
+                    .padding(.horizontal, Space.s4)
                 .padding(.bottom, Space.s3)
             }
             .padding(.top, Space.s3)
@@ -82,13 +75,15 @@ struct CalendarView: View {
                 Text(["S", "M", "T", "W", "T", "F", "S"][d.weekday]).font(tk.caption)
                 Text("\(d.day)").font(tk.bodyStrong)
                 Circle().frame(width: Space.s1 + 2, height: Space.s1 + 2).opacity(busy ? 1 : 0)
+                    .accessibilityHidden(true)
             }
-            .foregroundStyle(on ? Color.black : Color.primary)
             .frame(width: tk.ctaHeight - Space.s2, height: tk.ctaHeight + Space.s4)
-            .background(on ? Color.white : Color.secondary.opacity(0.15), in: Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(d.description)
+        .buttonStyle(.glass)
+        .tint(on ? tk.good : nil)
+        .foregroundStyle(on ? tk.onGradient : Color.primary)
+        .accessibilityLabel(busy ? "\(d.description), something planned" : d.description)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func row(_ e: CalendarEvent, _ tk: Tokens) -> some View {

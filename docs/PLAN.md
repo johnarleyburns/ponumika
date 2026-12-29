@@ -3,7 +3,7 @@
 The web prototype in `prototype/` is the spec; behaviour and layout match it, with Apple HIG as the tiebreaker.
 
 ## Targets
-- `Ponumika` (iOS 27+, SwiftUI) and `PonumikaWatch` (watchOS 11+, embedded, watch-first run experience).
+- `Ponumika` (iOS 27+, SwiftUI) and `PonumikaWatch` (watchOS 27+, embedded, watch-first run experience).
 - `PonumikaCore` (SwiftPM, Swift 6): pure models and logic shared by both. Everything testable lives here.
 
 ## Core model (PonumikaCore)

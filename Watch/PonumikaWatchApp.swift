@@ -45,27 +45,23 @@ struct WatchHome: View {
                 VStack(alignment: .leading, spacing: Space.s2) {
                     Text(Greeting.text(hour: Calendar.current.component(.hour, from: Date())))
                         .font(tk.title)
+                        .accessibilityAddTraits(.isHeader)
                     if let entry = ActivityCatalog.entry(id: selectedID) {
                         StickFigureView(pose: .pose(for: entry.figure))
                             .frame(height: 64)
                             .frame(maxWidth: .infinity)
-                        Button { start(RunPlan(entry: entry)) } label: {
-                            Text("Start \(entry.name)")
-                                .font(tk.bodyStrong)
-                                .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.green)
+                        PrimaryButton(title: "Start \(entry.name)", tokens: tk) { start(RunPlan(entry: entry)) }
                     }
                     ForEach(ActivityCatalog.groups) { section in
                         Text(section.group.title.uppercased())
                             .font(tk.captionStrong)
                             .foregroundStyle(.secondary)
                             .padding(.top, Space.s2)
+                            .accessibilityAddTraits(.isHeader)
                         ForEach(section.entries) { entry in
                             Button(entry.name) { selectedID = entry.id }
                                 .font(tk.body)
-                                .frame(maxWidth: .infinity, minHeight: tk.compactHeight, alignment: .leading)
+                                .frame(maxWidth: .infinity, minHeight: tk.tapTarget, alignment: .leading)
                         }
                     }
                 }

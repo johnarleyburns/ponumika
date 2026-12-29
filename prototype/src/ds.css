@@ -8,7 +8,7 @@
    ===================================================================== */
 :root{--t-title:28px;--t-body:17px;--t-cap:13px;--t-disp:56px;
  --r-ctl:12px;--r-card:20px;--h-cmp:44px;--h-ctl:52px;--h-cta:56px;
- --acc:#0b7f70;--bad:#c62828;--good:#1f8a4c;--sp1:8px;--sp2:12px;--sp3:16px}
+ --acc:#0a7567;--bad:#c62828;--good:#1b7f3b;--sp1:8px;--sp2:12px;--sp3:16px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--acc:#35e4d4;--bad:#ff6b60;--good:#30d158}}
 :root[data-theme="dark"]{--acc:#35e4d4;--bad:#ff6b60;--good:#30d158}
 [data-t=title]{font-size:var(--t-title)!important;line-height:1.15}

@@ -72,22 +72,12 @@ private struct HeroCard: View {
                 .frame(height: 150)
             Text(entry.name)
                 .font(tokens.title)
-                .foregroundStyle(.white)
-            Button(action: start) {
-                Text("Start")
-                    .font(tokens.bodyStrong)
-                    .foregroundStyle(.black)
-                    .frame(maxWidth: .infinity, minHeight: tokens.ctaHeight)
-                    .background(.white, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Start \(entry.name)")
+                .foregroundStyle(tokens.onGradient)
+            PrimaryButton(title: "Start", label: "Start \(entry.name)", tokens: tokens, action: start)
         }
         .padding(Space.s4)
-        .background(
-            LinearGradient(colors: [Color(hex: entry.gradient.top), Color(hex: entry.gradient.bottom)],
-                           startPoint: .top, endPoint: .bottom),
-            in: RoundedRectangle(cornerRadius: tokens.cardRadius, style: .continuous))
+        .background(tokens.gradient(for: entry),
+                    in: RoundedRectangle(cornerRadius: tokens.cardRadius, style: .continuous))
     }
 }
 
@@ -99,8 +89,7 @@ private struct ActivityTile: View {
     var body: some View {
         Button(action: action) {
             ZStack(alignment: .bottomLeading) {
-                LinearGradient(colors: [Color(hex: entry.gradient.top), Color(hex: entry.gradient.bottom)],
-                               startPoint: .top, endPoint: .bottom)
+                tokens.gradient(for: entry)
                 StickFigureView(pose: .pose(for: entry.figure))
                     .padding(.horizontal, Space.s3)
                     .padding(.top, Space.s3)
@@ -108,7 +97,7 @@ private struct ActivityTile: View {
                 LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: .center, endPoint: .bottom)
                 Text(entry.name)
                     .font(tokens.bodyStrong)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(tokens.onGradient)
                     .padding(Space.s3)
             }
             .aspectRatio(1, contentMode: .fit)

@@ -4,7 +4,7 @@ the Parso family (Voxglass V, Platterhead Pt, Cladiron Fe): cap height 432,
 superellipse curves n=3, one outlined path, no text, no box, no atomic number.
 
 Colours come from the Ponumika design system accent (docs/DESIGN_SYSTEM.md):
-light #0b7f70, dark #35e4d4. Rebuild: pip install shapely cairosvg pillow numpy
+light #0a7567, dark #35e4d4. Rebuild: pip install shapely cairosvg pillow numpy
 && python3 design/icon/build_icon.py
 """
 import json, math, pathlib

@@ -12,12 +12,13 @@ struct ProgressTab: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s4) {
                     Text("Progress").font(tk.title).padding(.top, Space.s4)
+                        .accessibilityAddTraits(.isHeader)
                     HStack(spacing: Space.s3) {
                         stat("\(summary.weekMinutes(today: today))", "min this week", tk)
                         stat("\(summary.streak(today: today))", "day streak", tk)
                     }
                     if let notice = history.notice {
-                        Text(notice).font(tk.caption).foregroundStyle(.orange)
+                        CautionLine(text: notice, tokens: tk)
                     }
                     if summary.records.isEmpty {
                         Text("Finish an activity and it shows up here.")
@@ -50,5 +51,6 @@ struct ProgressTab: View {
         .padding(Space.s4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: tk.cardRadius, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }

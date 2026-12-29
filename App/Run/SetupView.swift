@@ -18,37 +18,24 @@ struct SetupView: View {
     var body: some View {
         withTokens { tk in
             VStack(spacing: Space.s4) {
-                Text(entry.name).font(tk.title).foregroundStyle(.white).padding(.top, Space.s4)
+                Text(entry.name).font(tk.title).foregroundStyle(tk.onGradient).padding(.top, Space.s4)
+                    .accessibilityAddTraits(.isHeader)
                 StickFigureView(pose: .pose(for: entry.figure)).frame(maxHeight: 200)
-                Text("How long?").font(tk.captionStrong).foregroundStyle(.white.opacity(0.85))
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: Space.s2)], spacing: Space.s2) {
+                Text("How long?").font(tk.captionStrong).accessibilityAddTraits(.isHeader).foregroundStyle(tk.onGradientSecondary)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96 * tk.scale), spacing: Space.s2)], spacing: Space.s2) {
                     ForEach(RunSetup.choices(for: entry.id), id: \.self) { c in
-                        Button { choice = c } label: {
-                            Text(c.title).font(tk.bodyStrong)
-                                .foregroundStyle(c == choice ? Color.black : Color.white)
-                                .frame(maxWidth: .infinity, minHeight: tk.compactHeight)
-                                .background(c == choice ? Color.white : Color.white.opacity(0.18), in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(c == choice ? .isSelected : [])
+                        ChoiceChip(title: c.title, selected: c == choice, tokens: tk) { choice = c }
                     }
                 }
                 Spacer(minLength: 0)
-                Button { start(choice) } label: {
-                    Text("Start").font(tk.bodyStrong).foregroundStyle(.black)
-                        .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
-                        .background(.white, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                Button("Close") { dismiss() }.font(tk.caption).foregroundStyle(.white.opacity(0.8))
+                PrimaryButton(title: "Start", label: "Start \(entry.name), \(choice.title)", tokens: tk) { start(choice) }
+                QuietButton(title: "Close", tokens: tk) { dismiss() }
             }
             .padding(.horizontal, Space.s4)
             .padding(.bottom, Space.s3)
             .frame(maxWidth: tk.contentWidth)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(
-                LinearGradient(colors: [Color(hex: entry.gradient.top), Color(hex: entry.gradient.bottom)],
-                               startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+            .background(ActivityBackground(entry: entry, tokens: tk))
         }
     }
 }

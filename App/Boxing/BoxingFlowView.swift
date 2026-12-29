@@ -23,9 +23,7 @@ struct BoxingFlowView: View {
             .padding(.vertical, Space.s4)
             .frame(maxWidth: tk.contentWidth)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(
-                LinearGradient(colors: [Color(hex: plan.entry.gradient.top), Color(hex: plan.entry.gradient.bottom)],
-                               startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+            .background(ActivityBackground(entry: plan.entry, tokens: tk))
         }
     }
 
@@ -33,14 +31,14 @@ struct BoxingFlowView: View {
 
     private func setup(_ tk: Tokens) -> some View {
         VStack(spacing: Space.s3) {
-            Text("Boxing").font(tk.title).foregroundStyle(.white)
+            Text("Boxing").font(tk.title).foregroundStyle(tk.onGradient)
             Picker("Routine", selection: $settings.kind) {
                 ForEach(BoxingRoutineKind.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             Text("\(BoxingPlan.totalRounds(settings)) rounds · \(BoxingPlan.totalSeconds(settings) / 60) min · "
                  + settings.rounds.map(String.init).joined(separator: "/"))
-                .font(tk.caption).foregroundStyle(.white.opacity(0.8))
+                .font(tk.caption).foregroundStyle(tk.onGradientSecondary)
             List {
                 Section("Rounds") {
                     Picker("Round time", selection: $settings.roundSeconds) {
@@ -69,20 +67,14 @@ struct BoxingFlowView: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            Button {
+            PrimaryButton(title: "Start", tokens: tk, enabled: BoxingPlan.totalRounds(settings) > 0) {
                 let s = settings.clamped()
                 settings = s
                 SoundPlayer.shared.play(.start, activityID: plan.entry.id)
                 session = RunSession(activityID: plan.entry.id,
                                      duration: .fixed(seconds: BoxingPlan.totalSeconds(s)), startedAt: Date())
-            } label: {
-                Text("Start").font(tk.bodyStrong).foregroundStyle(.black)
-                    .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
-                    .background(.white, in: Capsule())
             }
-            .buttonStyle(.plain)
-            .disabled(BoxingPlan.totalRounds(settings) == 0)
-            Button("Close") { dismiss() }.font(tk.caption).foregroundStyle(.white.opacity(0.8))
+            QuietButton(title: "Close", tokens: tk) { dismiss() }
         }
     }
 
@@ -100,29 +92,28 @@ struct BoxingFlowView: View {
             let over = session.isComplete(at: ctx.date)
             let left = max(0, (step?.endSecond ?? 0) - elapsed)
             VStack(spacing: Space.s4) {
-                Text(heading(step)).font(tk.captionStrong).foregroundStyle(.white.opacity(0.85))
-                Text(ClockText.text(seconds: over ? 0 : left)).font(tk.clock).monospacedDigit().foregroundStyle(.white)
+                Text(heading(step)).font(tk.captionStrong).foregroundStyle(tk.onGradientSecondary)
+                    .accessibilityAddTraits(.isHeader)
+                Text(ClockText.text(seconds: over ? 0 : left)).font(tk.clock).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.4).foregroundStyle(tk.onGradient)
+                    .accessibilityLabel("Time left")
+                    .accessibilityValue(ClockText.spoken(seconds: over ? 0 : left))
+                    .accessibilityAddTraits(.updatesFrequently)
                 if let step, step.kind == .work || step.kind == .rest {
-                    Text("Round \(step.overall) of \(step.totalRounds)").font(tk.caption).foregroundStyle(.white.opacity(0.8))
+                    Text("Round \(step.overall) of \(step.totalRounds)").font(tk.caption).foregroundStyle(tk.onGradientSecondary)
                 }
-                Text(over ? "Done. Nice work." : step?.focus ?? "").font(tk.body).foregroundStyle(.white)
+                Text(over ? "Done. Nice work." : step?.focus ?? "").font(tk.body).foregroundStyle(tk.onGradient)
                     .multilineTextAlignment(.center)
                 if let next = step?.next {
-                    Text("Next: \(next)").font(tk.caption).foregroundStyle(.white.opacity(0.8))
+                    Text("Next: \(next)").font(tk.caption).foregroundStyle(tk.onGradientSecondary)
                 }
                 Spacer(minLength: 0)
-                Button {
+                CheckButton(label: "Finish", tokens: tk) {
                     var s = session
                     s.finish(at: Date())
                     history.record(s, at: Date())
                     dismiss()
-                } label: {
-                    Image(systemName: "checkmark").font(tk.title).foregroundStyle(.white)
-                        .frame(width: tk.ctaHeight * 1.4, height: tk.ctaHeight)
-                        .background(Color.green, in: Capsule())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Finish")
             }
             .sensoryFeedback(.impact, trigger: step?.startSecond)
             .sensoryFeedback(.success, trigger: over)

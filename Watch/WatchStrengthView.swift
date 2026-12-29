@@ -63,12 +63,12 @@ struct WatchStrengthView: View {
         }
         .safeAreaInset(edge: .bottom) {
             HStack(spacing: Space.s2) {
-                bar("minus", tk) { entry.press(-1) }
-                bar("checkmark", tk, green: true) {
+                bar("minus", "Less \(focusName)", tk) { entry.press(-1) }
+                bar("checkmark", "Log set", tk, green: true) {
                     workout.logSet(reps: entry.reps, weight: entry.weight, at: Date())
                     resetEntry()
                 }
-                bar("plus", tk) { entry.press(1) }
+                bar("plus", "More \(focusName)", tk) { entry.press(1) }
             }
         }
     }
@@ -82,7 +82,7 @@ struct WatchStrengthView: View {
             Spacer(minLength: 0)
         }
         .safeAreaInset(edge: .bottom) {
-            bar("checkmark", tk, green: true) { workout.skipRest(); resetEntry() }
+            bar("checkmark", "Skip rest", tk, green: true) { workout.skipRest(); resetEntry() }
         }
     }
 
@@ -93,7 +93,7 @@ struct WatchStrengthView: View {
             Spacer()
         }
         .safeAreaInset(edge: .bottom) {
-            bar("checkmark", tk, green: true) { finish() }
+            bar("checkmark", "Finish", tk, green: true) { finish() }
         }
     }
 
@@ -104,21 +104,33 @@ struct WatchStrengthView: View {
                 Text(unit).font(tk.caption)
             }
             .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
-            .background(selected ? Color.green.opacity(0.35) : Color.secondary.opacity(0.2),
+            .background(selected ? tk.good.opacity(0.35) : Color.secondary.opacity(0.2),
                         in: RoundedRectangle(cornerRadius: tk.controlRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: tk.controlRadius, style: .continuous)
+                .stroke(selected ? tk.accent : Color.clear, lineWidth: 2))
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(unit)
+        .accessibilityValue(value)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private func bar(_ symbol: String, _ tk: Tokens, green: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    @ViewBuilder
+    private func bar(_ symbol: String, _ label: String, _ tk: Tokens, green: Bool = false,
+                     action: @escaping () -> Void) -> some View {
+        let button = Button(action: action) {
             Image(systemName: symbol).font(tk.bodyStrong)
                 .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(green ? .green : .gray)
-        .accessibilityLabel(symbol == "checkmark" ? "Done" : symbol == "plus" ? "More" : "Less")
+        if green {
+            button.buttonStyle(.glassProminent).tint(tk.good).foregroundStyle(tk.onGradient).accessibilityLabel(label)
+        } else {
+            button.buttonStyle(.glass).accessibilityLabel(label)
+        }
     }
+
+    private var focusName: String { entry.focus == .reps ? "reps" : "weight" }
 
     private func resetEntry() {
         guard let item = workout.current else { return }
