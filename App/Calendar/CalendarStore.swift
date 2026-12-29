@@ -33,6 +33,8 @@ final class CalendarStore {
     }
 
     private func persist() {
+        let snapshot = events
+        Task { await ReminderScheduler.sync(events: snapshot) }
         do { try storage.save(events) } catch { recoveredNotice = "Could not save your schedule: \(error.localizedDescription)" }
     }
 }

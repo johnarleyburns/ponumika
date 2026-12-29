@@ -6,6 +6,7 @@ struct CalendarView: View {
     @State private var store = CalendarStore()
     @State private var selected = CalendarView.today()
     @State private var adding = false
+    @State private var running: RunPlan?
 
     static func today() -> ISODay {
         let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
@@ -36,7 +37,8 @@ struct CalendarView: View {
                 } else {
                     List {
                         ForEach(todays) { e in
-                            row(e, tk)
+                            Button { start(e) } label: { row(e, tk) }
+                                .buttonStyle(.plain)
                                 .swipeActions {
                                     Button("Remove", role: .destructive) { store.remove(eventID: e.id, on: selected) }
                                 }
@@ -58,10 +60,17 @@ struct CalendarView: View {
             .padding(.top, Space.s3)
             .frame(maxWidth: tk.contentWidth)
             .frame(maxWidth: .infinity)
+            .fullScreenCover(item: $running) { RunView(plan: $0) }
             .sheet(isPresented: $adding) {
                 AddEventView(day: selected) { store.add($0) }
             }
         }
+    }
+
+    /// Tapping an event starts it with the length it was scheduled for.
+    private func start(_ e: CalendarEvent) {
+        guard let entry = ActivityCatalog.entry(id: e.activityID) else { return }
+        running = RunPlan(entry: entry, minutes: e.minutes)
     }
 
     private func dayChip(_ d: ISODay, _ tk: Tokens) -> some View {
