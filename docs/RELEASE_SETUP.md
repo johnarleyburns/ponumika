@@ -19,7 +19,6 @@ Source: the entitlements, Info.plists and imports of Cladiron, Tonearm and Voxgl
 | MusicKit (under App Services) | Tonearm | optional Apple Music playback |
 | In-App Purchase | all three | the $29.99 Supporter badge (unlocks nothing) |
 | CarPlay (Audio) | Tonearm, Voxglass | Drive activity, music and audiobooks in the car. **Not self-serve**: request it from Apple first (developer.apple.com/contact/carplay); approval can take weeks |
-| iCloud with CloudKit, container `iCloud.guru.parso.ponumika` | your product rule, not the three apps | optional sync (below) |
 
 **Watch `guru.parso.ponumika.watchkitapp`**: HealthKit, WeatherKit, App Groups `group.guru.parso.ponumika`.
 
@@ -29,7 +28,7 @@ Source: the entitlements, Info.plists and imports of Cladiron, Tonearm and Voxgl
 
 **Set in the app, not the portal** (not App ID capabilities): Background Modes (iPhone `audio`, `processing`, `location` for locked-phone routes, `bluetooth-central` for heart-rate straps; Watch `workout-processing`, `audio`) and the permission texts for Bluetooth, Health read and write, Location, Microphone and Speech (CarPlay voice search), Local Network and Apple Music. Heart-rate straps use CoreBluetooth, which needs only the Bluetooth text and the background mode. Release builds must never strip these from the Watch target (Cladiron once crashed Start run that way).
 
-**What CloudKit is for.** None of the three apps uses it. It is the one way to meet your rule "local-first with optional sync, no accounts, no server": the same person's iPhone and iPad (and a replacement phone) share schedule, history, plans and custom activities through their own private iCloud, and you never see the data. Phone to Watch uses WatchConnectivity, not CloudKit. If you leave it off, everything works and each device keeps its own data. Recommendation: enable it now so sync can ship without a profile change; skip it only if you decide there will be no sync.
+**No iCloud / CloudKit.** Ponumika does not sync through iCloud (decision 2026-12-29: it caused too many problems before). Each device keeps its own data; the Watch and phone share through WatchConnectivity. Do not enable the iCloud capability on any App ID. If sync is ever wanted, it needs a new profile.
 
 ## 3. GitHub Actions secrets
 Run `scripts/setup-secrets.sh` (as a repo admin, with `gh auth login`): it sets all nine from local files and generates `KEYCHAIN_PASSWORD` itself. The values come from your Apple account, so they cannot be made any other way. Details of each:
