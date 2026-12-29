@@ -61,7 +61,7 @@ struct CalendarView: View {
             .padding(.top, Space.s3)
             .frame(maxWidth: tk.contentWidth)
             .frame(maxWidth: .infinity)
-            .fullScreenCover(item: $running) { RunView(plan: $0, history: history) }
+            .fullScreenCover(item: $running) { RunDestination(plan: $0, history: history) }
             .sheet(isPresented: $adding) {
                 AddEventView(day: selected) { store.add($0) }
             }

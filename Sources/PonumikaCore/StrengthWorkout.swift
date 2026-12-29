@@ -1,0 +1,169 @@
+import Foundation
+
+/// What a strength session is for. Defaults from the prototype (`GOALS`).
+public enum StrengthGoal: String, Sendable, CaseIterable, Codable {
+    case strength, muscle, endurance
+
+    public var title: String {
+        switch self {
+        case .strength: return "Strength"
+        case .muscle: return "Muscle"
+        case .endurance: return "Endurance"
+        }
+    }
+
+    var sets: Int { switch self { case .strength: return 4; case .muscle: return 3; case .endurance: return 2 } }
+    var compoundReps: ClosedRange<Int> {
+        switch self { case .strength: return 3...6; case .muscle: return 8...12; case .endurance: return 12...20 }
+    }
+    var isolationReps: ClosedRange<Int> {
+        switch self { case .strength: return 6...10; case .muscle: return 10...15; case .endurance: return 15...20 }
+    }
+    var restSeconds: Int { switch self { case .strength: return 150; case .muscle: return 90; case .endurance: return 60 } }
+}
+
+public struct LoggedSet: Sendable, Equatable, Codable {
+    public let reps: Int
+    public let weight: Double
+    public init(reps: Int, weight: Double) { self.reps = reps; self.weight = weight }
+}
+
+/// One exercise in the plan: how many sets, the rep range, the rest after a set.
+public struct PlannedExercise: Sendable, Equatable, Codable, Identifiable {
+    public var exerciseID: String
+    public var sets: Int
+    public var reps: ClosedRange<Int>
+    public var restSeconds: Int
+    /// Stretches are held for `reps` seconds instead of repeated.
+    public var isTimed: Bool
+    public var done: [LoggedSet]
+    public var note: String
+
+    public var id: String { exerciseID }
+
+    public init(exerciseID: String, sets: Int, reps: ClosedRange<Int>, restSeconds: Int,
+                isTimed: Bool = false, done: [LoggedSet] = [], note: String = "") {
+        self.exerciseID = exerciseID; self.sets = sets; self.reps = reps
+        self.restSeconds = restSeconds; self.isTimed = isTimed; self.done = done; self.note = note
+    }
+
+    public var isFinished: Bool { done.count >= sets }
+
+    /// A new item from the goal's defaults. Compound lifts get the full sets and
+    /// rest; isolation work one set fewer (at least two) and 30 s less (at least 45).
+    public static func make(exerciseID: String, compound: Bool, stretching: Bool, goal: StrengthGoal) -> PlannedExercise {
+        if stretching {
+            return PlannedExercise(exerciseID: exerciseID, sets: 1, reps: 30...30, restSeconds: 10, isTimed: true)
+        }
+        return PlannedExercise(
+            exerciseID: exerciseID,
+            sets: compound ? goal.sets : max(2, goal.sets - 1),
+            reps: compound ? goal.compoundReps : goal.isolationReps,
+            restSeconds: compound ? goal.restSeconds : max(45, goal.restSeconds - 30))
+    }
+}
+
+/// A strength session in progress or being planned. Pure value type: time comes
+/// in as `now`, nothing here owns a timer.
+public struct StrengthWorkout: Sendable, Equatable, Codable {
+    public private(set) var items: [PlannedExercise]
+    public private(set) var currentIndex: Int
+    public private(set) var restEndsAt: Date?
+    public private(set) var isRunning: Bool
+
+    public init(items: [PlannedExercise] = []) {
+        self.items = items
+        self.currentIndex = 0
+        self.restEndsAt = nil
+        self.isRunning = false
+    }
+
+    public var current: PlannedExercise? { items.indices.contains(currentIndex) ? items[currentIndex] : nil }
+    public var isComplete: Bool { !items.isEmpty && items.allSatisfy(\.isFinished) }
+
+    public mutating func start() { isRunning = true; restEndsAt = nil }
+
+    /// Whole seconds of rest left, or nil when not resting.
+    public func restRemaining(at now: Date) -> Int? {
+        guard let end = restEndsAt, end > now else { return nil }
+        return Int(end.timeIntervalSince(now).rounded(.up))
+    }
+
+    /// The next exercise with sets left, looking forward from `index` and
+    /// wrapping round; nil when everything is done.
+    public func nextUnfinished(after index: Int) -> Int? {
+        guard !items.isEmpty else { return nil }
+        for k in 1...items.count {
+            let j = (index + k) % items.count
+            if !items[j].isFinished { return j }
+        }
+        return nil
+    }
+
+    /// Records a set on the current exercise. Starts the rest after it, and moves
+    /// to the next exercise once this one has all its sets. Returns false when
+    /// there is nothing to log.
+    @discardableResult
+    public mutating func logSet(reps: Int, weight: Double, at now: Date) -> Bool {
+        guard items.indices.contains(currentIndex), !items[currentIndex].isFinished else { return false }
+        items[currentIndex].done.append(LoggedSet(reps: max(0, reps), weight: max(0, weight)))
+        let rest = items[currentIndex].restSeconds
+        if items[currentIndex].isFinished {
+            guard let next = nextUnfinished(after: currentIndex) else { restEndsAt = nil; return true }
+            currentIndex = next
+        }
+        restEndsAt = now.addingTimeInterval(TimeInterval(rest))
+        return true
+    }
+
+    public mutating func skipRest() { restEndsAt = nil }
+
+    public mutating func go(to index: Int) {
+        guard items.indices.contains(index) else { return }
+        currentIndex = index
+        restEndsAt = nil
+    }
+
+    // MARK: Planning (works before and during a session)
+
+    /// Appends, or while running inserts right after the current exercise.
+    public mutating func add(_ item: PlannedExercise) {
+        if isRunning { items.insert(item, at: min(currentIndex + 1, items.count)) } else { items.append(item) }
+    }
+
+    public mutating func remove(at index: Int) {
+        guard items.indices.contains(index) else { return }
+        items.remove(at: index)
+        if index < currentIndex { currentIndex -= 1 }
+        if currentIndex >= items.count { currentIndex = max(0, items.count - 1) }
+    }
+
+    public mutating func move(_ index: Int, by delta: Int) {
+        let j = index + delta
+        guard items.indices.contains(index), items.indices.contains(j) else { return }
+        items.swapAt(index, j)
+        if currentIndex == index { currentIndex = j } else if currentIndex == j { currentIndex = index }
+    }
+
+    /// Swaps exercise `index` for another. Mid-way through an exercise while
+    /// running, the sets already done stay with the old one and the new one takes
+    /// the sets left. Otherwise it replaces the old one with the same sets and rest.
+    public mutating func swap(at index: Int, with replacement: PlannedExercise) {
+        guard items.indices.contains(index) else { return }
+        var new = replacement
+        let old = items[index]
+        let doneCount = old.done.count
+        if isRunning, doneCount > 0, doneCount < old.sets {
+            new.sets = old.sets - doneCount
+            new.reps = old.reps
+            items[index].sets = doneCount
+            items.insert(new, at: index + 1)
+            if currentIndex == index { currentIndex = index + 1 }
+        } else {
+            new.sets = old.sets
+            new.reps = old.reps
+            new.restSeconds = old.restSeconds
+            items[index] = new
+        }
+    }
+}

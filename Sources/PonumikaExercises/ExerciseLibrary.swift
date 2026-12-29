@@ -10,6 +10,10 @@ public struct ExerciseSummary: Sendable, Equatable, Identifiable {
     /// "barbell", "body only" and so on, as the database spells it.
     public let equipment: String?
     public let level: String?
+    /// "compound" or "isolation" when the database says.
+    public let mechanic: String?
+    /// The database category, e.g. "strength" or "stretching".
+    public let category: String?
     public let instructions: [String]
 }
 
@@ -43,6 +47,8 @@ public struct ExerciseLibrary: Sendable {
             secondaryMuscles: e.annotation.indirect,
             equipment: text("equipment"),
             level: text("level"),
+            mechanic: text("mechanic"),
+            category: text("category"),
             instructions: e.instructions(for: locale))
     }
 

@@ -8,9 +8,13 @@ import Testing
     }
 
     @Test func defaultLengths() {
-        #expect(plan("str").duration == .fixed(seconds: 1800))
+        #expect(plan("walk").duration == .fixed(seconds: 1800))
         #expect(plan("med").duration == .fixed(seconds: 600))
-        #expect(plan("str", minutes: 45).duration == .fixed(seconds: 2700))
+        #expect(plan("walk", minutes: 45).duration == .fixed(seconds: 2700))
+    }
+
+    @Test func strengthEndsWhenTheSetsAreDone() {
+        #expect(plan("str").duration == .indefinite)
     }
 
     @Test func drivingHasNoEnd() {

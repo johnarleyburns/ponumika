@@ -40,7 +40,7 @@ struct TodayView: View {
                 .frame(maxWidth: .infinity)
             }
             .fullScreenCover(item: $running) { plan in
-                RunView(plan: plan, history: history)
+                RunDestination(plan: plan, history: history)
             }
         }
     }
