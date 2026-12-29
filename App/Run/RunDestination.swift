@@ -1,7 +1,7 @@
 import SwiftUI
 import PonumikaCore
 
-/// Where Start leads: strength has its own planner and set screens; every other
+/// Where Start leads: strength and boxing have their own screens; every other
 /// activity uses the shared run screen.
 struct RunDestination: View {
     let plan: RunPlan
@@ -10,6 +10,8 @@ struct RunDestination: View {
     var body: some View {
         if plan.entry.id == "str" {
             StrengthFlowView(plan: plan, history: history)
+        } else if plan.entry.id == "box" {
+            BoxingFlowView(plan: plan, history: history)
         } else {
             RunView(plan: plan, history: history)
         }
