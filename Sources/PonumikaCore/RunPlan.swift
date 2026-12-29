@@ -24,6 +24,11 @@ public struct RunPlan: Sendable, Equatable, Identifiable {
     }
 }
 
+extension RunPlan: Hashable {
+    /// A plan is identified by its activity, so navigation can hold one.
+    public func hash(into hasher: inout Hasher) { hasher.combine(entry.id) }
+}
+
 /// How the clock reads on screen: m:ss, or h:mm:ss from one hour.
 public enum ClockText {
     public static func text(seconds: Int) -> String {

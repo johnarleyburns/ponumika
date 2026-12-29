@@ -6,8 +6,8 @@ import PonumikaCore
 struct Tokens {
     let t: DesignTokens
 
-    init(horizontalSizeClass: UserInterfaceSizeClass?) {
-        t = DesignTokens.tokens(for: horizontalSizeClass == .regular ? .regular : .compact)
+    init(_ sizeClass: SizeClass) {
+        t = DesignTokens.tokens(for: sizeClass)
     }
 
     var title: Font { .system(size: t.title, weight: .bold) }
@@ -20,21 +20,32 @@ struct Tokens {
     var cardRadius: CGFloat { t.cardRadius }
     var controlRadius: CGFloat { t.controlRadius }
     var ctaHeight: CGFloat { t.ctaHeight }
+    var compactHeight: CGFloat { t.compactHeight }
     var contentWidth: CGFloat? { t.contentWidth.map { CGFloat($0) } }
 }
 
 extension View {
-    /// Reads the tokens for the current size class.
+    /// Reads the tokens for the current device and size class.
     func withTokens<Content: View>(@ViewBuilder _ content: @escaping (Tokens) -> Content) -> some View {
         TokenReader(content: content)
     }
 }
 
+#if os(watchOS)
+private struct TokenReader<Content: View>: View {
+    let content: (Tokens) -> Content
+
+    var body: some View {
+        content(Tokens(.watch))
+    }
+}
+#else
 private struct TokenReader<Content: View>: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     let content: (Tokens) -> Content
 
     var body: some View {
-        content(Tokens(horizontalSizeClass: sizeClass))
+        content(Tokens(sizeClass == .regular ? .regular : .compact))
     }
 }
+#endif

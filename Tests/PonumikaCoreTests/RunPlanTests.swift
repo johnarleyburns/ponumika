@@ -36,6 +36,10 @@ import Testing
         #expect(s.elapsed(at: now) == 0)
     }
 
+    @Test func plansCanBeHeldInASet() {
+        #expect(Set([plan("walk"), plan("walk"), plan("run")]).count == 2)
+    }
+
     @Test func clockText() {
         #expect(ClockText.text(seconds: 0) == "0:00")
         #expect(ClockText.text(seconds: 65) == "1:05")
