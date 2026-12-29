@@ -5,7 +5,7 @@ let package = Package(
     name: "PonumikaCore",
     defaultLocalization: "en",
     // .macOS exists only so `swift test` can run natively on a macOS CI host.
-    platforms: [.iOS(.v18), .watchOS(.v11), .macOS(.v15)],
+    platforms: [.iOS("27.0"), .watchOS(.v11), .macOS(.v15)],
     products: [
         .library(name: "PonumikaCore", targets: ["PonumikaCore"]),
         .library(name: "PonumikaExercises", targets: ["PonumikaExercises"]),
