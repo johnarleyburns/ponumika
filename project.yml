@@ -4,7 +4,7 @@ options:
   developmentRegion: en
   deploymentTarget:
     iOS: "27.0"
-    watchOS: "11.0"
+    watchOS: "27.0"
   createIntermediateGroups: true
 
 packages:
