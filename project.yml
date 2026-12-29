@@ -106,6 +106,9 @@ targets:
       path: Config/PonumikaWidgets-Info.plist
       properties:
         CFBundleDisplayName: Ponumika
+        # XcodeGen defaults these to 1.0 (1); they must match the app.
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
@@ -132,6 +135,9 @@ targets:
       path: Config/PonumikaWatchWidgets-Info.plist
       properties:
         CFBundleDisplayName: Ponumika
+        # XcodeGen defaults these to 1.0 (1); they must match the app.
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
