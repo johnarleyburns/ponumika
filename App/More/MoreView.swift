@@ -1,6 +1,7 @@
 import SwiftUI
 import PonumikaCore
 import PonumikaExercises
+import PonumikaYoga
 
 /// More: the places that are not a daily action. Rows are added as features land.
 struct MoreView: View {
@@ -8,6 +9,7 @@ struct MoreView: View {
         NavigationStack {
             List {
                 NavigationLink("Exercises") { ExerciseBrowserView() }
+                NavigationLink("Credits") { CreditsView() }
             }
             .navigationTitle("More")
         }
@@ -79,6 +81,23 @@ struct ExerciseDetailView: View {
                 }
             }
             .navigationTitle(exercise.name)
+        }
+    }
+}
+
+/// Where the data comes from, and under which licences.
+struct CreditsView: View {
+    var body: some View {
+        withTokens { tk in
+            List {
+                Section("Exercises") {
+                    Text("Free Exercise DB++ (GPL-3.0).").font(tk.body)
+                }
+                Section("Yoga") {
+                    Text(YogaLibrary.credit).font(tk.body)
+                }
+            }
+            .navigationTitle("Credits")
         }
     }
 }

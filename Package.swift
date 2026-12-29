@@ -8,7 +8,8 @@ let package = Package(
     platforms: [.iOS(.v18), .watchOS(.v11), .macOS(.v15)],
     products: [
         .library(name: "PonumikaCore", targets: ["PonumikaCore"]),
-        .library(name: "PonumikaExercises", targets: ["PonumikaExercises"])
+        .library(name: "PonumikaExercises", targets: ["PonumikaExercises"]),
+        .library(name: "PonumikaYoga", targets: ["PonumikaYoga"])
     ],
     dependencies: [
         // Exercise data and training engine (GPL-3.0, same owner). Pinned to the
@@ -25,6 +26,16 @@ let package = Package(
             dependencies: [
                 .product(name: "FreeExerciseDBPlusPlus", package: "free-exercise-db-plusplus")
             ],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .target(
+            name: "PonumikaYoga",
+            resources: [.process("Resources")],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
+            name: "PonumikaYogaTests",
+            dependencies: ["PonumikaYoga"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(
