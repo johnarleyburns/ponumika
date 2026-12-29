@@ -52,7 +52,7 @@ All six repositories are publicly readable, so SwiftPM can fetch them in CI with
 | parso-voxglass | Root package is usable, but requires iOS 26 | decision below |
 
 ### Decisions needed from the owner
-1. **Deployment target.** Ponumika is iOS 18. Tonearm needs 27 and Voxglass 26. Depending on them directly means raising it. Alternative: keep 18 and copy only the portable parts (Voxglass already has a Linux-portable `VoxglassPortable`).
+1. **Deployment target.** Decided 2026-12-29: Ponumika is iOS 27 (was 18), matching Tonearm. The old note: Ponumika was iOS 18. Tonearm needs 27 and Voxglass 26. Depending on them directly means raising it. Alternative: keep 18 and copy only the portable parts (Voxglass already has a Linux-portable `VoxglassPortable`).
 2. **Copy or depend** for Cadence logic. Default here: copy with a credits file, since it cannot be fetched by URL.
 
 ## Order of work
