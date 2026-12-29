@@ -1,0 +1,38 @@
+import Foundation
+import Observation
+import PonumikaCore
+
+/// The schedule, kept in Application Support. Local only: no accounts, no
+/// server. If the file cannot be read it is set aside and `recoveredNotice`
+/// tells the person; nothing is deleted.
+@MainActor @Observable
+final class CalendarStore {
+    private(set) var events: [CalendarEvent] = []
+    private(set) var recoveredNotice: String?
+    private let storage: CalendarStorage
+
+    init() {
+        let dir = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
+        storage = CalendarStorage(url: dir.appendingPathComponent("schedule.json"))
+        switch storage.load() {
+        case .events(let loaded): events = loaded
+        case .recovered(let backup):
+            recoveredNotice = "Your schedule file could not be read. It was kept as \(backup.lastPathComponent)."
+        }
+    }
+
+    func add(_ event: CalendarEvent) {
+        events.append(event)
+        persist()
+    }
+
+    func remove(eventID: String, on day: ISODay) {
+        events = CalendarPlan.removing(day: day, eventID: eventID, from: events)
+        persist()
+    }
+
+    private func persist() {
+        do { try storage.save(events) } catch { recoveredNotice = "Could not save your schedule: \(error.localizedDescription)" }
+    }
+}

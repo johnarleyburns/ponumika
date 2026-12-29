@@ -17,7 +17,7 @@ struct RootTabs: View {
         TabView {
             TodayView()
                 .tabItem { Label("Today", systemImage: "sun.max") }
-            PlaceholderView(title: "Calendar", symbol: "calendar")
+            CalendarView()
                 .tabItem { Label("Calendar", systemImage: "calendar") }
             PlaceholderView(title: "Progress", symbol: "chart.bar")
                 .tabItem { Label("Progress", systemImage: "chart.bar") }
