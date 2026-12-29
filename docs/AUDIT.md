@@ -9,9 +9,9 @@ Nothing here has run on a device yet; CI proves compile and `swift test` only.
 |---|---|---|---|
 | Today: greeting, hero, 21 tiles, fixed order, 4 groups | yes | **Done** (static pose tiles) | none needed |
 | Run: clock, figure at beat, sourced tips, ✓ | yes | **Partial**: generic run only | none |
-| Run: strength sets and rests, photos, muscle groups, planner | yes | **Missing** | free-exercise-db-plusplus (public, v1.22.0) |
-| Run: yoga poses, hold phase, pose images | yes | **Missing** | free-yoga-db-plusplus (public, v0.1.0-preview) |
-| Run: boxing rounds and routines (amateur/pro, 2/3 min, 30/60 s) | yes | **Missing** | none (port `boxr.js`) |
+| Run: strength planner, sets (reps and weight), rests, add/remove/swap rules | yes | **Done** (PRs 7, 11); photos and muscle-group coverage **Missing** | free-exercise-db-plusplus (public, v1.22.0) |
+| Run: yoga routines from Free Yoga DB++, hold timer, skip with ✓ | yes | **Done** (PR 8); pose images **Missing** | free-yoga-db-plusplus (public, v0.1.0-preview) |
+| Run: boxing rounds and routines (amateur/pro/custom, round and rest configurable) | yes | **Done** (PR 8) | none (port `boxr.js`) |
 | Run: meditation timer, bell, guidance | yes | **Missing** | parso-audio-engine for the bell |
 | Run: per-activity tones, bells, haptics | yes | **Partial**: haptics only | parso-audio-engine |
 | Run: driving, voice only | yes | **Missing** | none |
@@ -35,7 +35,8 @@ Nothing here has run on a device yet; CI proves compile and `swift test` only.
 Layout tokens exist (`DesignTokens.regular`, 880 pt content width). No iPad-specific screens yet: **Partial**.
 
 ## Apple Watch
-`WatchHome` only (greeting, figure, one button). Everything else **Missing**: run screens (clock, ✓), strength set bar (− ✓ +), rest ✓, yoga ✓, pictures toggle, calendar bottom bars, crown handling, complications. Watch rules are in `DESIGN_SYSTEM.md`.
+**Done** (PRs 9, 10): home (greeting, suggestion, plain rows in fixed order), generic run page (clock, figure, tip with source flag, bottom green ✓, no top buttons), strength set entry (reps and weight boxes, − ✓ + bar, crown 1 rep / 0.5 weight, rest ✓).
+**Missing**: boxing and yoga pages, plan from the phone (WatchConnectivity), pictures toggle, calendar bottom bars, complications, HealthKit workout session, haptic and tone per activity.
 
 ## The three repos as backbone
 
