@@ -132,14 +132,25 @@ jobs:
       - name: Import provisioning profiles
         if: env.HAS_TESTFLIGHT_SECRETS == 'true'
         env:
-          APP_PROVISIONING_PROFILE_BASE64: ${{ secrets.APP_PROVISIONING_PROFILE_BASE64 }}
-          WATCH_PROVISIONING_PROFILE_BASE64: ${{ secrets.WATCH_PROVISIONING_PROFILE_BASE64 }}
+          APP_PROFILE: ${{ secrets.APP_PROVISIONING_PROFILE_BASE64 }}
+          WATCH_PROFILE: ${{ secrets.WATCH_PROVISIONING_PROFILE_BASE64 }}
+          # Optional until the widget targets exist in project.yml.
+          WIDGETS_PROFILE: ${{ secrets.WIDGETS_PROVISIONING_PROFILE_BASE64 }}
+          WATCH_WIDGETS_PROFILE: ${{ secrets.WATCH_WIDGETS_PROVISIONING_PROFILE_BASE64 }}
         run: |
           set -eo pipefail
           d="$HOME/Library/MobileDevice/Provisioning Profiles"
           mkdir -p "$d"
-          printf '%s' "$APP_PROVISIONING_PROFILE_BASE64" | base64 --decode -o "$d/Ponumika_App_Store.mobileprovision"
-          printf '%s' "$WATCH_PROVISIONING_PROFILE_BASE64" | base64 --decode -o "$d/Ponumika_Watch_App_Store.mobileprovision"
+          for n in APP WATCH WIDGETS WATCH_WIDGETS; do
+            v="${n}_PROFILE"
+            [ -n "${!v}" ] || { echo "$n profile: not set"; continue; }
+            tmp="$RUNNER_TEMP/$n.mobileprovision"
+            printf '%s' "${!v}" | base64 --decode -o "$tmp"
+            security cms -D -i "$tmp" > "$tmp.plist"
+            uuid="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$tmp.plist")"
+            echo "$n profile: $(/usr/libexec/PlistBuddy -c 'Print :Name' "$tmp.plist")"
+            mv "$tmp" "$d/$uuid.mobileprovision"
+          done
 
       - name: Archive
         if: env.HAS_TESTFLIGHT_SECRETS == 'true'
