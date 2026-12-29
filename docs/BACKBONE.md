@@ -24,3 +24,36 @@ For B, decide before splitting:
 ## What I can do, and what needs you
 - I can prepare option B end to end (subtree split, root manifest, tests in the new repo, a Cadence PR switching to the URL) if the new repo and Cadence are attached to this session. Creating the new GitHub repository needs you (or give me permission to create it).
 - Nothing here has been built, because this environment has no Swift toolchain: CI is the first compile.
+
+# Update 2026-12-29: what was done
+
+Cadence stays frozen. Instead of touching it:
+- **free-yoga-db-plusplus** got a root `Package.swift` with three products (MIT code, CC BY-SA data JSON bundled, 340 attributed photos read in place from `media/`). Merged to `main` at `4d5385c`.
+- **free-exercise-db-plusplus** gets a `FreeExerciseDBPlusPlusImages` product: 938 HEIC photo sets (36 MB) plus per-exercise credits (`credits.json`, `ExerciseImages.credit(forExerciseId:)`). Open as PR #15, CI green, not merged yet.
+- **parso-cadence-core** (new, private) is `CadenceCore/` at Cadence commit `0fe868e` minus the media targets, the vendored yoga loader and the 92 tests that read the iOS app's own source. Its history stays in the Cadence repo.
+- Ponumika's yoga now comes from the yoga package, with the photo shown when you tap the pose name (design system rule 7).
+
+Not done and why: the GitHub releases and version tags could not be created from this session (the tool refuses release and tag writes), so consumers pin a commit (`revision:`) for now. Once you tag, change the pins to `from: "0.2.0"` (yoga) and `from: "1.23.0"` (exercise db).
+
+# Voxglass and Platterhead (parso-tonearm): can we do the same?
+
+Both are already SwiftPM packages with a root manifest, so no repository split is needed. What blocks reuse is smaller:
+
+| | Voxglass (`VoxglassCore`) | Platterhead (`TonearmCore`, `TonearmDiscovery`) |
+|---|---|---|
+| Already a URL package | yes: `VoxglassCore`, `VoxglassWatchProtocol`, `VoxglassWatchCore` (plus `VoxglassPortable` on Linux) | yes: `TonearmCore`, `TonearmDiscovery`, `TonearmWatchProtocol`, `TonearmWatchCore` |
+| Platform | iOS 26, tools 6.2 | iOS 27, tools 6.0 |
+| Heavy payload | 37 MB `CuratedLists` inside the core target | 34 MB `Resources/Audio` and `Resources/Video` (ambient rain, ocean, flowing water loops) inside `TonearmCore` |
+| UI-free | 3 files in Core import SwiftUI/UIKit | none in the non-UI sources checked |
+| Audio engine pin | `parso-audio-engine` **exact 1.2.2** | **exact 1.6.2** |
+| Tags | 3 remote tags, build-style (`v1.1.3-build.862`) | 16, mixed (`v1.1`, `starter-v4-...`) |
+| Layout | clean directories | `path: "."` with a ~60-line exclude list |
+
+Findings:
+1. **Hard blocker: the two exact audio-engine pins cannot resolve together.** An app that takes both Voxglass and Platterhead (Ponumika, for example) fails to resolve. Fix: change both to `from: "1.6.2"` (the engine is MIT and semver).
+2. **Read with AI is cheap to extract.** `Voxglass/Core/ReadWithAI` is ten Foundation-only importers (Aozora, EPUB, PDF via PDFKit, Perseus, Kanripo, Gutenberg-style text, ...) plus `NaturalLanguage` for one. A `VoxglassReadWithAI` product of those files, with the portable duration estimate, is what Ponumika's v1 Read with AI needs, without the 37 MB catalog or the database.
+3. **Carve the heavy resources into optional products**, as done for exercise and yoga: `VoxglassCuratedLists` (37 MB) and `TonearmAmbientSounds` (34 MB). The ambient loops are directly useful for Ponumika's meditation and yoga runs, and they carry an `ATTRIBUTION.md` that must travel with them.
+4. **Platterhead**: replace `path: "."` with a normal `Sources/` layout, and split radio and Internet Archive discovery (`TonearmDiscovery`, GRDB, `sqlite-vec`) from the player core, so an app can take radio without the C targets it does not use (LAME encoder, sqlite-vec).
+5. **Tag with semver** (`1.0.0`) once the above lands so consumers can use `from:`.
+
+Suggested order: (1) relax the pins, (2) `VoxglassReadWithAI`, (3) `TonearmAmbientSounds`, (4) radio and discovery, (5) the Platterhead layout clean-up. Steps 1 to 3 give Ponumika Read with AI and ambient sound, which are the two audited gaps with the most value. None of this has been started; both repos are untouched.

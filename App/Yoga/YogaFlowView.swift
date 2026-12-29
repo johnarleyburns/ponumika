@@ -1,6 +1,7 @@
 import SwiftUI
 import PonumikaCore
 import PonumikaYoga
+import PonumikaYogaPhotos
 
 /// Yoga: pick a routine, then hold each pose in turn. The check moves on early.
 struct YogaFlowView: View {
@@ -10,6 +11,7 @@ struct YogaFlowView: View {
     @State private var steps: [YogaStep] = []
     @State private var session: RunSession?
     @State private var skipped = 0
+    @State private var photoPoseID: String?
     @Environment(\.dismiss) private var dismiss
     private let library = try? YogaLibrary.bundled()
 
@@ -68,8 +70,12 @@ struct YogaFlowView: View {
             let left = max(0, (step?.endSecond ?? 0) - elapsed)
             VStack(spacing: Space.s4) {
                 Text(step?.section.uppercased() ?? "").font(tk.captionStrong).foregroundStyle(.white.opacity(0.85))
-                Text(over ? "Done" : step?.pose.name ?? "").font(tk.title).foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
+                // Pictures are optional: tap the pose name to see the photo.
+                Button { if !over { photoPoseID = step?.pose.id } } label: {
+                    Text(over ? "Done" : step?.pose.name ?? "").font(tk.title).foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                }
+                .buttonStyle(.plain)
                 if let sanskrit = step?.pose.sanskrit, !sanskrit.isEmpty, !over {
                     Text(sanskrit).font(tk.caption).foregroundStyle(.white.opacity(0.8))
                 }
@@ -96,6 +102,9 @@ struct YogaFlowView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(over ? "Finish" : "Next pose")
             }
+            .sheet(isPresented: Binding(get: { photoPoseID != nil }, set: { if !$0 { photoPoseID = nil } })) {
+                if let id = photoPoseID { PosePhotoSheet(poseID: id, tk: tk) }
+            }
             .sensoryFeedback(.impact, trigger: step?.startSecond)
             .onChange(of: step?.startSecond) { _, _ in SoundPlayer.shared.play(.change, activityID: plan.entry.id) }
             .onChange(of: over) { _, done in if done { SoundPlayer.shared.play(.finish, activityID: plan.entry.id) } }
@@ -106,5 +115,35 @@ struct YogaFlowView: View {
         guard let step else { return "" }
         if !step.cue.isEmpty { return step.cue }
         return step.pose.breathCue.isEmpty ? (step.pose.alignmentCues.first ?? "") : step.pose.breathCue
+    }
+}
+
+/// The pose photograph with the credit its licence requires.
+private struct PosePhotoSheet: View {
+    let poseID: String
+    let tk: Tokens
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let photo = YogaPhoto.photo(forPoseId: poseID)
+        ScrollView {
+            VStack(spacing: Space.s3) {
+                if let photo {
+                    AsyncImage(url: photo.url) { image in
+                        image.resizable().scaledToFit()
+                    } placeholder: { ProgressView() }
+                    .clipShape(RoundedRectangle(cornerRadius: tk.cardRadius, style: .continuous))
+                    .accessibilityLabel(photo.altText)
+                    if photo.isRepresentative {
+                        Text("Shows the closest base pose.").font(tk.caption).foregroundStyle(.secondary)
+                    }
+                    Text(photo.attribution).font(tk.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("No photo for this pose.").font(tk.body)
+                }
+                Button("Done") { dismiss() }.font(tk.bodyStrong)
+            }
+            .padding(Space.s4)
+        }
     }
 }

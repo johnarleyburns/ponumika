@@ -1,9 +1,10 @@
 import Foundation
+import FreeYogaDBPlusPlusData
 
 /// Free Yoga DB++ (preview): poses, flows and routines, read from the JSON file
-/// bundled in this module. Content licence is CC BY-SA 4.0 (original annotations
-/// CC BY 4.0); the credit is shown in the app and kept in
-/// `YOGA-DB-LICENSE-CONTENT.md`. Nothing is fetched or stored.
+/// bundled by the free-yoga-db-plusplus package. Content licence is CC BY-SA 4.0
+/// (original annotations CC BY 4.0); the credit is shown in the app and kept in
+/// `docs/YOGA-DB-LICENSE-CONTENT.md`. Nothing is fetched or stored.
 public struct YogaPose: Sendable, Equatable, Identifiable, Decodable {
     public let id: String
     public let name: String
@@ -107,10 +108,7 @@ public struct YogaLibrary: Sendable {
     }
 
     public static func bundled() throws -> YogaLibrary {
-        guard let url = Bundle.module.url(forResource: "free-yoga-db-plusplus.preview", withExtension: "json") else {
-            throw CocoaError(.fileNoSuchFile)
-        }
-        return try YogaLibrary(data: Data(contentsOf: url))
+        try YogaLibrary(data: FreeYogaDBPlusPlusData.jsonData())
     }
 
     public var poseCount: Int { poses.count }
