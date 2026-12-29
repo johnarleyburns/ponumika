@@ -35,5 +35,20 @@ if grep -rnE '\.font\(\.system\(size: *[0-9]' App Watch Shared 2>/dev/null; then
   bad "hard-coded font size in App/; use design-system tokens (docs/DESIGN_SYSTEM.md)"
 fi
 
+# 5. Design system (docs/DESIGN_SYSTEM.md): colours come from Palette/Tokens, not raw system colours.
+if grep -rnE 'Color\.(green|orange|red|yellow|blue)\b|\.foregroundStyle\(\.(green|orange|red|yellow)\)|\.tint\(\.(green|orange|gray)\)' App Watch Shared 2>/dev/null; then
+  bad "raw colour in App/Watch/Shared; use Tokens (tk.accent, tk.good, tk.caution) from Palette"
+fi
+# 5b. One button language: Liquid Glass styles from Shared/Components.swift.
+if grep -rnE 'buttonStyle\(\.(bordered|borderedProminent)\)' App Watch Shared 2>/dev/null; then
+  bad "use the glass button styles (Shared/Components.swift), not bordered styles"
+fi
+# 5c. Reduce Motion: any view that animates must read the setting.
+for f in $(grep -rlE 'TimelineView\(\.animation|\.animation\(|withAnimation' App Watch Shared 2>/dev/null); do
+  if ! grep -q 'accessibilityReduceMotion' "$f"; then
+    bad "$f animates but does not read accessibilityReduceMotion"
+  fi
+done
+
 [ "$fail" -eq 0 ] && echo "CI guards: ok"
 exit "$fail"

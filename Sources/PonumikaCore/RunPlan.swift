@@ -39,5 +39,18 @@ public enum ClockText {
             : "\(m):" + twoDigits(sec)
     }
 
+    /// The clock as VoiceOver should say it: "1 hour 2 minutes 5 seconds".
+    public static func spoken(seconds: Int) -> String {
+        let s = max(0, seconds)
+        let h = s / 3600, m = (s % 3600) / 60, sec = s % 60
+        var parts: [String] = []
+        if h > 0 { parts.append(unit(h, "hour")) }
+        if m > 0 { parts.append(unit(m, "minute")) }
+        if sec > 0 || parts.isEmpty { parts.append(unit(sec, "second")) }
+        return parts.joined(separator: " ")
+    }
+
+    private static func unit(_ n: Int, _ word: String) -> String { n == 1 ? "1 \(word)" : "\(n) \(word)s" }
+
     private static func twoDigits(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }
 }

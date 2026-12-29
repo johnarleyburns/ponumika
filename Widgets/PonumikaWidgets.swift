@@ -64,6 +64,9 @@ struct PonumikaWidgetView: View {
                 Text("\(entry.snapshot.weekMinutes)").font(.headline).minimumScaleFactor(0.6)
                 Text("min").font(.caption2)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Active minutes this week")
+            .accessibilityValue("\(entry.snapshot.weekMinutes)")
         case .accessoryRectangular:
             VStack(alignment: .leading) {
                 Text(next).font(.headline).lineLimit(1)
@@ -72,6 +75,7 @@ struct PonumikaWidgetView: View {
                 }
                 Text("\(entry.snapshot.weekMinutes) min this week").font(.caption2)
             }
+            .widgetAccentable()
         default:
             VStack(alignment: .leading, spacing: 4) {
                 Text("Next").font(.caption).foregroundStyle(.secondary)

@@ -62,3 +62,22 @@ All six repositories are publicly readable, so SwiftPM can fetch them in CI with
 4. Watch run screens.
 5. iPad layouts, settings, data, widgets, sync, Supporter.
 6. Re-audit after each step; this table is updated in the same PR.
+
+## Design system and accessibility audit (2026-12-29)
+
+Findings against `docs/DESIGN_SYSTEM.md` before this change, and what was done. Device checks (VoiceOver, Larger Text at the largest size, Reduce Motion, Reduce Transparency, Increase Contrast) still need a pass on a real device; CI can only compile and run the pure tests.
+
+| Finding | Status |
+|---|---|
+| Fonts were fixed point sizes (no Dynamic Type) | Fixed: sizes scale with Dynamic Type in `TokenReader`; heights are minimums |
+| System green and orange used for the done check and warnings (about 1.2 to 3.9:1 on activity backgrounds, orange on white about 2.2:1) | Fixed: `Palette` roles, tested (`PaletteTests`); warnings also carry an icon |
+| White text on light activity gradients (Walking 1.8:1, Yard Work 1.6:1, Yoga 1.9:1 at the top) | Fixed: `Legibility.readable` darkens only failing stops; all 21 activities tested at both ends |
+| Selected day in Calendar was a white capsule (invisible in light mode); selection by colour only | Fixed: glass chip, tint plus selected trait |
+| No Liquid Glass in the app's own controls | Done for floating controls (primary, check, chips, steppers, Watch bar); content is never glass |
+| Tab bar did not minimise | Done: `tabBarMinimizeBehavior(.onScrollDown)` |
+| Run clock not spoken as time; tips not announced | Fixed: `ClockText.spoken`, announcement on tip change |
+| Animations ignored Reduce Motion | Fixed in the run screens; CI guard added |
+| Small touch targets (Close, ± steppers, source link) | Fixed: `tk.tapTarget` |
+| Accent `#0b7f70` was 4.39:1 on grouped background | Changed to `#0a7567` (5.01:1); prototype CSS updated to match |
+| Placeholder app icon | Replaced by the Po icon |
+| Not yet device-verified | VoiceOver rotor order, largest accessibility text size on fixed-layout run screens, Watch glass rendering, glass over every gradient |

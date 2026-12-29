@@ -3,7 +3,7 @@
 The element symbol **Po** (polonium, 84), built like the Parso family (Voxglass V, Platterhead Pt,
 Cladiron Fe): one outlined path, cap height 432, superellipse curves (n = 3), no box, no atomic number, no words.
 Metal: pale mint to the design-system accent (dark `#35E4D4`) to a deeper teal, on a graphite-teal ground.
-The accent comes from `docs/DESIGN_SYSTEM.md` (light `#0b7f70`, dark `#35e4d4`).
+The accent comes from `docs/DESIGN_SYSTEM.md` (light `#0a7567`, dark `#35e4d4`).
 
 | | |
 |---|---|

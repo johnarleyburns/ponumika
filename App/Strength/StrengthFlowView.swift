@@ -42,9 +42,7 @@ struct StrengthFlowView: View {
             .padding(.vertical, Space.s4)
             .frame(maxWidth: tk.contentWidth)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(
-                LinearGradient(colors: [Color(hex: plan.entry.gradient.top), Color(hex: plan.entry.gradient.bottom)],
-                               startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+            .background(ActivityBackground(entry: plan.entry, tokens: tk))
             .sheet(isPresented: $adding) {
                 if let library { ExercisePickerView(library: library) { add($0, library: library) } }
             }
@@ -55,7 +53,7 @@ struct StrengthFlowView: View {
 
     private func planner(_ tk: Tokens) -> some View {
         VStack(spacing: Space.s3) {
-            Text("Strength").font(tk.title).foregroundStyle(.white)
+            Text("Strength").font(tk.title).foregroundStyle(tk.onGradient)
             Picker("Goal", selection: $goal) {
                 ForEach(StrengthGoal.allCases, id: \.self) { Text($0.title).tag($0) }
             }
@@ -79,7 +77,7 @@ struct StrengthFlowView: View {
                 SoundPlayer.shared.play(.start, activityID: plan.entry.id)
                 prefill()
             }
-            Button("Close") { dismiss() }.font(tk.caption).foregroundStyle(.white.opacity(0.8))
+            QuietButton(title: "Close", tokens: tk) { dismiss() }
         }
     }
 
@@ -89,12 +87,14 @@ struct StrengthFlowView: View {
         let item = workout.current
         return VStack(spacing: Space.s4) {
             Text("Set \(min((item?.done.count ?? 0) + 1, item?.sets ?? 1)) of \(item?.sets ?? 1)")
-                .font(tk.captionStrong).foregroundStyle(.white.opacity(0.8))
-            Text(name(item?.exerciseID ?? "")).font(tk.title).foregroundStyle(.white).multilineTextAlignment(.center)
+                .font(tk.captionStrong).foregroundStyle(tk.onGradientSecondary)
+            Text(name(item?.exerciseID ?? "")).font(tk.title).foregroundStyle(tk.onGradient).multilineTextAlignment(.center)
             Text("Aim for \(item?.reps.lowerBound ?? 0)–\(item?.reps.upperBound ?? 0)\(item?.isTimed == true ? " s" : " reps")")
-                .font(tk.caption).foregroundStyle(.white.opacity(0.8))
-            stepper("Reps", value: Binding(get: { Double(entry.reps) }, set: { entry.reps = max(0, Int($0)) }), step: 1, tk)
-            stepper("Weight", value: Binding(get: { entry.weight }, set: { entry.weight = max(0, $0) }), step: 5, tk)
+                .font(tk.caption).foregroundStyle(tk.onGradientSecondary)
+            ValueStepper(title: "Reps", unit: "reps",
+                         value: Binding(get: { Double(entry.reps) }, set: { entry.reps = max(0, Int($0)) }),
+                         step: 1, tokens: tk)
+            ValueStepper(title: "Weight", unit: "pounds", value: $entry.weight, step: 5, tokens: tk)
             Spacer(minLength: 0)
             checkButton(tk) {
                 workout.logSet(reps: entry.reps, weight: entry.weight, at: Date())
@@ -105,9 +105,9 @@ struct StrengthFlowView: View {
 
     private func resting(_ seconds: Int, _ tk: Tokens) -> some View {
         VStack(spacing: Space.s4) {
-            Text("Rest").font(tk.captionStrong).foregroundStyle(.white.opacity(0.8))
-            Text(ClockText.text(seconds: seconds)).font(tk.clock).monospacedDigit().foregroundStyle(.white)
-            if let next = workout.current { Text("Next: \(name(next.exerciseID))").font(tk.body).foregroundStyle(.white) }
+            Text("Rest").font(tk.captionStrong).foregroundStyle(tk.onGradientSecondary)
+            Text(ClockText.text(seconds: seconds)).font(tk.clock).monospacedDigit().foregroundStyle(tk.onGradient)
+            if let next = workout.current { Text("Next: \(name(next.exerciseID))").font(tk.body).foregroundStyle(tk.onGradient) }
             Spacer(minLength: 0)
             checkButton(tk) { workout.skipRest(); SoundPlayer.shared.play(.change, activityID: plan.entry.id) }
         }
@@ -116,7 +116,7 @@ struct StrengthFlowView: View {
     private func done(_ tk: Tokens) -> some View {
         VStack(spacing: Space.s4) {
             Spacer()
-            Text("Workout complete.").font(tk.title).foregroundStyle(.white)
+            Text("Workout complete.").font(tk.title).foregroundStyle(tk.onGradient)
             Spacer()
             checkButton(tk) { finish() }
         }
@@ -125,37 +125,11 @@ struct StrengthFlowView: View {
     // MARK: Pieces
 
     private func primary(_ title: String, enabled: Bool, _ tk: Tokens, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(tk.bodyStrong).foregroundStyle(.black)
-                .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
-                .background(.white, in: Capsule())
-        }
-        .buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.4)
+        PrimaryButton(title: title, tokens: tk, enabled: enabled, action: action)
     }
 
     private func checkButton(_ tk: Tokens, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: "checkmark").font(tk.title).foregroundStyle(.white)
-                .frame(width: tk.ctaHeight * 1.4, height: tk.ctaHeight)
-                .background(Color.green, in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Done")
-    }
-
-    private func stepper(_ title: String, value: Binding<Double>, step: Double, _ tk: Tokens) -> some View {
-        HStack {
-            Text(title).font(tk.body).foregroundStyle(.white)
-            Spacer()
-            Button { value.wrappedValue = max(0, value.wrappedValue - step) } label: { Image(systemName: "minus") }
-            Text(value.wrappedValue.formatted()).font(tk.bodyStrong).monospacedDigit()
-                .foregroundStyle(.white).frame(minWidth: tk.ctaHeight)
-            Button { value.wrappedValue += step } label: { Image(systemName: "plus") }
-        }
-        .font(tk.bodyStrong)
-        .foregroundStyle(.white)
-        .padding(Space.s3)
-        .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: tk.controlRadius, style: .continuous))
+        CheckButton(label: "Done", tokens: tk, action: action)
     }
 
     // MARK: Logic glue

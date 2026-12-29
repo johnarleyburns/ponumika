@@ -9,6 +9,7 @@ struct WatchRunView: View {
     let history: HistoryStore
     @State private var session: RunSession
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(plan: RunPlan, history: HistoryStore) {
         self.plan = plan
@@ -18,7 +19,7 @@ struct WatchRunView: View {
 
     var body: some View {
         withTokens { tk in
-            TimelineView(.animation(minimumInterval: 1.0 / 15)) { ctx in
+            TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 1.0 / 15)) { ctx in
                 let exact = session.elapsedExact(at: ctx.date)
                 let elapsed = session.elapsed(at: ctx.date)
                 let tip = plan.schedule.current(elapsed: elapsed)
@@ -27,17 +28,21 @@ struct WatchRunView: View {
                     Button { toggle() } label: {
                         Text(ClockText.text(seconds: session.displaySeconds(at: ctx.date)))
                             .font(tk.clock).monospacedDigit()
+                            .lineLimit(1).minimumScaleFactor(0.5)
                             .opacity(session.state == .paused ? 0.5 : 1)
                     }
                     .buttonStyle(.plain)
-                    StickFigureView(pose: FigureAnimation.pose(style: plan.entry.figure, bpm: plan.entry.bpm, elapsed: exact))
+                    .accessibilityLabel(session.state == .paused ? "Paused. Tap to resume" : "Tap to pause")
+                    .accessibilityValue(ClockText.spoken(seconds: session.displaySeconds(at: ctx.date)))
+                    .accessibilityAddTraits(.updatesFrequently)
+                    StickFigureView(pose: FigureAnimation.pose(style: plan.entry.figure, bpm: plan.entry.bpm, elapsed: reduceMotion ? 0 : exact))
                         .frame(height: 56)
                     Text(over ? "Done" : tip?.tip.text ?? "")
                         .font(tk.caption)
                         .lineLimit(3)
                         .multilineTextAlignment(.center)
                     if let tip, !over, tip.tip.needsSourceFlag {
-                        Text("No source yet").font(tk.caption).foregroundStyle(.orange)
+                        CautionLine(text: "No source yet", tokens: tk)
                     }
                     Spacer(minLength: 0)
                 }
@@ -45,18 +50,11 @@ struct WatchRunView: View {
                 .sensoryFeedback(.success, trigger: over)
             }
             .safeAreaInset(edge: .bottom) {
-                Button {
+                CheckButton(label: "Finish", tokens: tk, fullWidth: true) {
                     session.finish(at: Date())
                     history.record(session, at: Date())
                     dismiss()
-                } label: {
-                    Image(systemName: "checkmark")
-                        .font(tk.title)
-                        .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.green)
-                .accessibilityLabel("Finish")
             }
             .navigationBarBackButtonHidden(true)
         }

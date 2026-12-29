@@ -1,31 +1,62 @@
 import SwiftUI
 import PonumikaCore
 
-/// Design tokens for the current size class. One source for every screen
-/// (docs/DESIGN_SYSTEM.md); views never hard-code sizes or radii.
+/// Design tokens for the current size class, Dynamic Type setting, appearance and
+/// Increase Contrast. One source for every screen (docs/DESIGN_SYSTEM.md): views
+/// never hard-code sizes, radii or colours.
 struct Tokens {
     let t: DesignTokens
+    /// Dynamic Type multiplier: 1 at the default size, larger for bigger text.
+    let scale: CGFloat
+    let dark: Bool
+    let highContrast: Bool
 
-    init(_ sizeClass: SizeClass) {
+    init(_ sizeClass: SizeClass, scale: CGFloat = 1, dark: Bool = false, highContrast: Bool = false) {
         t = DesignTokens.tokens(for: sizeClass)
+        self.scale = scale
+        self.dark = dark
+        self.highContrast = highContrast
     }
 
-    var title: Font { .system(size: t.title, weight: .bold) }
+    private func scaled(_ v: Double) -> CGFloat { CGFloat(v) * scale }
+
+    // Type. Sizes come from the design tokens and follow Dynamic Type.
+    var title: Font { .system(size: scaled(t.title), weight: .bold) }
     /// The run clock: twice the title size, rounded digits.
-    var clock: Font { .system(size: t.title * 2, weight: .bold, design: .rounded) }
-    var body: Font { .system(size: t.body) }
-    var bodyStrong: Font { .system(size: t.body, weight: .semibold) }
-    var caption: Font { .system(size: t.caption) }
-    var captionStrong: Font { .system(size: t.caption, weight: .semibold) }
+    var clock: Font { .system(size: scaled(t.title * 2), weight: .bold, design: .rounded) }
+    var body: Font { .system(size: scaled(t.body)) }
+    var bodyStrong: Font { .system(size: scaled(t.body), weight: .semibold) }
+    var caption: Font { .system(size: scaled(t.caption)) }
+    var captionStrong: Font { .system(size: scaled(t.caption), weight: .semibold) }
+
+    // Shape and size. Heights are minimums and grow with the text.
     var cardRadius: CGFloat { t.cardRadius }
     var controlRadius: CGFloat { t.controlRadius }
-    var ctaHeight: CGFloat { t.ctaHeight }
-    var compactHeight: CGFloat { t.compactHeight }
+    var ctaHeight: CGFloat { max(CGFloat(t.ctaHeight), scaled(t.ctaHeight)) }
+    var compactHeight: CGFloat { max(CGFloat(t.compactHeight), scaled(t.compactHeight)) }
+    /// Smallest touch target (44 pt on phone and iPad, the control height on the Watch).
+    var tapTarget: CGFloat { scaled(t.controlHeight) }
     var contentWidth: CGFloat? { t.contentWidth.map { CGFloat($0) } }
+
+    // Colour roles (docs/DESIGN_SYSTEM.md). Contrast is verified in PaletteTests.
+    var accent: Color { Color(hex: Palette.hex(.accent, dark: dark, highContrast: highContrast)) }
+    var good: Color { Color(hex: Palette.hex(.good, dark: dark, highContrast: highContrast)) }
+    var caution: Color { Color(hex: Palette.hex(.caution, dark: dark, highContrast: highContrast)) }
+    /// Text on an activity background.
+    var onGradient: Color { .white }
+    var onGradientSecondary: Color { Color.white.opacity(Legibility.secondaryAlpha) }
+    var cautionOnGradient: Color { Color(hex: Palette.cautionOnGradient) }
+
+    /// The activity's own gradient, darkened only where white text would not be readable.
+    func gradient(for entry: CatalogEntry) -> LinearGradient {
+        LinearGradient(colors: [Color(hex: Legibility.readable(entry.gradient.top)),
+                                Color(hex: Legibility.readable(entry.gradient.bottom))],
+                       startPoint: .top, endPoint: .bottom)
+    }
 }
 
 extension View {
-    /// Reads the tokens for the current device and size class.
+    /// Reads the tokens for the current device, size class, Dynamic Type and appearance.
     func withTokens<Content: View>(@ViewBuilder _ content: @escaping (Tokens) -> Content) -> some View {
         TokenReader(content: content)
     }
@@ -33,19 +64,27 @@ extension View {
 
 #if os(watchOS)
 private struct TokenReader<Content: View>: View {
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    @Environment(\.colorSchemeContrast) private var contrast
     let content: (Tokens) -> Content
 
     var body: some View {
-        content(Tokens(.watch))
+        content(Tokens(.watch, scale: scale, dark: true, highContrast: contrast == .increased))
+            .tint(Color(hex: Palette.hex(.accent, dark: true, highContrast: contrast == .increased)))
     }
 }
 #else
 private struct TokenReader<Content: View>: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
     let content: (Tokens) -> Content
 
     var body: some View {
-        content(Tokens(sizeClass == .regular ? .regular : .compact))
+        let tokens = Tokens(sizeClass == .regular ? .regular : .compact, scale: scale,
+                            dark: scheme == .dark, highContrast: contrast == .increased)
+        content(tokens).tint(tokens.accent)
     }
 }
 #endif

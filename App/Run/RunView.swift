@@ -9,6 +9,7 @@ struct RunView: View {
     let history: HistoryStore
     @State private var session: RunSession
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(plan: RunPlan, history: HistoryStore) {
         self.plan = plan
@@ -18,13 +19,11 @@ struct RunView: View {
 
     var body: some View {
         withTokens { tk in
-            TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+            // Reduce Motion: the clock still ticks each second, the figure holds still.
+            TimelineView(.animation(minimumInterval: reduceMotion ? 1.0 : 1.0 / 30)) { context in
                 content(tk, now: context.date)
             }
-            .background(
-                LinearGradient(colors: [Color(hex: plan.entry.gradient.top), Color(hex: plan.entry.gradient.bottom)],
-                               startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea())
+            .background(ActivityBackground(entry: plan.entry, tokens: tk))
         }
         .onAppear {
             setScreenStaysOn(true)
@@ -43,20 +42,27 @@ struct RunView: View {
         return VStack(spacing: Space.s4) {
             Text(plan.entry.name)
                 .font(tk.captionStrong)
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(tk.onGradientSecondary)
                 .padding(.top, Space.s4)
+                .accessibilityAddTraits(.isHeader)
 
             Button { toggle(at: Date()) } label: {
                 Text(ClockText.text(seconds: session.displaySeconds(at: now)))
                     .font(tk.clock)
                     .monospacedDigit()
-                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.4)
+                    .foregroundStyle(tk.onGradient)
                     .opacity(paused ? 0.5 : 1)
+                    .frame(minHeight: tk.tapTarget)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(paused ? "Paused. Tap to resume" : "Tap to pause")
+            .accessibilityValue(ClockText.spoken(seconds: session.displaySeconds(at: now)))
+            .accessibilityAddTraits(.updatesFrequently)
 
-            StickFigureView(pose: FigureAnimation.pose(style: plan.entry.figure, bpm: plan.entry.bpm, elapsed: exact))
+            StickFigureView(pose: FigureAnimation.pose(style: plan.entry.figure, bpm: plan.entry.bpm,
+                                                       elapsed: reduceMotion ? 0 : exact))
                 .frame(maxHeight: 260)
 
             TipCard(tip: tip, finished: finished, tokens: tk)
@@ -64,7 +70,10 @@ struct RunView: View {
                 .sensoryFeedback(.impact, trigger: tip?.tip.text)
                 .sensoryFeedback(.success, trigger: finished)
                 .onChange(of: tip?.tip.text) { _, new in
-                    if new != nil, !finished { SoundPlayer.shared.play(.change, activityID: plan.entry.id) }
+                    if let new, !finished {
+                        SoundPlayer.shared.play(.change, activityID: plan.entry.id)
+                        AccessibilityNotification.Announcement(new).post()
+                    }
                 }
                 .onChange(of: finished) { _, done in
                     if done { SoundPlayer.shared.play(.finish, activityID: plan.entry.id) }
@@ -72,16 +81,8 @@ struct RunView: View {
 
             Spacer(minLength: 0)
 
-            Button { finish(at: Date()) } label: {
-                Image(systemName: "checkmark")
-                    .font(tk.title)
-                    .foregroundStyle(.white)
-                    .frame(width: tk.ctaHeight * 1.4, height: tk.ctaHeight)
-                    .background(Color.green, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(finished ? "Done" : "Finish \(plan.entry.name)")
-            .padding(.bottom, Space.s4)
+            CheckButton(label: finished ? "Done" : "Finish \(plan.entry.name)", tokens: tk) { finish(at: Date()) }
+                .padding(.bottom, Space.s4)
         }
         .padding(.horizontal, Space.s4)
         .frame(maxWidth: tk.contentWidth)
@@ -120,22 +121,23 @@ private struct TipCard: View {
     let tip: TimedTip?
     let finished: Bool
     let tokens: Tokens
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: Space.s2) {
             if finished {
                 Text("Done. Nice work.")
                     .font(tokens.bodyStrong)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(tokens.onGradient)
             } else if let tip {
                 Text(tip.tip.text)
                     .font(tokens.body)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(tokens.onGradient)
                     .multilineTextAlignment(.center)
                 sourceLine(tip.tip)
             }
         }
-        .animation(.easeInOut(duration: Motion.duration), value: tip?.tip.text)
+        .animation(reduceMotion ? nil : .easeInOut(duration: Motion.duration), value: tip?.tip.text)
     }
 
     @ViewBuilder
@@ -144,16 +146,16 @@ private struct TipCard: View {
             if let url = source.url {
                 Link("Source: \(source.title)", destination: url)
                     .font(tokens.caption)
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(tokens.onGradientSecondary)
+                    .underline()
+                    .frame(minHeight: tokens.tapTarget)
             } else {
                 Text("Source: \(source.title)")
                     .font(tokens.caption)
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(tokens.onGradientSecondary)
             }
         } else {
-            Text("⚠ No source yet: general guidance")
-                .font(tokens.caption)
-                .foregroundStyle(Color.orange)
+            CautionLine(text: "No source yet: general guidance", tokens: tokens, onGradient: true)
         }
     }
 }

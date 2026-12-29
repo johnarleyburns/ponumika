@@ -24,15 +24,13 @@ struct YogaFlowView: View {
             .padding(.vertical, Space.s4)
             .frame(maxWidth: tk.contentWidth)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(
-                LinearGradient(colors: [Color(hex: plan.entry.gradient.top), Color(hex: plan.entry.gradient.bottom)],
-                               startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+            .background(ActivityBackground(entry: plan.entry, tokens: tk))
         }
     }
 
     private func picker(_ tk: Tokens) -> some View {
         VStack(spacing: Space.s3) {
-            Text("Yoga").font(tk.title).foregroundStyle(.white)
+            Text("Yoga").font(tk.title).foregroundStyle(tk.onGradient)
             if let library {
                 List(library.routines) { r in
                     Button { begin(r, library) } label: {
@@ -44,11 +42,11 @@ struct YogaFlowView: View {
                 }
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
-                Text(YogaLibrary.credit).font(tk.caption).foregroundStyle(.white.opacity(0.7))
+                Text(YogaLibrary.credit).font(tk.caption).foregroundStyle(tk.onGradientSecondary)
             } else {
-                Text("Yoga routines are unavailable.").font(tk.body).foregroundStyle(.white)
+                Text("Yoga routines are unavailable.").font(tk.body).foregroundStyle(tk.onGradient)
             }
-            Button("Close") { dismiss() }.font(tk.caption).foregroundStyle(.white.opacity(0.8))
+            QuietButton(title: "Close", tokens: tk) { dismiss() }
         }
     }
 
@@ -69,23 +67,30 @@ struct YogaFlowView: View {
             let over = elapsed >= YogaLibrary.totalSeconds(steps)
             let left = max(0, (step?.endSecond ?? 0) - elapsed)
             VStack(spacing: Space.s4) {
-                Text(step?.section.uppercased() ?? "").font(tk.captionStrong).foregroundStyle(.white.opacity(0.85))
+                Text(step?.section.uppercased() ?? "").font(tk.captionStrong).foregroundStyle(tk.onGradientSecondary)
+                    .accessibilityAddTraits(.isHeader)
                 // Pictures are optional: tap the pose name to see the photo.
                 Button { if !over { photoPoseID = step?.pose.id } } label: {
-                    Text(over ? "Done" : step?.pose.name ?? "").font(tk.title).foregroundStyle(.white)
+                    Text(over ? "Done" : step?.pose.name ?? "").font(tk.title).foregroundStyle(tk.onGradient)
                         .multilineTextAlignment(.center)
+                        .frame(minHeight: tk.tapTarget)
                 }
                 .buttonStyle(.plain)
+                .accessibilityHint(over ? "" : "Shows the pose photo")
                 if let sanskrit = step?.pose.sanskrit, !sanskrit.isEmpty, !over {
-                    Text(sanskrit).font(tk.caption).foregroundStyle(.white.opacity(0.8))
+                    Text(sanskrit).font(tk.caption).foregroundStyle(tk.onGradientSecondary)
                 }
                 if let side = step?.side, side != "none", !over {
-                    Text(side.capitalized + " side").font(tk.captionStrong).foregroundStyle(.white)
+                    Text(side.capitalized + " side").font(tk.captionStrong).foregroundStyle(tk.onGradient)
                 }
-                Text(ClockText.text(seconds: over ? 0 : left)).font(tk.clock).monospacedDigit().foregroundStyle(.white)
-                Text(over ? "Nice work." : cue(step)).font(tk.body).foregroundStyle(.white).multilineTextAlignment(.center)
+                Text(ClockText.text(seconds: over ? 0 : left)).font(tk.clock).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.4).foregroundStyle(tk.onGradient)
+                    .accessibilityLabel("Time left")
+                    .accessibilityValue(ClockText.spoken(seconds: over ? 0 : left))
+                    .accessibilityAddTraits(.updatesFrequently)
+                Text(over ? "Nice work." : cue(step)).font(tk.body).foregroundStyle(tk.onGradient).multilineTextAlignment(.center)
                 Spacer(minLength: 0)
-                Button {
+                CheckButton(label: over ? "Finish" : "Next pose", tokens: tk) {
                     if over {
                         var s = session
                         s.finish(at: Date())
@@ -94,13 +99,7 @@ struct YogaFlowView: View {
                     } else if let step {
                         skipped += max(0, step.endSecond - elapsed)
                     }
-                } label: {
-                    Image(systemName: "checkmark").font(tk.title).foregroundStyle(.white)
-                        .frame(width: tk.ctaHeight * 1.4, height: tk.ctaHeight)
-                        .background(Color.green, in: Capsule())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(over ? "Finish" : "Next pose")
             }
             .sheet(isPresented: Binding(get: { photoPoseID != nil }, set: { if !$0 { photoPoseID = nil } })) {
                 if let id = photoPoseID { PosePhotoSheet(poseID: id, tk: tk) }
@@ -142,6 +141,7 @@ private struct PosePhotoSheet: View {
                     Text("No photo for this pose.").font(tk.body)
                 }
                 Button("Done") { dismiss() }.font(tk.bodyStrong)
+                    .frame(minHeight: tk.tapTarget)
             }
             .padding(Space.s4)
         }

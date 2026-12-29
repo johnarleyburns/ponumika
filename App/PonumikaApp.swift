@@ -26,6 +26,7 @@ struct RootTabs: View {
             MoreView()
                 .tabItem { Label("More", systemImage: "ellipsis") }
         }
+        .tabBarMinimizeBehavior(.onScrollDown)
     }
 }
 
