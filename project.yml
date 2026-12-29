@@ -35,6 +35,8 @@ targets:
       - path: Shared
     dependencies:
       - package: PonumikaCore
+      - package: PonumikaCore
+        product: PonumikaExercises
       - target: PonumikaWatch
         embed: true
     settings:

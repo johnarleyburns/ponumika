@@ -1,0 +1,74 @@
+import Foundation
+import FreeExerciseDBPlusPlus
+
+/// What a list row or detail page needs to know about one exercise.
+public struct ExerciseSummary: Sendable, Equatable, Identifiable {
+    public let id: String
+    public let name: String
+    public let primaryMuscles: [String]
+    public let secondaryMuscles: [String]
+    /// "barbell", "body only" and so on, as the database spells it.
+    public let equipment: String?
+    public let level: String?
+    public let instructions: [String]
+}
+
+/// The exercise database (free-exercise-db-plusplus), seen through the few
+/// questions Ponumika asks of it. Read-only; nothing is stored.
+public struct ExerciseLibrary: Sendable {
+    private let database: FEDatabase
+    private let locale: Locale
+
+    public init(database: FEDatabase, locale: Locale = Locale(identifier: "en")) {
+        self.database = database
+        self.locale = locale
+    }
+
+    /// The database that ships inside the package.
+    public static func bundled(locale: Locale = Locale(identifier: "en")) throws -> ExerciseLibrary {
+        ExerciseLibrary(database: try FEDatabase.bundled(), locale: locale)
+    }
+
+    public var count: Int { database.count }
+
+    private func summary(_ e: Exercise) -> ExerciseSummary {
+        func text(_ key: String) -> String? {
+            if case .string(let s)? = e.source?[key] { return s }
+            return nil
+        }
+        return ExerciseSummary(
+            id: e.exerciseId,
+            name: e.preferredName(locale: locale),
+            primaryMuscles: e.annotation.direct,
+            secondaryMuscles: e.annotation.indirect,
+            equipment: text("equipment"),
+            level: text("level"),
+            instructions: e.instructions(for: locale))
+    }
+
+    public func exercise(id: String) -> ExerciseSummary? {
+        (try? database.getExercise(id)).map(summary)
+    }
+
+    /// Exercises whose name, alias or id contains `query`, ordered by name.
+    /// An empty query lists everything. `muscle` keeps only exercises that work
+    /// that muscle directly.
+    public func search(_ query: String = "", muscle: String? = nil, limit: Int = 200) -> [ExerciseSummary] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let base = trimmed.isEmpty ? Array(database.allExercises.values) : database.findExercises(containing: trimmed, locale: locale)
+        let filtered = muscle.map { m in base.filter { $0.annotation.direct.contains(m) } } ?? base
+        return filtered.map(summary)
+            .sorted { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
+            .prefix(max(0, limit))
+            .map { $0 }
+    }
+
+    /// Muscles any exercise works directly, with how many exercises each has.
+    public var muscles: [(name: String, count: Int)] {
+        var counts: [String: Int] = [:]
+        for e in database.allExercises.values {
+            for m in e.annotation.direct { counts[m, default: 0] += 1 }
+        }
+        return counts.map { (name: $0.key, count: $0.value) }.sorted { $0.name < $1.name }
+    }
+}

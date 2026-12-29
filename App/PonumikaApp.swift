@@ -23,7 +23,7 @@ struct RootTabs: View {
                 .tabItem { Label("Calendar", systemImage: "calendar") }
             ProgressTab(history: history)
                 .tabItem { Label("Progress", systemImage: "chart.bar") }
-            PlaceholderView(title: "More", symbol: "ellipsis")
+            MoreView()
                 .tabItem { Label("More", systemImage: "ellipsis") }
         }
     }
