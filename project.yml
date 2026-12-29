@@ -33,6 +33,8 @@ targets:
     sources:
       - path: App
       - path: Shared
+      # App icon: Icon Composer document (squares shared by iPhone and iPad).
+      - path: Icon/AppIcon.icon
     dependencies:
       - package: PonumikaCore
       - package: PonumikaCore
@@ -69,6 +71,8 @@ targets:
     sources:
       - path: Watch
       - path: Shared
+      # The Watch icon is the same document's watchOS circle.
+      - path: Icon/AppIcon.icon
     dependencies:
       - package: PonumikaCore
       - target: PonumikaWatchWidgets
