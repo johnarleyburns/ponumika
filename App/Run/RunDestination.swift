@@ -6,6 +6,8 @@ import PonumikaCore
 struct RunDestination: View {
     let plan: RunPlan
     let history: HistoryStore
+    /// A scheduled event already carries its length, so it skips the setup screen.
+    var skipSetup = false
     /// Set once a length has been chosen on the setup screen.
     @State private var chosen: RunPlan?
 
@@ -16,7 +18,7 @@ struct RunDestination: View {
             BoxingFlowView(plan: plan, history: history)
         } else if plan.entry.id == "yoga" {
             YogaFlowView(plan: plan, history: history)
-        } else if RunSetup.choices(for: plan.entry.id).isEmpty {
+        } else if skipSetup || RunSetup.choices(for: plan.entry.id).isEmpty {
             RunView(plan: plan, history: history)
         } else if let chosen {
             RunView(plan: chosen, history: history)

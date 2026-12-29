@@ -13,9 +13,9 @@ Nothing here has run on a device yet; CI proves compile and `swift test` only.
 | Run: yoga routines from Free Yoga DB++, hold timer, skip with ✓ | yes | **Done** (PR 8); pose images **Missing** | free-yoga-db-plusplus (public, v0.1.0-preview) |
 | Run: boxing rounds and routines (amateur/pro/custom, round and rest configurable) | yes | **Done** (PR 8) | none (port `boxr.js`) |
 | Run: meditation timer, bell, guidance | yes | **Missing** | parso-audio-engine for the bell |
-| Run: per-activity tones, bells, haptics | yes | **Partial**: haptics only | parso-audio-engine |
+| Run: per-activity tones and haptics | yes | **Done** (PR 11; rendered in memory, own pitch per activity) | parso-audio-engine not needed for tones |
 | Run: driving, voice only | yes | **Missing** | none |
-| Setup sheet (length, indefinite, options) | yes | **Missing** | none |
+| Setup (length, until I end) | yes | **Done** (PR 12) | none |
 | Calendar: day strip, add, remove one day, start from event | yes | **Done** | none |
 | Calendar: month view, edit event, custom activities | yes | **Missing** | none |
 | Reminders (local notifications) | yes | **Done** | none |
