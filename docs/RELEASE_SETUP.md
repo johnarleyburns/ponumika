@@ -18,9 +18,20 @@ The current build needs none: reminders are local notifications, which have no c
 Not needed, so leave off: Push Notifications, Sign in with Apple, In-App Purchase on the Watch ID (the Supporter badge is configured on the phone app in App Store Connect). Background modes are Info.plist and entitlement settings, not App ID capabilities; they are added in the app when audio and workouts land.
 
 ## 3. GitHub Actions secrets
-Run `scripts/setup-secrets.sh` (as a repo admin, with `gh auth login`): it sets all nine from local files and generates `KEYCHAIN_PASSWORD` itself. The values come from your Apple account, so they cannot be made any other way. Details of each:
+Run `scripts/setup-secrets.sh` as a repo admin, with `gh auth login` done. By default it reads the four `Ponumika_*.mobileprovision` files from `~/Downloads`. It checks that they share one certificate, and that the private key matches it, before it sets anything, and generates `KEYCHAIN_PASSWORD` itself. It can be run in parts; it ends with a list of what is still missing.
 
-`APPLE_CERTIFICATE_BASE64`, `APPLE_CERTIFICATE_PASSWORD` (Apple Distribution .p12), `KEYCHAIN_PASSWORD` (any random string), `APPSTORE_API_KEY_ID`, `APPSTORE_API_ISSUER_ID`, `APPSTORE_API_PRIVATE_KEY` (.p8 contents), `TEAM_ID`, `APP_PROVISIONING_PROFILE_BASE64`, `WATCH_PROVISIONING_PROFILE_BASE64` (`base64 -i profile.mobileprovision`). Until all are set, the TestFlight job logs a notice and skips; tests and validation still run.
+**The certificate's private key is required.** A downloaded `.cer` holds only the public half and cannot sign. The private half stays where the certificate was requested: on a Mac, open Keychain Access → My Certificates, right-click the Apple Distribution entry, and export it as `.p12`; if it was requested with `openssl`, it is the `.key` file.
+
+| Secret | Value |
+|---|---|
+| `APPLE_CERTIFICATE_BASE64`, `APPLE_CERTIFICATE_PASSWORD` | Apple Distribution `.p12` (certificate and private key) and its password |
+| `KEYCHAIN_PASSWORD` | random |
+| `APPSTORE_API_KEY_ID`, `APPSTORE_API_ISSUER_ID`, `APPSTORE_API_PRIVATE_KEY` | App Store Connect team key (App Manager or Admin), `.p8` contents |
+| `TEAM_ID` | read from the app profile |
+| `APP_PROVISIONING_PROFILE_BASE64`, `WATCH_PROVISIONING_PROFILE_BASE64` | app and Watch app profiles |
+| `WIDGETS_PROVISIONING_PROFILE_BASE64`, `WATCH_WIDGETS_PROVISIONING_PROFILE_BASE64` | widget profiles; optional until the widget targets exist |
+
+Until the first nine are set, the TestFlight job logs a notice and skips; tests and validation still run. When a widget target is added, give it Release signing settings in `project.yml` and an entry in `ExportOptions.plist`, as the app targets have.
 
 ## 4. Runner
 Workflows use the `xcode-27` runner label, the same as Tonearm (Ponumika targets iOS 27).
