@@ -114,6 +114,11 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: guru.parso.ponumika.widgets
         TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: "YES"
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "Ponumika Widgets App Store"
 
   # Apple Watch complications (same widget code).
   PonumikaWatchWidgets:
@@ -134,6 +139,11 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Config/Ponumika.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: guru.parso.ponumika.watchkitapp.widgets
         SKIP_INSTALL: "YES"
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "Ponumika Watch Widgets App Store"
 
 schemes:
   Ponumika:
