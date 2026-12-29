@@ -25,18 +25,22 @@ import Testing
     @Test func loggingASetStartsTheRestThenAdvances() {
         var w = StrengthWorkout(items: [item("a", sets: 2, rest: 90), item("b", sets: 1, rest: 30)])
         w.start()
-        #expect(w.logSet(reps: 10, weight: 100, at: t0))
+        let ok1 = w.logSet(reps: 10, weight: 100, at: t0)
+        #expect(ok1)
         #expect(w.currentIndex == 0)
         #expect(w.restRemaining(at: t0) == 90)
         #expect(w.restRemaining(at: t0.addingTimeInterval(89.2)) == 1)
         #expect(w.restRemaining(at: t0.addingTimeInterval(90)) == nil)
-        #expect(w.logSet(reps: 9, weight: 100, at: t0.addingTimeInterval(100)))
+        let ok2 = w.logSet(reps: 9, weight: 100, at: t0.addingTimeInterval(100))
+        #expect(ok2)
         #expect(w.currentIndex == 1)                     // a is done, on to b
         #expect(w.restRemaining(at: t0.addingTimeInterval(100)) == 90)
-        #expect(w.logSet(reps: 12, weight: 50, at: t0.addingTimeInterval(300)))
+        let ok3 = w.logSet(reps: 12, weight: 50, at: t0.addingTimeInterval(300))
+        #expect(ok3)
         #expect(w.isComplete)
         #expect(w.restRemaining(at: t0.addingTimeInterval(300)) == nil)
-        #expect(!w.logSet(reps: 1, weight: 1, at: t0.addingTimeInterval(400)))
+        let ok4 = w.logSet(reps: 1, weight: 1, at: t0.addingTimeInterval(400))
+        #expect(!ok4)
     }
 
     @Test func skipRestClearsIt() {
