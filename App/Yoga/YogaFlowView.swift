@@ -54,6 +54,7 @@ struct YogaFlowView: View {
         let s = library.steps(forRoutine: r.id)
         guard !s.isEmpty else { return }
         steps = s
+        SoundPlayer.shared.play(.start, activityID: plan.entry.id)
         session = RunSession(activityID: plan.entry.id, duration: .fixed(seconds: YogaLibrary.totalSeconds(s)),
                              startedAt: Date())
     }
@@ -96,6 +97,8 @@ struct YogaFlowView: View {
                 .accessibilityLabel(over ? "Finish" : "Next pose")
             }
             .sensoryFeedback(.impact, trigger: step?.startSecond)
+            .onChange(of: step?.startSecond) { _, _ in SoundPlayer.shared.play(.change, activityID: plan.entry.id) }
+            .onChange(of: over) { _, done in if done { SoundPlayer.shared.play(.finish, activityID: plan.entry.id) } }
         }
     }
 

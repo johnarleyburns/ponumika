@@ -76,6 +76,7 @@ struct StrengthFlowView: View {
             .scrollContentBackground(.hidden)
             primary("Start", enabled: !workout.items.isEmpty, tk) {
                 workout.start()
+                SoundPlayer.shared.play(.start, activityID: plan.entry.id)
                 prefill()
             }
             Button("Close") { dismiss() }.font(tk.caption).foregroundStyle(.white.opacity(0.8))
@@ -108,7 +109,7 @@ struct StrengthFlowView: View {
             Text(ClockText.text(seconds: seconds)).font(tk.clock).monospacedDigit().foregroundStyle(.white)
             if let next = workout.current { Text("Next: \(name(next.exerciseID))").font(tk.body).foregroundStyle(.white) }
             Spacer(minLength: 0)
-            checkButton(tk) { workout.skipRest() }
+            checkButton(tk) { workout.skipRest(); SoundPlayer.shared.play(.change, activityID: plan.entry.id) }
         }
     }
 

@@ -26,7 +26,10 @@ struct RunView: View {
                                startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea())
         }
-        .onAppear { setScreenStaysOn(true) }
+        .onAppear {
+            setScreenStaysOn(true)
+            SoundPlayer.shared.play(.start, activityID: plan.entry.id)
+        }
         .onDisappear { setScreenStaysOn(false) }
     }
 
@@ -60,6 +63,12 @@ struct RunView: View {
                 .frame(minHeight: 96, alignment: .top)
                 .sensoryFeedback(.impact, trigger: tip?.tip.text)
                 .sensoryFeedback(.success, trigger: finished)
+                .onChange(of: tip?.tip.text) { _, new in
+                    if new != nil, !finished { SoundPlayer.shared.play(.change, activityID: plan.entry.id) }
+                }
+                .onChange(of: finished) { _, done in
+                    if done { SoundPlayer.shared.play(.finish, activityID: plan.entry.id) }
+                }
 
             Spacer(minLength: 0)
 
