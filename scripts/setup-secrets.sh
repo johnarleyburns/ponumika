@@ -12,27 +12,28 @@
 set -euo pipefail
 REPO="${REPO:-johnarleyburns/ponumika}"
 usage() { sed -n '2,12p' "$0"; exit 2; }
-declare -A a
+TEAM=""; CERT=""; CERTPW=""; KID=""; ISS=""; KEY=""; APP=""; WATCH=""
 while [[ $# -gt 0 ]]; do
+  [[ $# -ge 2 ]] || usage
   case "$1" in
-    --team-id) a[team]="$2";; --cert) a[cert]="$2";; --cert-password) a[certpw]="$2";;
-    --api-key-id) a[kid]="$2";; --api-issuer) a[iss]="$2";; --api-key) a[key]="$2";;
-    --app-profile) a[app]="$2";; --watch-profile) a[watch]="$2";; *) usage;;
+    --team-id) TEAM="$2";; --cert) CERT="$2";; --cert-password) CERTPW="$2";;
+    --api-key-id) KID="$2";; --api-issuer) ISS="$2";; --api-key) KEY="$2";;
+    --app-profile) APP="$2";; --watch-profile) WATCH="$2";; *) usage;;
   esac; shift 2
 done
-for k in team cert certpw kid iss key app watch; do [[ -n "${a[$k]:-}" ]] || { echo "missing: $k" >&2; usage; }; done
-for f in cert key app watch; do [[ -f "${a[$f]}" ]] || { echo "no such file: ${a[$f]}" >&2; exit 1; }; done
+for v in TEAM CERT CERTPW KID ISS KEY APP WATCH; do [[ -n "${!v}" ]] || { echo "missing: $v" >&2; usage; }; done
+for f in "$CERT" "$KEY" "$APP" "$WATCH"; do [[ -f "$f" ]] || { echo "no such file: $f" >&2; exit 1; }; done
 
 set_secret() { gh secret set "$1" --repo "$REPO" --body "$2" >/dev/null && echo "set $1"; }
 b64() { base64 < "$1" | tr -d '\n'; }
 
-set_secret TEAM_ID "${a[team]}"
-set_secret APPLE_CERTIFICATE_BASE64 "$(b64 "${a[cert]}")"
-set_secret APPLE_CERTIFICATE_PASSWORD "${a[certpw]}"
+set_secret TEAM_ID "$TEAM"
+set_secret APPLE_CERTIFICATE_BASE64 "$(b64 "$CERT")"
+set_secret APPLE_CERTIFICATE_PASSWORD "$CERTPW"
 set_secret KEYCHAIN_PASSWORD "$(openssl rand -base64 24)"
-set_secret APPSTORE_API_KEY_ID "${a[kid]}"
-set_secret APPSTORE_API_ISSUER_ID "${a[iss]}"
-set_secret APPSTORE_API_PRIVATE_KEY "$(cat "${a[key]}")"
-set_secret APP_PROVISIONING_PROFILE_BASE64 "$(b64 "${a[app]}")"
-set_secret WATCH_PROVISIONING_PROFILE_BASE64 "$(b64 "${a[watch]}")"
+set_secret APPSTORE_API_KEY_ID "$KID"
+set_secret APPSTORE_API_ISSUER_ID "$ISS"
+set_secret APPSTORE_API_PRIVATE_KEY "$(cat "$KEY")"
+set_secret APP_PROVISIONING_PROFILE_BASE64 "$(b64 "$APP")"
+set_secret WATCH_PROVISIONING_PROFILE_BASE64 "$(b64 "$WATCH")"
 echo "Done. Merge to main to build and upload to TestFlight."
