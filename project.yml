@@ -33,6 +33,8 @@ targets:
     sources:
       - path: App
       - path: Shared
+      # App icon: Icon Composer document (squares shared by iPhone and iPad).
+      - path: Icon/AppIcon.icon
     dependencies:
       - package: PonumikaCore
       - package: PonumikaCore
@@ -43,8 +45,11 @@ targets:
         product: PonumikaYogaPhotos
       - target: PonumikaWatch
         embed: true
+      - target: PonumikaWidgets
+        embed: true
     settings:
       base:
+        CODE_SIGN_ENTITLEMENTS: Config/Ponumika.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: guru.parso.ponumika
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_NAME: Ponumika
@@ -66,10 +71,15 @@ targets:
     sources:
       - path: Watch
       - path: Shared
+      # The Watch icon is the same document's watchOS circle.
+      - path: Icon/AppIcon.icon
     dependencies:
       - package: PonumikaCore
+      - target: PonumikaWatchWidgets
+        embed: true
     settings:
       base:
+        CODE_SIGN_ENTITLEMENTS: Config/Ponumika.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: guru.parso.ponumika.watchkitapp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_NAME: Ponumika
@@ -82,6 +92,58 @@ targets:
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: "Apple Distribution"
           PROVISIONING_PROFILE_SPECIFIER: "Ponumika Watch App Store"
+
+  # Home and Lock Screen widgets. Reads the snapshot the app writes into the
+  # shared App Group folder; no network, no tracking.
+  PonumikaWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+    dependencies:
+      - package: PonumikaCore
+    info:
+      path: Config/PonumikaWidgets-Info.plist
+      properties:
+        CFBundleDisplayName: Ponumika
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Config/Ponumika.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: guru.parso.ponumika.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: "YES"
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "Ponumika Widgets App Store"
+
+  # Apple Watch complications (same widget code).
+  PonumikaWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: Widgets
+    dependencies:
+      - package: PonumikaCore
+    info:
+      path: Config/PonumikaWatchWidgets-Info.plist
+      properties:
+        CFBundleDisplayName: Ponumika
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Config/Ponumika.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: guru.parso.ponumika.watchkitapp.widgets
+        SKIP_INSTALL: "YES"
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "Ponumika Watch Widgets App Store"
 
 schemes:
   Ponumika:

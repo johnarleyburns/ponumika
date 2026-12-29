@@ -22,7 +22,7 @@ Source: the entitlements, Info.plists and imports of Cladiron, Tonearm and Voxgl
 
 **Watch `guru.parso.ponumika.watchkitapp`**: HealthKit, WeatherKit, App Groups `group.guru.parso.ponumika`.
 
-**Extensions are signed separately and need their own App IDs and profiles**, each with App Groups: `guru.parso.ponumika.widgets` (widgets, Live Activity) and `guru.parso.ponumika.watchkitapp.widgets` (Watch complications). The release job then needs four profiles, not two; the extra secrets and ExportOptions entries are added when the widgets land.
+**Extensions are signed separately and need their own App IDs and profiles**, each with App Groups: `guru.parso.ponumika.widgets` (widgets, Live Activity) and `guru.parso.ponumika.watchkitapp.widgets` (Watch complications). The release job needs four profiles ("Ponumika App Store", "Ponumika Watch App Store", "Ponumika Widgets App Store", "Ponumika Watch Widgets App Store"), all made with the same Apple Distribution certificate. The widget and complication targets are in `project.yml` now.
 
 **Leave off:** Push Notifications (no server; reminders and Live Activities are local), Sign in with Apple (no accounts), Associated Domains, Maps, Time Sensitive Notifications.
 
