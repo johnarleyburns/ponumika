@@ -6,16 +6,29 @@ Run as a repo admin: `scripts/setup-branch-protection.sh` (needs `gh auth login`
 ## 2. Apple setup
 Create App IDs `guru.parso.ponumika` and `guru.parso.ponumika.watchkitapp`, an App Store Connect app record, and two App Store distribution provisioning profiles named exactly **Ponumika App Store** and **Ponumika Watch App Store** (names are referenced in `ExportOptions.plist`).
 
-### App ID capabilities
-The current build needs none: reminders are local notifications, which have no capability. Enable these on **both** App IDs now so the provisioning profiles do not have to be regenerated when the features land:
+### App ID capabilities (full Ponumika, read from what the three source apps actually use)
+Source: the entitlements, Info.plists and imports of Cladiron, Tonearm and Voxglass (2026-12-29). The current build needs none of these yet. Enable them now: **adding a capability later means regenerating the provisioning profile and replacing its secret.**
 
-| Capability | Setting | Used for |
+**iPhone/iPad `guru.parso.ponumika`**
+| Capability | Comes from | Used for |
 |---|---|---|
-| iCloud | CloudKit; container `iCloud.guru.parso.ponumika` | optional sync (planned) |
-| HealthKit | on (no clinical records, no background delivery) | Watch workout session and heart rate (planned) |
-| App Groups | `group.guru.parso.ponumika` | phone, Watch and widgets sharing data (planned) |
+| HealthKit (leave Clinical Health Records and background delivery off) | Cladiron | read heart rate, steps, workouts; save workout summaries |
+| WeatherKit (under App Services) | Cladiron | weather in suggestions and outdoor runs; Apple Weather credit required |
+| App Groups `group.guru.parso.ponumika` | all three | app, widgets and Watch share data |
+| Siri | Tonearm | voice: "start a walk" (Shortcuts and App Intents alone need no capability) |
+| MusicKit (under App Services) | Tonearm | optional Apple Music playback |
+| In-App Purchase | all three | the $29.99 Supporter badge (unlocks nothing) |
+| CarPlay (Audio) | Tonearm, Voxglass | Drive activity, music and audiobooks in the car. **Not self-serve**: request it from Apple first (developer.apple.com/contact/carplay); approval can take weeks |
 
-Not needed, so leave off: Push Notifications, Sign in with Apple, In-App Purchase on the Watch ID (the Supporter badge is configured on the phone app in App Store Connect). Background modes are Info.plist and entitlement settings, not App ID capabilities; they are added in the app when audio and workouts land.
+**Watch `guru.parso.ponumika.watchkitapp`**: HealthKit, WeatherKit, App Groups `group.guru.parso.ponumika`.
+
+**Extensions are signed separately and need their own App IDs and profiles**, each with App Groups: `guru.parso.ponumika.widgets` (widgets, Live Activity) and `guru.parso.ponumika.watchkitapp.widgets` (Watch complications). The release job then needs four profiles, not two; the extra secrets and ExportOptions entries are added when the widgets land.
+
+**Leave off:** Push Notifications (no server; reminders and Live Activities are local), Sign in with Apple (no accounts), Associated Domains, Maps, Time Sensitive Notifications.
+
+**Set in the app, not the portal** (not App ID capabilities): Background Modes (iPhone `audio`, `processing`, `location` for locked-phone routes, `bluetooth-central` for heart-rate straps; Watch `workout-processing`, `audio`) and the permission texts for Bluetooth, Health read and write, Location, Microphone and Speech (CarPlay voice search), Local Network and Apple Music. Heart-rate straps use CoreBluetooth, which needs only the Bluetooth text and the background mode. Release builds must never strip these from the Watch target (Cladiron once crashed Start run that way).
+
+**No iCloud / CloudKit.** Ponumika does not sync through iCloud (decision 2026-12-29: it caused too many problems before). Each device keeps its own data; the Watch and phone share through WatchConnectivity. Do not enable the iCloud capability on any App ID. If sync is ever wanted, it needs a new profile.
 
 ## 3. GitHub Actions secrets
 Run `scripts/setup-secrets.sh` as a repo admin, with `gh auth login` done. By default it reads the four `Ponumika_*.mobileprovision` files from `~/Downloads`. It checks that they share one certificate, and that the private key matches it, before it sets anything, and generates `KEYCHAIN_PASSWORD` itself. It can be run in parts; it ends with a list of what is still missing.

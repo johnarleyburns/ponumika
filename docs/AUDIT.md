@@ -27,7 +27,7 @@ Nothing here has run on a device yet; CI proves compile and `swift test` only.
 | Settings, language, devices and sensors | yes | **Missing** | none |
 | Data: export, import history (Strava, Garmin, FIT/GPX/TCX) | yes | **Missing** | free-exercise-db-plusplus FIT bridge |
 | Shortcuts and widgets | yes | **Missing** | Tonearm and Voxglass widget code |
-| CloudKit sync (optional) | yes | **Missing** | none |
+| CloudKit sync (optional) | yes | **Dropped** (decision 2026-12-29: no iCloud sync) | none |
 | Supporter badge ($29.99, unlocks nothing) | yes | **Missing** | none |
 | Dark theme, Dynamic Type, VoiceOver pass | yes | **Partial** (system fonts only) | none |
 
