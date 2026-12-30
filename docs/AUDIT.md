@@ -94,3 +94,4 @@ Findings against `docs/DESIGN_SYSTEM.md` before this change, and what was done. 
 | More (phone) | Grouped rows for the libraries and credits. Missing: Music, Audiobook, Podcasts, Yoga library, Activity defaults, Settings, data export. |
 | Watch home | Suggestion card with Start (same engine as the phone); tapping any activity row now starts it (it only selected it before). |
 | New activity / custom activities | Built: More, New activity (name, category, usual length, open-ended, "Looks like" scene). Custom activities show under their heading in Today's "See all", run like any activity, have no tips, and show by name in history. Missing: use in Calendar and on the Watch. |
+| Progress | Ported: Today/Week/All time, donut by category with Uncategorized waking time (stepper, default 16 h), every activity with sessions and minutes. Not yet: Awards (needs a sourced award list), per-activity detail. |
