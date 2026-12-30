@@ -20,7 +20,7 @@ struct SetupView: View {
             VStack(spacing: Space.s4) {
                 Text(entry.name).font(tk.title).foregroundStyle(tk.onGradient).padding(.top, Space.s4)
                     .accessibilityAddTraits(.isHeader)
-                StickFigureView(pose: .pose(for: entry.figure)).frame(maxHeight: 200)
+                ActivityFigure(id: entry.id).frame(maxHeight: 200)
                 Text("How long?").font(tk.captionStrong).accessibilityAddTraits(.isHeader).foregroundStyle(tk.onGradientSecondary)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96 * tk.scale), spacing: Space.s2)], spacing: Space.s2) {
                     ForEach(RunSetup.choices(for: entry.id), id: \.self) { c in

@@ -35,7 +35,7 @@ struct WatchRunView: View {
                     .accessibilityLabel(session.state == .paused ? "Paused. Tap to resume" : "Tap to pause")
                     .accessibilityValue(ClockText.spoken(seconds: session.displaySeconds(at: ctx.date)))
                     .accessibilityAddTraits(.updatesFrequently)
-                    StickFigureView(pose: FigureAnimation.pose(style: plan.entry.figure, bpm: plan.entry.bpm, elapsed: reduceMotion ? 0 : exact))
+                    ActivityFigure(id: plan.entry.id, seconds: reduceMotion ? 0 : exact)
                         .frame(height: 56)
                     Text(over ? "Done" : tip?.tip.text ?? "")
                         .font(tk.caption)

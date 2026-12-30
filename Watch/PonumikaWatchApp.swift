@@ -47,7 +47,7 @@ struct WatchHome: View {
                         .font(tk.title)
                         .accessibilityAddTraits(.isHeader)
                     if let entry = ActivityCatalog.entry(id: selectedID) {
-                        StickFigureView(pose: .pose(for: entry.figure))
+                        ActivityFigure(id: entry.id)
                             .frame(height: 64)
                             .frame(maxWidth: .infinity)
                         PrimaryButton(title: "Start \(entry.name)", tokens: tk) { start(RunPlan(entry: entry)) }

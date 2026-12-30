@@ -50,5 +50,26 @@ for f in $(grep -rlE 'TimelineView\(\.animation|\.animation\(|withAnimation' App
   fi
 done
 
+# 6. Figures: every catalog activity has its prototype scene (tile still and run frames) for phone and watch.
+if ! python3 - <<'PY'
+import json, os, re, sys
+ids = re.findall(r'entry\("(\w+)"', open("Sources/PonumikaCore/ActivityCatalog.swift").read())
+bad = []
+for dev in ("phone", "watch"):
+    d = f"Resources/Figures/{dev}"
+    try:
+        m = json.load(open(f"{d}/figures.json"))
+    except Exception as e:
+        bad.append(f"{d}/figures.json: {e}"); continue
+    for i in ids:
+        if i not in m["tile"] or i not in m["run"]:
+            bad.append(f"{dev}: no figure for {i}"); continue
+        for f in [m["tile"][i]] + m["run"][i]["frames"]:
+            if not os.path.exists(f"{d}/{f}"): bad.append(f"{dev}: missing {f}")
+        if not m["run"][i]["frames"]: bad.append(f"{dev}: no frames for {i}")
+print("\n".join(bad)); sys.exit(1 if bad else 0)
+PY
+then bad "figure assets incomplete (see design/figures-src/render_figures.py)"; fi
+
 [ "$fail" -eq 0 ] && echo "CI guards: ok"
 exit "$fail"

@@ -35,6 +35,10 @@ targets:
       - path: Shared
       # App icon: Icon Composer document (squares shared by iPhone and iPad).
       - path: Icon/AppIcon.icon
+      # The prototype's stick-figure scenes, rendered frame by frame (design/figures-src).
+      - path: Resources/Figures/phone
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: PonumikaCore
       - package: PonumikaCore
@@ -73,6 +77,9 @@ targets:
       - path: Shared
       # The Watch icon is the same document's watchOS circle.
       - path: Icon/AppIcon.icon
+      - path: Resources/Figures/watch
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: PonumikaCore
       - target: PonumikaWatchWidgets
