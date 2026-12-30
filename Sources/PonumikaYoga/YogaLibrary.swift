@@ -112,6 +112,8 @@ public struct YogaLibrary: Sendable {
     }
 
     public var poseCount: Int { poses.count }
+    /// Every pose, A to Z.
+    public var allPoses: [YogaPose] { poses.values.sorted { $0.name < $1.name } }
     public func pose(id: String) -> YogaPose? { poses[id] }
 
     /// The routine as a flat, timed list of poses. A flow inside a routine is

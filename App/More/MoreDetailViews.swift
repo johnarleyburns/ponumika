@@ -1,0 +1,201 @@
+import SwiftUI
+import PonumikaCore
+import PonumikaYoga
+
+/// Lengths the setup screen remembers ("Use these settings next time"), with a way to forget them.
+struct ActivityDefaultsView: View {
+    @State private var tick = 0
+
+    private static func key(_ id: String) -> String { "setup.length.\(id)" }
+
+    static func rememberedCount() -> Int {
+        ActivityCatalog.all.filter { UserDefaults.standard.integer(forKey: key($0.id)) != 0 }.count
+    }
+
+    private func label(_ stored: Int) -> String { stored == -1 ? "Until I end" : "\(stored) min" }
+
+    var body: some View {
+        withTokens { tk in
+            let remembered = ActivityCatalog.all.filter { UserDefaults.standard.integer(forKey: Self.key($0.id)) != 0 }
+            List {
+                if remembered.isEmpty {
+                    Text("Nothing remembered yet. Turn on \"Use these settings next time\" when you start an activity.")
+                        .font(tk.body).foregroundStyle(.secondary)
+                } else {
+                    Section("Skips the length question next time") {
+                        ForEach(remembered) { e in
+                            HStack {
+                                Text(e.name).font(tk.body)
+                                Spacer()
+                                Text(label(UserDefaults.standard.integer(forKey: Self.key(e.id))))
+                                    .font(tk.body).foregroundStyle(.secondary)
+                            }
+                            .swipeActions { Button("Forget") { forget(e.id) } }
+                        }
+                    }
+                    Section {
+                        Button("Forget all", role: .destructive) { remembered.forEach { forget($0.id) } }
+                    }
+                }
+            }
+            .id(tick)
+            .navigationTitle("Activity defaults")
+        }
+    }
+
+    private func forget(_ id: String) {
+        UserDefaults.standard.removeObject(forKey: Self.key(id))
+        tick += 1
+    }
+}
+
+/// Browse yoga routines and poses.
+struct YogaBrowserView: View {
+    private let library = try? YogaLibrary.bundled()
+
+    var body: some View {
+        withTokens { tk in
+            if let library {
+                List {
+                    Section("Routines") {
+                        ForEach(library.routines) { r in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(r.title).font(tk.body)
+                                Text([r.minutes > 0 ? "\(r.minutes) min" : nil, r.level.isEmpty ? nil : r.level]
+                                    .compactMap { $0 }.joined(separator: ", "))
+                                    .font(tk.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    Section("Poses") {
+                        ForEach(library.allPoses) { p in
+                            NavigationLink {
+                                YogaPoseView(pose: p)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(p.name).font(tk.body)
+                                    if !p.sanskrit.isEmpty {
+                                        Text(p.sanskrit).font(tk.caption).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Section { Text(YogaLibrary.credit).font(tk.caption).foregroundStyle(.secondary) }
+                }
+                .navigationTitle("Yoga library")
+            } else {
+                Text("The yoga library could not be loaded.").font(tk.body)
+            }
+        }
+    }
+}
+
+struct YogaPoseView: View {
+    let pose: YogaPose
+
+    var body: some View {
+        withTokens { tk in
+            List {
+                if !pose.description.isEmpty { Section { Text(pose.description).font(tk.body) } }
+                if !pose.breathCue.isEmpty { Section("Breath") { Text(pose.breathCue).font(tk.body) } }
+                if !pose.alignmentCues.isEmpty {
+                    Section("Alignment") { ForEach(pose.alignmentCues, id: \.self) { Text($0).font(tk.body) } }
+                }
+                if !pose.avoidIf.isEmpty {
+                    Section("Avoid if") { ForEach(pose.avoidIf, id: \.self) { Text($0).font(tk.body) } }
+                }
+            }
+            .navigationTitle(pose.name)
+        }
+    }
+}
+
+/// Your history as a JSON file you can keep. Nothing leaves the device unless you share it.
+struct DataView: View {
+    let history: HistoryStore
+    @State private var exportURL: URL?
+
+    var body: some View {
+        withTokens { tk in
+            List {
+                Section {
+                    HStack {
+                        Text("Sessions").font(tk.body)
+                        Spacer()
+                        Text("\(history.records.count)").font(tk.body).foregroundStyle(.secondary)
+                    }
+                }
+                Section("Export") {
+                    if let exportURL {
+                        ShareLink(item: exportURL) { Label("Export history (JSON)", systemImage: "square.and.arrow.up") }
+                    } else {
+                        Text("Nothing to export yet.").font(tk.body).foregroundStyle(.secondary)
+                    }
+                    Text("A plain JSON file of every session. Your history stays on this device unless you share it.")
+                        .font(tk.caption).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Data and export")
+            .task(id: history.records.count) { exportURL = makeExport() }
+        }
+    }
+
+    private func makeExport() -> URL? {
+        guard !history.records.isEmpty else { return nil }
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        enc.dateEncodingStrategy = .iso8601
+        guard let data = try? enc.encode(history.records) else { return nil }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ponumika-history.json")
+        do { try data.write(to: url, options: .atomic) } catch { return nil }
+        return url
+    }
+}
+
+/// Every source a tip can cite.
+struct SourcesView: View {
+    static let items: [TipSource] = TipLibrary.sources.values.sorted { $0.title < $1.title }
+
+    var body: some View {
+        withTokens { tk in
+            List {
+                Section {
+                    Text("Every tip shows its source. A tip with no source says so.")
+                        .font(tk.caption).foregroundStyle(.secondary)
+                }
+                Section {
+                    ForEach(Self.items, id: \.title) { s in
+                        if let url = s.url {
+                            Link(destination: url) { Text(s.title).font(tk.body) }
+                        } else {
+                            Text(s.title).font(tk.body)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Sources and citations")
+        }
+    }
+}
+
+struct AboutView: View {
+    var body: some View {
+        withTokens { tk in
+            List {
+                Section {
+                    Text("Ponumika by Parso").font(tk.bodyStrong)
+                    Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))")
+                        .font(tk.body).foregroundStyle(.secondary)
+                }
+                Section("Licence") {
+                    Text("GPL-3.0-or-later, with an App Store exception. The source is public.").font(tk.body)
+                }
+                Section("Privacy") {
+                    Text("No account, no tracking, no ads. Everything stays on this device.").font(tk.body)
+                }
+            }
+            .navigationTitle("About Ponumika")
+        }
+    }
+}
