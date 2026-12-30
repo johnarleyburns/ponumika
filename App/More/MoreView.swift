@@ -6,7 +6,9 @@ import PonumikaYoga
 /// More, as in the prototype: grouped rows with an icon, a title and a line of what is inside.
 struct MoreView: View {
     let customs: CustomActivityStore
+    let history: HistoryStore
     @State private var adding = false
+    private let yogaCount = (try? YogaLibrary.bundled())?.poseCount
     private let exerciseCount = (try? ExerciseLibrary.bundled())?.search("", muscle: nil, limit: 100_000).count
 
     var body: some View {
@@ -24,13 +26,38 @@ struct MoreView: View {
                                 .swipeActions { Button("Remove", role: .destructive) { customs.remove(id: a.id) } }
                         }
                     }
+                    Section("Activities") {
+                        NavigationLink { ActivityDefaultsView() } label: {
+                            row(tk, icon: "arrow.counterclockwise", title: "Activity defaults",
+                                detail: "Lengths remembered for next time", count: ActivityDefaultsView.rememberedCount())
+                        }
+                    }
                     Section("Your libraries") {
                         NavigationLink { ExerciseBrowserView() } label: {
                             row(tk, icon: "dumbbell", title: "Strength library",
                                 detail: "Exercises, how to do them", count: exerciseCount)
                         }
                     }
+                    Section {
+                        NavigationLink { YogaBrowserView() } label: {
+                            row(tk, icon: "figure.yoga", title: "Yoga library",
+                                detail: "Poses and routines", count: yogaCount)
+                        }
+                    }
+                    Section("Your data") {
+                        NavigationLink { DataView(history: history) } label: {
+                            row(tk, icon: "tray.full", title: "Data and export",
+                                detail: "Your history, as a file you keep", count: history.records.count)
+                        }
+                        NavigationLink { SourcesView() } label: {
+                            row(tk, icon: "books.vertical", title: "Sources and citations",
+                                detail: "Where each tip comes from", count: SourcesView.items.count)
+                        }
+                    }
                     Section("About") {
+                        NavigationLink { AboutView() } label: {
+                            row(tk, icon: "info.circle", title: "About Ponumika", detail: "Version and licence", count: nil)
+                        }
                         NavigationLink { CreditsView() } label: {
                             row(tk, icon: "heart", title: "Credits", detail: "Where the data comes from, and its licences", count: nil)
                         }

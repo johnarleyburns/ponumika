@@ -24,7 +24,7 @@ struct RootTabs: View {
                 .tabItem { Label("Calendar", systemImage: "calendar") }
             ProgressTab(customs: customs, history: history)
                 .tabItem { Label("Progress", systemImage: "chart.bar") }
-            MoreView(customs: customs)
+            MoreView(customs: customs, history: history)
                 .tabItem { Label("More", systemImage: "ellipsis") }
         }
         .tabBarMinimizeBehavior(.onScrollDown)

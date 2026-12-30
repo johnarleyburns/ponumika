@@ -10,6 +10,13 @@ import Testing
         #expect(lib.routines.allSatisfy { !$0.title.isEmpty })
     }
 
+    @Test func allPosesListsEveryPoseAToZ() throws {
+        let lib = try YogaLibrary.bundled()
+        let names = lib.allPoses.map(\.name)
+        #expect(names.count == lib.poseCount)
+        #expect(names == names.sorted())
+    }
+
     @Test func everyRoutineBecomesAContinuousTimedList() throws {
         let lib = try YogaLibrary.bundled()
         for r in lib.routines {
