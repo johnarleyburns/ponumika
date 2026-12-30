@@ -90,3 +90,6 @@ Findings against `docs/DESIGN_SYSTEM.md` before this change, and what was done. 
 | Setup (phone) | Ported: banner, grouped rows (Length, Cartoon animation), "Use these settings next time", Start. Missing: Audio, Guidance, Voice guidance, Coaching style rows. |
 | Today (phone) | Ported: greeting and context line, suggestion engine (`SuggestionEngine`, no weather or goals yet), white Start, Something else, Why this, Today so far, two ideas, See all. Missing: tab bar items for Watch and iPad previews (not planned for the app). |
 | Tips | 69 of 92 carry a source; the 23 without one stay flagged. |
+| Calendar (phone) | Ported: month grid (Monday first), previous/next/Today, selected day with a plus button, event rows with Start. Missing: New activity sheet with custom activities, edit event. |
+| More (phone) | Grouped rows for the libraries and credits. Missing: Music, Audiobook, Podcasts, Yoga library, Activity defaults, Settings, data export. |
+| Watch home | Suggestion card with Start (same engine as the phone); tapping any activity row now starts it (it only selected it before). |

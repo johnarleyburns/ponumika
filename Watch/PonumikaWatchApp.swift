@@ -21,7 +21,7 @@ struct WatchRoot: View {
 
     var body: some View {
         NavigationStack {
-            WatchHome { running = $0 }
+            WatchHome(history: history) { running = $0 }
                 .navigationDestination(item: $running) { plan in
                     if plan.entry.id == "str" {
                         WatchStrengthView(plan: nil, runPlan: plan, history: history)
@@ -33,24 +33,35 @@ struct WatchRoot: View {
     }
 }
 
-/// Greeting, one suggestion with Start, then every activity as a plain row in
-/// the fixed order. No images in lists on the Watch.
+/// The time and one suggestion with Start (as in the prototype's Watch home), then
+/// every activity as a plain row in the fixed order. Tapping a row starts it.
 struct WatchHome: View {
+    let history: HistoryStore
     let start: (RunPlan) -> Void
-    @State private var selectedID = "str"
 
     var body: some View {
         withTokens { tk in
+            let now = Date()
+            let pick = SuggestionEngine.ranked(now: now, history: history.records).first
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s2) {
-                    Text(Greeting.text(hour: Calendar.current.component(.hour, from: Date())))
+                    Text(now, format: .dateTime.hour().minute())
                         .font(tk.title)
                         .accessibilityAddTraits(.isHeader)
-                    if let entry = ActivityCatalog.entry(id: selectedID) {
-                        ActivityFigure(id: entry.id)
-                            .frame(height: 64)
-                            .frame(maxWidth: .infinity)
-                        PrimaryButton(title: "Start \(entry.name)", tokens: tk) { start(RunPlan(entry: entry)) }
+                    if let pick, let entry = ActivityCatalog.entry(id: pick.activityID) {
+                        VStack(alignment: .leading, spacing: Space.s1) {
+                            Text("SUGGESTED").font(tk.captionStrong).foregroundStyle(tk.onGradientSecondary)
+                            ActivityFigure(id: entry.id)
+                                .frame(height: 64)
+                                .frame(maxWidth: .infinity)
+                            Text(pick.title).font(tk.bodyStrong).foregroundStyle(tk.onGradient)
+                            PrimaryButton(title: "Start", label: "Start \(pick.title)", tokens: tk) {
+                                start(RunPlan(entry: entry, minutes: pick.minutes))
+                            }
+                        }
+                        .padding(Space.s2)
+                        .background(tk.gradient(for: entry),
+                                    in: RoundedRectangle(cornerRadius: tk.cardRadius, style: .continuous))
                     }
                     ForEach(ActivityCatalog.groups) { section in
                         Text(section.group.title.uppercased())
@@ -59,7 +70,7 @@ struct WatchHome: View {
                             .padding(.top, Space.s2)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(section.entries) { entry in
-                            Button(entry.name) { selectedID = entry.id }
+                            Button(entry.name) { start(RunPlan(entry: entry)) }
                                 .font(tk.body)
                                 .frame(maxWidth: .infinity, minHeight: tk.tapTarget, alignment: .leading)
                         }
