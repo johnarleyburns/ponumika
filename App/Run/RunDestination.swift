@@ -8,6 +8,8 @@ struct RunDestination: View {
     let history: HistoryStore
     /// A scheduled event already carries its length, so it skips the setup screen.
     var skipSetup = false
+    /// A length suggested on Today; the setup screen starts on it when it is offered.
+    var preferredMinutes: Int?
     /// Set once a length has been chosen on the setup screen.
     @State private var chosen: RunPlan?
 
@@ -23,7 +25,7 @@ struct RunDestination: View {
         } else if let chosen {
             RunView(plan: chosen, history: history)
         } else {
-            SetupView(entry: plan.entry) { chosen = RunPlan(entry: plan.entry, choice: $0) }
+            SetupView(entry: plan.entry, preferredMinutes: preferredMinutes) { chosen = RunPlan(entry: plan.entry, choice: $0) }
         }
     }
 }
