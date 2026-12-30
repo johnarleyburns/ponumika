@@ -14,16 +14,17 @@ struct PonumikaApp: App {
 /// in the web prototype). Calendar, Progress and More arrive in later milestones.
 struct RootTabs: View {
     @State private var history = HistoryStore()
+    @State private var customs = CustomActivityStore()
 
     var body: some View {
         TabView {
-            TodayView(history: history)
+            TodayView(history: history, customs: customs)
                 .tabItem { Label("Today", systemImage: "sun.max") }
             CalendarView(history: history)
                 .tabItem { Label("Calendar", systemImage: "calendar") }
-            ProgressTab(history: history)
+            ProgressTab(customs: customs, history: history)
                 .tabItem { Label("Progress", systemImage: "chart.bar") }
-            MoreView()
+            MoreView(customs: customs)
                 .tabItem { Label("More", systemImage: "ellipsis") }
         }
         .tabBarMinimizeBehavior(.onScrollDown)

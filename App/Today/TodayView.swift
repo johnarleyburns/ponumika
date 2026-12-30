@@ -6,6 +6,7 @@ import PonumikaCore
 /// ideas and "See all" for every activity under its heading.
 struct TodayView: View {
     let history: HistoryStore
+    let customs: CustomActivityStore
     @State private var running: RunPlan?
     @State private var preferredMinutes: Int?
     @State private var skip = 0
@@ -17,9 +18,9 @@ struct TodayView: View {
         return [GridItem(.flexible(), spacing: gap), GridItem(.flexible(), spacing: gap)]
     }
 
-    private func open(_ entry: CatalogEntry, minutes: Int? = nil) {
+    private func open(_ entry: CatalogEntry, minutes: Int? = nil, openEnded: Bool = false) {
         preferredMinutes = minutes
-        running = RunPlan(entry: entry)
+        running = RunPlan(entry: entry, minutes: minutes, openEnded: openEnded)
     }
 
     var body: some View {
@@ -42,13 +43,14 @@ struct TodayView: View {
                         Text("OR CHOOSE ANYTHING").font(tk.captionStrong).foregroundStyle(.secondary)
                             .accessibilityAddTraits(.isHeader)
                         Spacer()
-                        Button(showAll ? "Show less" : "See all \(ActivityCatalog.all.count)") { showAll.toggle() }
+                        Button(showAll ? "Show less" : "See all \(ActivityCatalog.all.count + customs.items.count)") { showAll.toggle() }
                             .font(tk.captionStrong)
                             .frame(minHeight: tk.tapTarget)
                     }
                     .padding(.top, Space.s2)
                     if showAll {
                         ForEach(ActivityCatalog.groups) { section in
+                            let mine = customs.items.filter { $0.category == section.group }
                             Text(section.group.title.uppercased())
                                 .font(tk.captionStrong)
                                 .foregroundStyle(.secondary)
@@ -56,6 +58,9 @@ struct TodayView: View {
                             LazyVGrid(columns: columns, spacing: Space.s3) {
                                 ForEach(section.entries) { entry in
                                     ActivityTile(entry: entry, tokens: tk) { open(entry) }
+                                }
+                                ForEach(mine) { a in
+                                    ActivityTile(entry: a.entry, tokens: tk) { open(a.entry, minutes: a.minutes, openEnded: a.openEnded) }
                                 }
                             }
                         }
@@ -113,7 +118,7 @@ struct TodayView: View {
                         chip(tk, title: "Nothing yet today", detail: "your first one counts", done: false)
                     }
                     ForEach(today) { r in
-                        chip(tk, title: ActivityCatalog.entry(id: r.activityID)?.name ?? r.activityID,
+                        chip(tk, title: ActivityCatalog.entry(id: r.activityID)?.name ?? customs.entry(id: r.activityID)?.name ?? "Activity",
                              detail: "\(max(1, r.seconds / 60)) min", done: true)
                     }
                 }
@@ -144,43 +149,40 @@ private struct HeroCard: View {
     let next: () -> Void
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            ActivityFigure(id: entry.id)
-                .frame(maxWidth: 180 * tokens.scale, maxHeight: 150 * tokens.scale)
-                .padding(Space.s4)
-            VStack(alignment: .leading, spacing: Space.s2) {
-                Text("SUGGESTED FOR YOU").font(tokens.captionStrong).foregroundStyle(tokens.onGradientSecondary)
-                Text(suggestion.title).font(tokens.title).foregroundStyle(tokens.onGradient)
-                Text(suggestion.why).font(tokens.caption).foregroundStyle(tokens.onGradientSecondary)
-                Spacer(minLength: Space.s6)
-                Button(action: why) {
-                    Text("Why this? No source yet.").font(tokens.caption)
-                        .frame(minHeight: tokens.tapTarget, alignment: .leading)
+        VStack(alignment: .leading, spacing: Space.s2) {
+            Text("SUGGESTED FOR YOU").font(tokens.captionStrong).foregroundStyle(tokens.onGradientSecondary)
+            Text(suggestion.title).font(tokens.title).foregroundStyle(tokens.onGradient)
+            Text(suggestion.why).font(tokens.caption).foregroundStyle(tokens.onGradientSecondary)
+            ActivityFigure(id: entry.figureID)
+                .frame(maxWidth: .infinity)
+                .frame(height: 150 * tokens.scale)
+                .accessibilityHidden(true)
+            Button(action: why) {
+                Text("Why this? No source yet.").font(tokens.caption)
+                    .frame(minHeight: tokens.tapTarget, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(tokens.onGradientSecondary)
+            HStack(spacing: Space.s4) {
+                // The prototype's hero button: white capsule, dark label (always readable on the gradient).
+                Button(action: start) {
+                    Text("Start").font(tokens.bodyStrong)
+                        .frame(maxWidth: .infinity, minHeight: tokens.ctaHeight)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(.white)
+                .foregroundStyle(Color(hex: "#0d2330"))
+                .accessibilityLabel("Start \(suggestion.title)")
+                Button(action: next) {
+                    Text("Something else").font(tokens.bodyStrong).underline()
+                        .frame(minHeight: tokens.tapTarget)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(tokens.onGradientSecondary)
-                HStack(spacing: Space.s4) {
-                    // The prototype's hero button: white capsule, dark label (always readable on the gradient).
-                    Button(action: start) {
-                        Text("Start").font(tokens.bodyStrong)
-                            .frame(maxWidth: .infinity, minHeight: tokens.ctaHeight)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(.white)
-                    .foregroundStyle(Color(hex: "#0d2330"))
-                    .accessibilityLabel("Start \(suggestion.title)")
-                    Button(action: next) {
-                        Text("Something else").font(tokens.bodyStrong).underline()
-                            .frame(minHeight: tokens.tapTarget)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(tokens.onGradient)
-                }
+                .foregroundStyle(tokens.onGradient)
             }
-            .padding(Space.s4)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(minHeight: 316 * tokens.scale)
+        .padding(Space.s4)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(tokens.gradient(for: entry),
                     in: RoundedRectangle(cornerRadius: tokens.cardRadius, style: .continuous))
     }
@@ -222,7 +224,7 @@ private struct ActivityTile: View {
         Button(action: action) {
             ZStack(alignment: .bottomLeading) {
                 tokens.gradient(for: entry)
-                ActivityFigure(id: entry.id)
+                ActivityFigure(id: entry.figureID)
                     .padding(.horizontal, Space.s3)
                     .padding(.top, Space.s3)
                     .padding(.bottom, Space.s6)

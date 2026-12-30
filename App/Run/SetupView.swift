@@ -51,7 +51,7 @@ struct SetupView: View {
                 }
                 .foregroundStyle(tk.accent)
 
-                ActivityFigure(id: entry.id)
+                ActivityFigure(id: entry.figureID)
                     .padding(Space.s3)
                     .frame(maxWidth: .infinity)
                     .frame(height: 140 * tk.scale)

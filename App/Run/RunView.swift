@@ -85,7 +85,7 @@ struct RunView: View {
                 .tint(tk.accent)
                 .accessibilityHidden(true)
 
-            ActivityFigure(id: plan.entry.id, seconds: (reduceMotion || !cartoon) ? 0 : exact)
+            ActivityFigure(id: plan.entry.figureID, seconds: (reduceMotion || !cartoon) ? 0 : exact)
                 .padding(Space.s3)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 200, maxHeight: 340)

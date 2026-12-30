@@ -51,7 +51,7 @@ struct WatchHome: View {
                     if let pick, let entry = ActivityCatalog.entry(id: pick.activityID) {
                         VStack(alignment: .leading, spacing: Space.s1) {
                             Text("SUGGESTED").font(tk.captionStrong).foregroundStyle(tk.onGradientSecondary)
-                            ActivityFigure(id: entry.id)
+                            ActivityFigure(id: entry.figureID)
                                 .frame(height: 64)
                                 .frame(maxWidth: .infinity)
                             Text(pick.title).font(tk.bodyStrong).foregroundStyle(tk.onGradient)

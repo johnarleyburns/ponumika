@@ -93,3 +93,4 @@ Findings against `docs/DESIGN_SYSTEM.md` before this change, and what was done. 
 | Calendar (phone) | Ported: month grid (Monday first), previous/next/Today, selected day with a plus button, event rows with Start. Missing: New activity sheet with custom activities, edit event. |
 | More (phone) | Grouped rows for the libraries and credits. Missing: Music, Audiobook, Podcasts, Yoga library, Activity defaults, Settings, data export. |
 | Watch home | Suggestion card with Start (same engine as the phone); tapping any activity row now starts it (it only selected it before). |
+| New activity / custom activities | Built: More, New activity (name, category, usual length, open-ended, "Looks like" scene). Custom activities show under their heading in Today's "See all", run like any activity, have no tips, and show by name in history. Missing: use in Calendar and on the Watch. |
