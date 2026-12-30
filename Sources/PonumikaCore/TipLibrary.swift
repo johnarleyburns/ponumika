@@ -56,6 +56,8 @@ public enum TipLibrary {
         "xs": src("Saxbe & Repetti: home environment, mood and cortisol, Pers Soc Psychol Bull (2009)", "https://doi.org/10.1177/0146167209352864"),
         "xt": src("Terry et al.: effects of music in exercise and sport (meta-analysis), Psychol Bull (2020)", "https://doi.org/10.1037/bul0000216"),
         "xw": src("Ward et al.: the mere presence of your smartphone and cognitive capacity, JACR (2017)", "https://doi.org/10.1086/691462"),
+        "xdn": src("Fong Yan et al.: structured dance interventions compared with structured exercise, physical health outcomes (systematic review), Sports Med (2018)", "https://doi.org/10.1007/s40279-017-0853-5"),
+        "xq": src("ACSM position stand (1998): quantity and quality of exercise; recommends an appropriate warm-up and cool-down (web)", nil),
         "xz": src("de Witte et al.: music interventions and stress-related outcomes (meta-analysis), Health Psychol Rev (2019)", "https://doi.org/10.1080/17437199.2019.1627897"),
     ]
 
@@ -128,10 +130,10 @@ public enum TipLibrary {
             cue(0.9, "pace", "Round-by-round work and rest is interval training, which improves aerobic fitness in a short time.", "xi"),
         ],
         "dance": [
-            cue(0, "form", "Start easy and let the music set the pace.", nil),
-            cue(0.35, "pace", "Keep moving. Arms and legs together make it a workout.", nil),
-            cue(0.7, "pace", "Keep the steps small if you are out of breath.", nil),
-            cue(0.9, "pace", "Slow it down for the last minute.", nil),
+            cue(0, "form", "Start easy and let the music set the pace.", "xm"),
+            cue(0.35, "pace", "Keep moving. Arms and legs together make it a workout.", "xdn"),
+            cue(0.7, "pace", "Keep the steps small if you are out of breath.", "b"),
+            cue(0.9, "pace", "Slow it down for the last minute.", "xq"),
         ],
         "yoga": [
             cue(0, "breath", "Settle in. Breathe in for four, out for six.", "d"),
