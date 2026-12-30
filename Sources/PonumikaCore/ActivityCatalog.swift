@@ -1,7 +1,7 @@
 import Foundation
 
 /// The four headings on Today, in display order (docs/DESIGN_SYSTEM.md, "Today").
-public enum ActivityGroup: String, Sendable, CaseIterable, Equatable {
+public enum ActivityGroup: String, Sendable, CaseIterable, Equatable, Codable {
     case exercise, home, focus, onTheGoAndRest
 
     public var title: String {
