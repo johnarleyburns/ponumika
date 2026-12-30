@@ -29,6 +29,13 @@ final class CalendarStore {
         persist()
     }
 
+    /// Replace an event in place (same id). For a repeating event this changes the whole series.
+    func update(_ event: CalendarEvent) {
+        guard let i = events.firstIndex(where: { $0.id == event.id }) else { return }
+        events[i] = event
+        persist()
+    }
+
     func remove(eventID: String, on day: ISODay) {
         events = CalendarPlan.removing(day: day, eventID: eventID, from: events)
         persist()

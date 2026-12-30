@@ -4,6 +4,8 @@ import PonumikaCore
 /// Calendar: a strip of days, the selected day's events, and one button to add.
 struct CalendarView: View {
     let history: HistoryStore
+    let customs: CustomActivityStore
+    @State private var editing: CalendarEvent?
     @State private var store = CalendarStore()
     @State private var selected = CalendarView.today()
     @State private var adding = false
@@ -79,7 +81,10 @@ struct CalendarView: View {
             .background(Color(.systemGroupedBackground).ignoresSafeArea())
             .fullScreenCover(item: $running) { RunDestination(plan: $0, history: history, skipSetup: true) }
             .sheet(isPresented: $adding) {
-                AddEventView(day: selected) { store.add($0) }
+                AddEventView(day: selected, customs: customs) { store.add($0) }
+            }
+            .sheet(item: $editing) { e in
+                AddEventView(day: selected, customs: customs, existing: e) { store.update($0) }
             }
         }
     }
@@ -142,12 +147,12 @@ struct CalendarView: View {
 
     /// Tapping an event starts it with the length it was scheduled for.
     private func start(_ e: CalendarEvent) {
-        guard let entry = ActivityCatalog.entry(id: e.activityID) else { return }
+        guard let entry = ActivityCatalog.entry(id: e.activityID) ?? customs.entry(id: e.activityID) else { return }
         running = RunPlan(entry: entry, minutes: e.minutes)
     }
 
     private func row(_ e: CalendarEvent, _ tk: Tokens) -> some View {
-        let name = e.title.isEmpty ? (ActivityCatalog.entry(id: e.activityID)?.name ?? e.activityID) : e.title
+        let name = e.title.isEmpty ? (ActivityCatalog.entry(id: e.activityID)?.name ?? customs.entry(id: e.activityID)?.name ?? "Activity") : e.title
         return HStack(spacing: Space.s3) {
             Text(e.time).font(tk.captionStrong).monospacedDigit().frame(minWidth: 52 * tk.scale, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
@@ -161,6 +166,7 @@ struct CalendarView: View {
                 .frame(minHeight: tk.tapTarget)
                 .accessibilityLabel("Start \(name)")
             Menu {
+                Button("Edit") { editing = e }
                 Button("Remove", role: .destructive) { store.remove(eventID: e.id, on: selected) }
             } label: {
                 Image(systemName: "ellipsis").frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget)
@@ -175,23 +181,43 @@ struct CalendarView: View {
 /// New event: activity, time, length, repeat. Nothing else.
 struct AddEventView: View {
     let day: ISODay
+    let customs: CustomActivityStore
+    let existing: CalendarEvent?
     let onSave: (CalendarEvent) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var activityID = "yoga"
-    @State private var time = Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: Date()) ?? Date()
-    @State private var minutes = 30
-    @State private var repeatRule: Repeat = .once
-    @State private var weekdays: Set<Int> = []
+    @State private var activityID: String
+    @State private var time: Date
+    @State private var minutes: Int
+    @State private var repeatRule: Repeat
+    @State private var weekdays: Set<Int>
+
+    init(day: ISODay, customs: CustomActivityStore, existing: CalendarEvent? = nil,
+         onSave: @escaping (CalendarEvent) -> Void) {
+        self.day = day
+        self.customs = customs
+        self.existing = existing
+        self.onSave = onSave
+        let cal = Calendar.current
+        let parts = (existing?.time ?? "18:00").split(separator: ":").compactMap { Int($0) }
+        let when = cal.date(bySettingHour: parts.first ?? 18, minute: parts.count > 1 ? parts[1] : 0,
+                            second: 0, of: Date()) ?? Date()
+        _activityID = State(initialValue: existing?.activityID ?? "yoga")
+        _time = State(initialValue: when)
+        _minutes = State(initialValue: existing?.minutes ?? 30)
+        _repeatRule = State(initialValue: existing?.repeatRule ?? .once)
+        _weekdays = State(initialValue: Set(existing?.weekdays ?? [day.weekday]))
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 Picker("Activity", selection: $activityID) {
                     ForEach(ActivityCatalog.all) { Text($0.name).tag($0.id) }
+                    ForEach(customs.items) { Text($0.name).tag($0.id) }
                 }
                 DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
                 Picker("Length", selection: $minutes) {
-                    ForEach([15, 30, 45, 60], id: \.self) { Text("\($0) min").tag($0) }
+                    ForEach(Array(Set([15, 30, 45, 60, minutes])).sorted(), id: \.self) { Text("\($0) min").tag($0) }
                 }
                 Picker("Repeat", selection: $repeatRule) {
                     Text("Once").tag(Repeat.once)
@@ -209,7 +235,7 @@ struct AddEventView: View {
                     }
                 }
             }
-            .navigationTitle("Add")
+            .navigationTitle(existing == nil ? "Add" : "Edit")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -217,17 +243,23 @@ struct AddEventView: View {
                 }
             }
         }
-        .onAppear { weekdays = [day.weekday] }
     }
 
     private func save() {
         let c = Calendar.current.dateComponents([.hour, .minute], from: time)
         let stamp = String(format: "%02d:%02d", c.hour ?? 18, c.minute ?? 0)
-        onSave(CalendarEvent(id: "e_" + UUID().uuidString.prefix(8).lowercased(), activityID: activityID,
-                             time: stamp, minutes: minutes, repeatRule: repeatRule,
-                             date: repeatRule == .once ? day : nil,
-                             weekdays: repeatRule == .weekly ? weekdays.sorted() : [],
-                             from: repeatRule == .once ? nil : day))
+        let id = existing?.id ?? "e_" + UUID().uuidString.prefix(8).lowercased()
+        var e = CalendarEvent(id: id, activityID: activityID,
+                              time: stamp, minutes: minutes, repeatRule: repeatRule,
+                              date: repeatRule == .once ? (existing?.date ?? day) : nil,
+                              weekdays: repeatRule == .weekly ? weekdays.sorted() : [],
+                              from: repeatRule == .once ? nil : (existing?.from ?? day))
+        if let existing {
+            e.title = existing.activityID == activityID ? existing.title : ""
+            e.note = existing.note
+            e.skipped = existing.skipped
+        }
+        onSave(e)
         dismiss()
     }
 }
