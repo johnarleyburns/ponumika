@@ -81,3 +81,12 @@ Findings against `docs/DESIGN_SYSTEM.md` before this change, and what was done. 
 | Accent `#0b7f70` was 4.39:1 on grouped background | Changed to `#0a7567` (5.01:1); prototype CSS updated to match |
 | Placeholder app icon | Replaced by the Po icon |
 | Not yet device-verified | VoiceOver rotor order, largest accessibility text size on fixed-layout run screens, Watch glass rendering, glass over every gradient |
+
+## Screen-by-screen port (2026-12-29)
+
+| Screen | Status |
+| --- | --- |
+| Run (phone) | Ported to the prototype layout: back and settings, warm clock, progress bar, scene card with the exact animated figure, tip with source, Pause, End. Missing: voice toggle, bell caption, mini music player. |
+| Setup (phone) | Ported: banner, grouped rows (Length, Cartoon animation), "Use these settings next time", Start. Missing: Audio, Guidance, Voice guidance, Coaching style rows. |
+| Today (phone) | Ported: greeting and context line, suggestion engine (`SuggestionEngine`, no weather or goals yet), white Start, Something else, Why this, Today so far, two ideas, See all. Missing: tab bar items for Watch and iPad previews (not planned for the app). |
+| Tips | 69 of 92 carry a source; the 23 without one stay flagged. |

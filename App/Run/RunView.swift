@@ -1,13 +1,15 @@
 import SwiftUI
 import PonumikaCore
 
-/// The run screen: a big clock, the figure moving at the activity's beat, the
-/// current tip with its source, and one green check to finish. Everything else
-/// is hidden but reachable: tap the clock to pause or resume.
+/// The run screen, as in the web prototype: back and settings on top, the big
+/// warm clock, a thin progress bar, the activity's scene card with its figure,
+/// one line of guidance, one Pause button and a quiet End. Tap the clock to pause too.
 struct RunView: View {
     let plan: RunPlan
     let history: HistoryStore
     @State private var session: RunSession
+    @State private var showSettings = false
+    @AppStorage("run.cartoon") private var cartoon = true
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -23,13 +25,22 @@ struct RunView: View {
             TimelineView(.animation(minimumInterval: reduceMotion ? 1.0 : 1.0 / 30)) { context in
                 content(tk, now: context.date)
             }
-            .background(ActivityBackground(entry: plan.entry, tokens: tk))
+            .background(Color(.systemGroupedBackground).ignoresSafeArea())
         }
         .onAppear {
             setScreenStaysOn(true)
             SoundPlayer.shared.play(.start, activityID: plan.entry.id)
         }
         .onDisappear { setScreenStaysOn(false) }
+        .sheet(isPresented: $showSettings) {
+            RunSettingsSheet(entryName: plan.entry.name, cartoon: $cartoon)
+                .presentationDetents([.medium])
+        }
+    }
+
+    private func progress(now: Date) -> Double {
+        guard case .fixed(let total) = plan.duration, total > 0 else { return 0 }
+        return min(1, session.elapsedExact(at: now) / Double(total))
     }
 
     private func content(_ tk: Tokens, now: Date) -> some View {
@@ -39,12 +50,21 @@ struct RunView: View {
         let finished = session.state == .finished || session.isComplete(at: now)
         let paused = session.state == .paused
 
-        return VStack(spacing: Space.s4) {
-            Text(plan.entry.name)
-                .font(tk.captionStrong)
-                .foregroundStyle(tk.onGradientSecondary)
-                .padding(.top, Space.s4)
-                .accessibilityAddTraits(.isHeader)
+        return VStack(spacing: Space.s3) {
+            HStack {
+                Button { finish(at: Date()) } label: {
+                    Image(systemName: "chevron.left").frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget)
+                }
+                .accessibilityLabel("Back")
+                Spacer()
+                Text(plan.entry.name).font(tk.bodyStrong).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button { showSettings = true } label: {
+                    Image(systemName: "gearshape").frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget)
+                }
+                .accessibilityLabel("Activity settings")
+            }
+            .foregroundStyle(tk.accent)
 
             Button { toggle(at: Date()) } label: {
                 Text(ClockText.text(seconds: session.displaySeconds(at: now)))
@@ -52,7 +72,7 @@ struct RunView: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
-                    .foregroundStyle(tk.onGradient)
+                    .foregroundStyle(tk.caution)
                     .opacity(paused ? 0.5 : 1)
                     .frame(minHeight: tk.tapTarget)
             }
@@ -61,8 +81,16 @@ struct RunView: View {
             .accessibilityValue(ClockText.spoken(seconds: session.displaySeconds(at: now)))
             .accessibilityAddTraits(.updatesFrequently)
 
-            ActivityFigure(id: plan.entry.id, seconds: reduceMotion ? 0 : exact)
-                .frame(maxHeight: 260)
+            ProgressView(value: progress(now: now))
+                .tint(tk.accent)
+                .accessibilityHidden(true)
+
+            ActivityFigure(id: plan.entry.id, seconds: (reduceMotion || !cartoon) ? 0 : exact)
+                .padding(Space.s3)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 200, maxHeight: 340)
+                .background(tk.gradient(for: plan.entry),
+                            in: RoundedRectangle(cornerRadius: tk.cardRadius, style: .continuous))
 
             TipCard(tip: tip, finished: finished, tokens: tk)
                 .frame(minHeight: 96, alignment: .top)
@@ -80,8 +108,20 @@ struct RunView: View {
 
             Spacer(minLength: 0)
 
-            CheckButton(label: finished ? "Done" : "Finish \(plan.entry.name)", tokens: tk) { finish(at: Date()) }
-                .padding(.bottom, Space.s4)
+            Button { finished ? finish(at: Date()) : toggle(at: Date()) } label: {
+                Text(finished ? "Done" : (paused ? "Resume" : "Pause"))
+                    .font(tk.bodyStrong)
+                    .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(tk.accent)
+
+            Button { finish(at: Date()) } label: {
+                Text("End").font(tk.body).frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .padding(.bottom, Space.s2)
         }
         .padding(.horizontal, Space.s4)
         .frame(maxWidth: tk.contentWidth)
@@ -125,13 +165,10 @@ private struct TipCard: View {
     var body: some View {
         VStack(spacing: Space.s2) {
             if finished {
-                Text("Done. Nice work.")
-                    .font(tokens.bodyStrong)
-                    .foregroundStyle(tokens.onGradient)
+                Text("Done. Nice work.").font(tokens.bodyStrong)
             } else if let tip {
                 Text(tip.tip.text)
                     .font(tokens.body)
-                    .foregroundStyle(tokens.onGradient)
                     .multilineTextAlignment(.center)
                 sourceLine(tip.tip)
             }
@@ -145,16 +182,36 @@ private struct TipCard: View {
             if let url = source.url {
                 Link("Source: \(source.title)", destination: url)
                     .font(tokens.caption)
-                    .foregroundStyle(tokens.onGradientSecondary)
+                    .foregroundStyle(tokens.accent)
                     .underline()
                     .frame(minHeight: tokens.tapTarget)
             } else {
                 Text("Source: \(source.title)")
                     .font(tokens.caption)
-                    .foregroundStyle(tokens.onGradientSecondary)
+                    .foregroundStyle(.secondary)
             }
         } else {
-            CautionLine(text: "No source yet: general guidance", tokens: tokens, onGradient: true)
+            CautionLine(text: "No source yet: general guidance", tokens: tokens)
+        }
+    }
+}
+
+/// Settings that apply right now, as in the prototype's "Activity settings" sheet.
+private struct RunSettingsSheet: View {
+    let entryName: String
+    @Binding var cartoon: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section { Toggle("Cartoon animation", isOn: $cartoon) } footer: {
+                    Text("Changes apply right now. Pause first if you like.")
+                }
+            }
+            .navigationTitle("\(entryName) settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
     }
 }
