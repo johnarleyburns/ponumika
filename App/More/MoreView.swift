@@ -5,12 +5,25 @@ import PonumikaYoga
 
 /// More, as in the prototype: grouped rows with an icon, a title and a line of what is inside.
 struct MoreView: View {
+    let customs: CustomActivityStore
+    @State private var adding = false
     private let exerciseCount = (try? ExerciseLibrary.bundled())?.search("", muscle: nil, limit: 100_000).count
 
     var body: some View {
         NavigationStack {
             withTokens { tk in
                 List {
+                    Section("Your activities") {
+                        Button { adding = true } label: {
+                            row(tk, icon: "plus", title: "New activity", detail: "Judo, tai chi, a painting class",
+                                count: customs.items.count)
+                        }
+                        .foregroundStyle(.primary)
+                        ForEach(customs.items) { a in
+                            Text(a.name).font(tk.body)
+                                .swipeActions { Button("Remove", role: .destructive) { customs.remove(id: a.id) } }
+                        }
+                    }
                     Section("Your libraries") {
                         NavigationLink { ExerciseBrowserView() } label: {
                             row(tk, icon: "dumbbell", title: "Strength library",
@@ -31,6 +44,7 @@ struct MoreView: View {
                     }
                 }
                 .navigationTitle("More")
+                .sheet(isPresented: $adding) { NewActivityView(store: customs) }
             }
         }
     }

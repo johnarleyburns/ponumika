@@ -3,6 +3,7 @@ import PonumikaCore
 
 /// Progress: this week, the streak, and the latest runs.
 struct ProgressTab: View {
+    let customs: CustomActivityStore
     let history: HistoryStore
 
     var body: some View {
@@ -26,7 +27,7 @@ struct ProgressTab: View {
                     } else {
                         ForEach(summary.recent.prefix(50)) { r in
                             HStack {
-                                Text(ActivityCatalog.entry(id: r.activityID)?.name ?? r.activityID).font(tk.bodyStrong)
+                                Text(ActivityCatalog.entry(id: r.activityID)?.name ?? customs.entry(id: r.activityID)?.name ?? "Activity").font(tk.bodyStrong)
                                 Spacer()
                                 Text("\(r.seconds / 60) min").font(tk.body).monospacedDigit()
                                 Text(r.startedAt, format: .dateTime.month(.abbreviated).day())

@@ -47,6 +47,8 @@ public struct CatalogEntry: Sendable, Equatable, Identifiable {
     public let mode: ActivityMode
     public let gradient: GradientHex
     public let figure: FigureStyle
+    /// Which prototype scene draws this activity: its own id, or the one a custom activity "looks like".
+    public let figureID: String
 }
 
 /// Every built-in activity, in the fixed order the owner chose. The order never
@@ -94,6 +96,6 @@ public enum ActivityCatalog {
                               _ group: ActivityGroup, _ mode: ActivityMode,
                               _ top: String, _ bottom: String, _ figure: FigureStyle) -> CatalogEntry {
         CatalogEntry(id: id, name: name, summary: summary, bpm: bpm, group: group, mode: mode,
-                     gradient: GradientHex(top: top, bottom: bottom), figure: figure)
+                     gradient: GradientHex(top: top, bottom: bottom), figure: figure, figureID: id)
     }
 }
