@@ -20,7 +20,7 @@ struct RootTabs: View {
         TabView {
             TodayView(history: history, customs: customs)
                 .tabItem { Label("Today", systemImage: "sun.max") }
-            CalendarView(history: history)
+            CalendarView(history: history, customs: customs)
                 .tabItem { Label("Calendar", systemImage: "calendar") }
             ProgressTab(customs: customs, history: history)
                 .tabItem { Label("Progress", systemImage: "chart.bar") }
