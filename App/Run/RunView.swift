@@ -61,8 +61,7 @@ struct RunView: View {
             .accessibilityValue(ClockText.spoken(seconds: session.displaySeconds(at: now)))
             .accessibilityAddTraits(.updatesFrequently)
 
-            StickFigureView(pose: FigureAnimation.pose(style: plan.entry.figure, bpm: plan.entry.bpm,
-                                                       elapsed: reduceMotion ? 0 : exact))
+            ActivityFigure(id: plan.entry.id, seconds: reduceMotion ? 0 : exact)
                 .frame(maxHeight: 260)
 
             TipCard(tip: tip, finished: finished, tokens: tk)

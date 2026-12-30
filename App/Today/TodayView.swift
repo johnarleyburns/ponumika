@@ -5,7 +5,7 @@ import PonumikaCore
 /// activity as a large square tile in its fixed order under four headings.
 struct TodayView: View {
     let history: HistoryStore
-    @State private var selectedID = "str"
+    private let selectedID = "str"
     @State private var running: RunPlan?
 
     private var columns: [GridItem] {
@@ -29,7 +29,7 @@ struct TodayView: View {
                             .accessibilityAddTraits(.isHeader)
                         LazyVGrid(columns: columns, spacing: Space.s3) {
                             ForEach(section.entries) { entry in
-                                ActivityTile(entry: entry, tokens: tk) { selectedID = entry.id }
+                                ActivityTile(entry: entry, tokens: tk) { running = RunPlan(entry: entry) }
                             }
                         }
                     }
@@ -68,12 +68,20 @@ private struct HeroCard: View {
 
     var body: some View {
         VStack(spacing: Space.s3) {
-            StickFigureView(pose: .pose(for: entry.figure))
+            ActivityFigure(id: entry.id)
                 .frame(height: 150)
             Text(entry.name)
                 .font(tokens.title)
                 .foregroundStyle(tokens.onGradient)
-            PrimaryButton(title: "Start", label: "Start \(entry.name)", tokens: tokens, action: start)
+            // The prototype's hero button: white capsule, dark label (always readable on the gradient).
+            Button(action: start) {
+                Text("Start").font(tokens.bodyStrong)
+                    .frame(maxWidth: .infinity, minHeight: tokens.ctaHeight)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(.white)
+            .foregroundStyle(Color(hex: "#0d2330"))
+            .accessibilityLabel("Start \(entry.name)")
         }
         .padding(Space.s4)
         .background(tokens.gradient(for: entry),
@@ -90,7 +98,7 @@ private struct ActivityTile: View {
         Button(action: action) {
             ZStack(alignment: .bottomLeading) {
                 tokens.gradient(for: entry)
-                StickFigureView(pose: .pose(for: entry.figure))
+                ActivityFigure(id: entry.id)
                     .padding(.horizontal, Space.s3)
                     .padding(.top, Space.s3)
                     .padding(.bottom, Space.s6)
