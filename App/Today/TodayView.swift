@@ -149,43 +149,40 @@ private struct HeroCard: View {
     let next: () -> Void
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
+        VStack(alignment: .leading, spacing: Space.s2) {
+            Text("SUGGESTED FOR YOU").font(tokens.captionStrong).foregroundStyle(tokens.onGradientSecondary)
+            Text(suggestion.title).font(tokens.title).foregroundStyle(tokens.onGradient)
+            Text(suggestion.why).font(tokens.caption).foregroundStyle(tokens.onGradientSecondary)
             ActivityFigure(id: entry.figureID)
-                .frame(maxWidth: 180 * tokens.scale, maxHeight: 150 * tokens.scale)
-                .padding(Space.s4)
-            VStack(alignment: .leading, spacing: Space.s2) {
-                Text("SUGGESTED FOR YOU").font(tokens.captionStrong).foregroundStyle(tokens.onGradientSecondary)
-                Text(suggestion.title).font(tokens.title).foregroundStyle(tokens.onGradient)
-                Text(suggestion.why).font(tokens.caption).foregroundStyle(tokens.onGradientSecondary)
-                Spacer(minLength: Space.s6)
-                Button(action: why) {
-                    Text("Why this? No source yet.").font(tokens.caption)
-                        .frame(minHeight: tokens.tapTarget, alignment: .leading)
+                .frame(maxWidth: .infinity)
+                .frame(height: 150 * tokens.scale)
+                .accessibilityHidden(true)
+            Button(action: why) {
+                Text("Why this? No source yet.").font(tokens.caption)
+                    .frame(minHeight: tokens.tapTarget, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(tokens.onGradientSecondary)
+            HStack(spacing: Space.s4) {
+                // The prototype's hero button: white capsule, dark label (always readable on the gradient).
+                Button(action: start) {
+                    Text("Start").font(tokens.bodyStrong)
+                        .frame(maxWidth: .infinity, minHeight: tokens.ctaHeight)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(.white)
+                .foregroundStyle(Color(hex: "#0d2330"))
+                .accessibilityLabel("Start \(suggestion.title)")
+                Button(action: next) {
+                    Text("Something else").font(tokens.bodyStrong).underline()
+                        .frame(minHeight: tokens.tapTarget)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(tokens.onGradientSecondary)
-                HStack(spacing: Space.s4) {
-                    // The prototype's hero button: white capsule, dark label (always readable on the gradient).
-                    Button(action: start) {
-                        Text("Start").font(tokens.bodyStrong)
-                            .frame(maxWidth: .infinity, minHeight: tokens.ctaHeight)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(.white)
-                    .foregroundStyle(Color(hex: "#0d2330"))
-                    .accessibilityLabel("Start \(suggestion.title)")
-                    Button(action: next) {
-                        Text("Something else").font(tokens.bodyStrong).underline()
-                            .frame(minHeight: tokens.tapTarget)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(tokens.onGradient)
-                }
+                .foregroundStyle(tokens.onGradient)
             }
-            .padding(Space.s4)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(minHeight: 316 * tokens.scale)
+        .padding(Space.s4)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(tokens.gradient(for: entry),
                     in: RoundedRectangle(cornerRadius: tokens.cardRadius, style: .continuous))
     }
