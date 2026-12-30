@@ -16,7 +16,7 @@ import Testing
     @Test func theLibraryHoldsTheWholePrototype() {
         let all = ActivityCatalog.all.flatMap { TipLibrary.tips(for: $0.id) }
         #expect(all.count == 92)
-        #expect(all.filter { !$0.tip.needsSourceFlag }.count == 39)
+        #expect(all.filter { !$0.tip.needsSourceFlag }.count == 69)
     }
 
     @Test func tipsWithoutASourceStayFlaggedNeverInvented() {
@@ -28,14 +28,17 @@ import Testing
         #expect(dance.allSatisfy { !$0.tip.needsSourceFlag })
         let boxing = TipLibrary.tips(for: "box")
         #expect(boxing[1].tip.needsSourceFlag)
+        // The remaining flagged tips are the ones no source supports yet; the cap keeps that list from growing.
+        let flagged = ActivityCatalog.all.flatMap { TipLibrary.tips(for: $0.id) }.filter { $0.tip.needsSourceFlag }
+        #expect(flagged.count == 23)
         // Strength set tips carry the ACSM position stand.
         let str = TipLibrary.tips(for: "str")
         #expect(str[1].tip.source?.title.hasPrefix("ACSM") == true)
-        #expect(str[0].tip.needsSourceFlag)
+        #expect(!str[0].tip.needsSourceFlag)
     }
 
     @Test func everySourceHasATitleAndAnyLinkIsHttps() {
-        #expect(TipLibrary.sources.count == 36)
+        #expect(TipLibrary.sources.count == 51)
         for (key, s) in TipLibrary.sources {
             #expect(!s.title.isEmpty, "\(key)")
             if let url = s.url { #expect(url.scheme == "https", "\(key)") }
