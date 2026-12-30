@@ -3,15 +3,50 @@ import PonumikaCore
 import PonumikaExercises
 import PonumikaYoga
 
-/// More: the places that are not a daily action. Rows are added as features land.
+/// More, as in the prototype: grouped rows with an icon, a title and a line of what is inside.
 struct MoreView: View {
+    private let exerciseCount = (try? ExerciseLibrary.bundled())?.search("", muscle: nil, limit: 100_000).count
+
     var body: some View {
         NavigationStack {
-            List {
-                NavigationLink("Exercises") { ExerciseBrowserView() }
-                NavigationLink("Credits") { CreditsView() }
+            withTokens { tk in
+                List {
+                    Section("Your libraries") {
+                        NavigationLink { ExerciseBrowserView() } label: {
+                            row(tk, icon: "dumbbell", title: "Strength library",
+                                detail: "Exercises, how to do them", count: exerciseCount)
+                        }
+                    }
+                    Section("About") {
+                        NavigationLink { CreditsView() } label: {
+                            row(tk, icon: "heart", title: "Credits", detail: "Where the data comes from, and its licences", count: nil)
+                        }
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Private by design").font(tk.body)
+                                Text("No account, no tracking, no ads. Everything stays on this device.")
+                                    .font(tk.caption).foregroundStyle(.secondary)
+                            }
+                        } icon: { Image(systemName: "lock").foregroundStyle(tk.accent) }
+                    }
+                }
+                .navigationTitle("More")
             }
-            .navigationTitle("More")
+        }
+    }
+
+    private func row(_ tk: Tokens, icon: String, title: String, detail: String, count: Int?) -> some View {
+        HStack {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(tk.body)
+                    Text(detail).font(tk.caption).foregroundStyle(.secondary)
+                }
+            } icon: { Image(systemName: icon).foregroundStyle(tk.accent) }
+            if let count {
+                Spacer()
+                Text("\(count)").font(tk.body).foregroundStyle(.secondary)
+            }
         }
     }
 }
