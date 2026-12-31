@@ -71,5 +71,8 @@ print("\n".join(bad)); sys.exit(1 if bad else 0)
 PY
 then bad "figure assets incomplete (see design/figures-src/render_figures.py)"; fi
 
+# 7. Apple Watch size: our assets stay well inside Apple's 75 MB watchOS limit.
+bash scripts/check-watch-size.sh source || fail=1
+
 [ "$fail" -eq 0 ] && echo "CI guards: ok"
 exit "$fail"
