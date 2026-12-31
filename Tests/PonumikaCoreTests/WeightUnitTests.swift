@@ -7,7 +7,7 @@ import Testing
     }
 
     @Test func kilogramsShowToTheNearestHalf() {
-        #expect(WeightUnit.kg.display(pounds: 135) == 61.5)
+        #expect(WeightUnit.kg.display(pounds: 135) == 61.0)
         #expect(WeightUnit.kg.display(pounds: 45) == 20.5)
     }
 
