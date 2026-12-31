@@ -17,16 +17,14 @@ struct RootTabs: View {
     @State private var customs = CustomActivityStore()
 
     var body: some View {
+        // iPhone: tab bar. iPad: the same four places in a sidebar (the prototype's iPad layout).
         TabView {
-            TodayView(history: history, customs: customs)
-                .tabItem { Label("Today", systemImage: "sun.max") }
-            CalendarView(history: history, customs: customs)
-                .tabItem { Label("Calendar", systemImage: "calendar") }
-            ProgressTab(customs: customs, history: history)
-                .tabItem { Label("Progress", systemImage: "chart.bar") }
-            MoreView(customs: customs, history: history)
-                .tabItem { Label("More", systemImage: "ellipsis") }
+            Tab("Today", systemImage: "sun.max") { TodayView(history: history, customs: customs) }
+            Tab("Calendar", systemImage: "calendar") { CalendarView(history: history, customs: customs) }
+            Tab("Progress", systemImage: "chart.bar") { ProgressTab(customs: customs, history: history) }
+            Tab("More", systemImage: "ellipsis") { MoreView(customs: customs, history: history) }
         }
+        .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
     }
 }
