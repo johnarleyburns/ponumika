@@ -8,6 +8,7 @@ struct MoreView: View {
     let customs: CustomActivityStore
     let history: HistoryStore
     @State private var adding = false
+    @State private var supporter = SupporterStore()
     private let yogaCount = (try? YogaLibrary.bundled())?.poseCount
     private let exerciseCount = (try? ExerciseLibrary.bundled())?.search("", muscle: nil, limit: 100_000).count
 
@@ -29,6 +30,12 @@ struct MoreView: View {
                     Section {
                         NavigationLink { SettingsView() } label: {
                             row(tk, icon: "gearshape", title: "Settings", detail: "Units, coaching, equipment, sounds", count: nil)
+                        }
+                    }
+                    Section {
+                        NavigationLink { SupporterView(store: supporter) } label: {
+                            row(tk, icon: "heart", title: supporter.isSupporter ? "Supporter" : "Support Ponumika",
+                                detail: supporter.isSupporter ? "Thank you" : "Optional, once, unlocks nothing", count: nil)
                         }
                     }
                     Section("Activities") {

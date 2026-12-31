@@ -199,3 +199,42 @@ struct AboutView: View {
         }
     }
 }
+
+/// Optional one-time contribution. Unlocks nothing; adds a badge.
+struct SupporterView: View {
+    let store: SupporterStore
+
+    var body: some View {
+        withTokens { tk in
+            List {
+                Section {
+                    Text("Ponumika is free, with no ads, accounts or tracking, and every feature is open to everyone. If it helps you, you can contribute once. It unlocks nothing; it adds a Supporter badge.")
+                        .font(tk.body)
+                }
+                Section {
+                    if store.isSupporter {
+                        Label("Supporter. Thank you.", systemImage: "heart.fill").font(tk.bodyStrong)
+                    } else {
+                        Button {
+                            Task { await store.buy() }
+                        } label: {
+                            HStack {
+                                Text("Contribute once").font(tk.bodyStrong)
+                                Spacer()
+                                Text(store.product?.displayPrice ?? "").font(tk.body).foregroundStyle(.secondary)
+                            }
+                        }
+                        .disabled(store.busy)
+                        Button("Restore purchase") { Task { await store.restore() } }
+                            .font(tk.body)
+                            .disabled(store.busy)
+                    }
+                } footer: {
+                    if let m = store.message { Text(m) }
+                }
+            }
+            .navigationTitle("Supporter")
+            .task { await store.refresh() }
+        }
+    }
+}
