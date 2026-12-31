@@ -30,7 +30,7 @@ struct RootTabs: View {
         .task { PlanSync.shared.attach(history) }
         // Siri and Shortcuts: start the activity that was asked for.
         .fullScreenCover(item: Binding(get: { request.plan }, set: { if $0 == nil { request.activityID = nil } })) { plan in
-            RunDestination(plan: plan, history: history, preferredMinutes: nil)
+            RunDestination(plan: plan, history: history, skipSetup: true)
         }
     }
 }
