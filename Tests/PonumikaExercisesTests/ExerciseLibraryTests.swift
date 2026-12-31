@@ -45,3 +45,16 @@ import Testing
         #expect(lib.exercise(id: "no-such-exercise") == nil)
     }
 }
+
+@Suite struct EquipmentFilterTests {
+    @Test func equipmentFilterKeepsBodyOnlyAndListedGear() throws {
+        let lib = try ExerciseLibrary.bundled()
+        let types = lib.equipmentTypes
+        #expect(!types.isEmpty)
+        let all = lib.search(limit: 100_000).count
+        let onlyDumbbell = lib.search(equipment: ["dumbbell"], limit: 100_000)
+        #expect(onlyDumbbell.count < all)
+        #expect(onlyDumbbell.allSatisfy { $0.equipment == nil || $0.equipment == "body only" || $0.equipment == "dumbbell" })
+        #expect(lib.search(equipment: [], limit: 100_000).count == all)
+    }
+}

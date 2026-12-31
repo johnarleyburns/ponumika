@@ -26,6 +26,11 @@ struct MoreView: View {
                                 .swipeActions { Button("Remove", role: .destructive) { customs.remove(id: a.id) } }
                         }
                     }
+                    Section {
+                        NavigationLink { SettingsView() } label: {
+                            row(tk, icon: "gearshape", title: "Settings", detail: "Units, coaching, equipment, sounds", count: nil)
+                        }
+                    }
                     Section("Activities") {
                         NavigationLink { ActivityDefaultsView() } label: {
                             row(tk, icon: "arrow.counterclockwise", title: "Activity defaults",

@@ -13,6 +13,7 @@ struct StrengthFlowView: View {
     @State private var adding = false
     @State private var entry = SetEntry()
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("units.weight") private var unitRaw = WeightUnit.lb.rawValue
     private let library = try? ExerciseLibrary.bundled()
 
     init(plan: RunPlan, history: HistoryStore) {
@@ -48,6 +49,8 @@ struct StrengthFlowView: View {
             }
         }
     }
+
+    private var unit: WeightUnit { WeightUnit(rawValue: unitRaw) ?? .lb }
 
     // MARK: Planner
 
@@ -94,7 +97,10 @@ struct StrengthFlowView: View {
             ValueStepper(title: "Reps", unit: "reps",
                          value: Binding(get: { Double(entry.reps) }, set: { entry.reps = max(0, Int($0)) }),
                          step: 1, tokens: tk)
-            ValueStepper(title: "Weight", unit: "pounds", value: $entry.weight, step: 5, tokens: tk)
+            ValueStepper(title: "Weight", unit: unit.longName,
+                         value: Binding(get: { unit.display(pounds: entry.weight) },
+                                        set: { entry.weight = max(0, unit.pounds(fromDisplay: $0)) }),
+                         step: unit.step, tokens: tk)
             Spacer(minLength: 0)
             checkButton(tk) {
                 workout.logSet(reps: entry.reps, weight: entry.weight, at: Date())
@@ -161,11 +167,12 @@ struct ExercisePickerView: View {
     let library: ExerciseLibrary
     let onPick: (ExerciseSummary) -> Void
     @State private var query = ""
+    @AppStorage("equip.selected") private var equipment = ""
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            List(library.search(query, limit: 100)) { e in
+            List(library.search(query, equipment: Set(equipment.split(separator: ",").map(String.init)), limit: 100)) { e in
                 Button { onPick(e) } label: {
                     VStack(alignment: .leading) {
                         Text(e.name)
