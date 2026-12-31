@@ -95,7 +95,7 @@ targets:
         PRODUCT_NAME: Ponumika
         INFOPLIST_KEY_CFBundleDisplayName: Ponumika
         # Merged with the generated keys: location text and background location.
-        INFOPLIST_FILE: Config/PonumikaWatch-Info.plist
+        INFOPLIST_FILE: Config/WatchLocation.plist
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: guru.parso.ponumika
         INFOPLIST_KEY_WKApplication: "YES"
       configs:
