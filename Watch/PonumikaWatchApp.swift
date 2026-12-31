@@ -18,10 +18,11 @@ struct PonumikaWatchApp: App {
 struct WatchRoot: View {
     let history: HistoryStore
     @State private var running: RunPlan?
+    @State private var sync = PlanSync.shared
 
     var body: some View {
         NavigationStack {
-            WatchHome(history: history) { running = $0 }
+            WatchHome(history: history, sync: sync) { running = $0 }
                 .navigationDestination(item: $running) { plan in
                     if plan.entry.id == "str" {
                         WatchStrengthView(plan: nil, runPlan: plan, history: history)
@@ -37,6 +38,7 @@ struct WatchRoot: View {
 /// every activity as a plain row in the fixed order. Tapping a row starts it.
 struct WatchHome: View {
     let history: HistoryStore
+    let sync: PlanSync
     let start: (RunPlan) -> Void
 
     var body: some View {
@@ -62,6 +64,12 @@ struct WatchHome: View {
                         .padding(Space.s2)
                         .background(tk.gradient(for: entry),
                                     in: RoundedRectangle(cornerRadius: tk.cardRadius, style: .continuous))
+                    }
+                    NavigationLink {
+                        WatchCalendarView(sync: sync, start: start)
+                    } label: {
+                        Text("Calendar").font(tk.body)
+                            .frame(maxWidth: .infinity, minHeight: tk.tapTarget, alignment: .leading)
                     }
                     ForEach(ActivityCatalog.groups) { section in
                         Text(section.group.title.uppercased())
