@@ -13,9 +13,12 @@ struct TodayView: View {
     @State private var showAll = false
     @State private var showWhy = false
 
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    /// Two tiles across on iPhone, four on iPad.
     private var columns: [GridItem] {
         let gap = Space.s3
-        return [GridItem(.flexible(), spacing: gap), GridItem(.flexible(), spacing: gap)]
+        return Array(repeating: GridItem(.flexible(), spacing: gap), count: sizeClass == .regular ? 4 : 2)
     }
 
     private func open(_ entry: CatalogEntry, minutes: Int? = nil, openEnded: Bool = false) {
