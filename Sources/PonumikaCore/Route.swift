@@ -265,6 +265,19 @@ public struct OutdoorJournal: Codable, Equatable, Sendable {
     }
 }
 
+/// A finished Watch activity on its way to the iPhone.
+public struct FinishedActivity: Codable, Equatable, Sendable {
+    public let record: RunRecord
+    public let route: [RoutePoint]?
+
+    public init(record: RunRecord, route: [RoutePoint]?) { self.record = record; self.route = route }
+
+    /// Records the iPhone has not confirmed and that are not already on their way.
+    public static func waiting(_ records: [RunRecord], delivered: Set<String>, sending: Set<String>) -> [RunRecord] {
+        records.filter { !delivered.contains($0.id) && !sending.contains($0.id) }
+    }
+}
+
 /// Routes as one file per history record. Nothing here deletes a finished route.
 public struct RouteStorage: Sendable {
     public let directory: URL

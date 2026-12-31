@@ -37,7 +37,11 @@ struct WatchRoot: View {
                     }
                 }
         }
-        .task { OutdoorRecorder.recover(into: history) }
+        .task {
+            OutdoorRecorder.recover(into: history)
+            sync.attach(history)
+        }
+        .onChange(of: history.records.count) { sync.sendFinished() }
     }
 }
 

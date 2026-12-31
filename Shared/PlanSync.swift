@@ -6,8 +6,8 @@ import WatchConnectivity
 #endif
 
 /// Sends the iPhone's schedule and your own activities to the Watch, and keeps the
-/// copy the Watch received so it works offline. Only the plan moves; history stays
-/// where it was made. Nothing leaves your own devices.
+/// copy the Watch received so it works offline. Finished Watch activities, with their
+/// routes, go the other way. Nothing leaves your own devices.
 @MainActor @Observable
 final class PlanSync: NSObject {
     static let shared = PlanSync()
@@ -16,6 +16,7 @@ final class PlanSync: NSObject {
     private(set) var events: [CalendarEvent] = []
     private(set) var customs: [CustomActivity] = []
 
+    @ObservationIgnored private weak var history: HistoryStore?
     private var eventsData: Data?
     private var customsData: Data?
     private let eventsURL: URL
@@ -40,6 +41,64 @@ final class PlanSync: NSObject {
     func entry(id: String) -> CatalogEntry? {
         ActivityCatalog.entry(id: id) ?? customs.first { $0.id == id }?.entry
     }
+
+    // MARK: Finished activities, Watch to iPhone
+
+    /// Each device's own history: the Watch sends from it, the iPhone adds to it.
+    func attach(_ history: HistoryStore) {
+        self.history = history
+        #if os(iOS)
+        takeArrivals()
+        #else
+        sendFinished()
+        #endif
+    }
+
+    #if os(watchOS)
+    /// Sends what the iPhone does not have yet. The system keeps each transfer until
+    /// the iPhone is near, so a walk without the phone arrives later.
+    func sendFinished() {
+        guard let history, WCSession.default.activationState == .activated else { return }
+        let sending = Set(WCSession.default.outstandingFileTransfers.compactMap { $0.file.metadata?["record"] as? String })
+        for record in FinishedActivity.waiting(history.records, delivered: delivered, sending: sending) {
+            let package = FinishedActivity(record: record, route: RouteStorage.app.route(id: record.id))
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("send-\(record.id).json")
+            guard let data = try? JSONEncoder().encode(package),
+                  (try? data.write(to: url, options: .atomic)) != nil else { continue }
+            WCSession.default.transferFile(url, metadata: ["record": record.id])
+        }
+    }
+
+    private var delivered: Set<String> {
+        Set(UserDefaults.standard.stringArray(forKey: "sync.delivered") ?? [])
+    }
+
+    fileprivate func markDelivered(_ id: String) {
+        UserDefaults.standard.set(delivered.union([id]).sorted(), forKey: "sync.delivered")
+    }
+    #endif
+
+    #if os(iOS)
+    nonisolated fileprivate static var inbox: URL {
+        let base = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                 appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("watch-inbox", isDirectory: true)
+    }
+
+    /// Adds what arrived. Existing records are never changed, and a file stays in the
+    /// inbox until its record is saved.
+    fileprivate func takeArrivals() {
+        guard let history else { return }
+        let files = (try? FileManager.default.contentsOfDirectory(at: Self.inbox, includingPropertiesForKeys: nil)) ?? []
+        for file in files {
+            guard let data = try? Data(contentsOf: file),
+                  let a = try? JSONDecoder().decode(FinishedActivity.self, from: data) else { continue }
+            if let route = a.route, route.count > 1,
+               (try? RouteStorage.app.save(route: route, id: a.record.id)) == nil { continue }
+            if history.add(a.record) { try? FileManager.default.removeItem(at: file) }
+        }
+    }
+    #endif
 
     // MARK: iPhone side
 
@@ -90,8 +149,33 @@ extension PlanSync: WCSessionDelegate {
         Task { @MainActor in
             PlanSync.shared.flush()
             PlanSync.shared.receive(events: e, customs: c)
+            #if os(watchOS)
+            PlanSync.shared.sendFinished()
+            #endif
         }
     }
+
+    #if os(watchOS)
+    nonisolated func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        guard error == nil, let id = fileTransfer.file.metadata?["record"] as? String else { return }
+        let sent = fileTransfer.file.fileURL
+        Task { @MainActor in
+            PlanSync.shared.markDelivered(id)
+            try? FileManager.default.removeItem(at: sent)
+        }
+    }
+    #endif
+
+    #if os(iOS)
+    /// The system deletes the file when this returns, so it is copied first.
+    nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        guard let id = file.metadata?["record"] as? String else { return }
+        try? FileManager.default.createDirectory(at: PlanSync.inbox, withIntermediateDirectories: true)
+        guard let data = try? Data(contentsOf: file.fileURL) else { return }
+        try? data.write(to: PlanSync.inbox.appendingPathComponent("\(id).json"), options: .atomic)
+        Task { @MainActor in PlanSync.shared.takeArrivals() }
+    }
+    #endif
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         let e = applicationContext["events"] as? Data

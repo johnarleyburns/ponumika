@@ -51,3 +51,11 @@ Workflows use the `xcode-27` runner label, the same as Tonearm (Ponumika targets
 
 ## 5. Agent PR flow
 Branch → commit (hooks: `make hooks`) → push → PR → `gh pr merge --auto --squash --delete-branch`.
+
+## 6. First App Store submission checklist
+- [x] In-app purchase `guru.parso.ponumika.supporter` created in App Store Connect (owner, 2026-12-31).
+- [ ] Its review screenshot: a real screenshot of More, Support Ponumika, from a TestFlight build (In-App Purchases, Supporter, Review Information).
+- [ ] Its status reads **Ready to Submit** (price, display name and description, screenshot all set; Paid Apps agreement active).
+- [ ] **Attach it to the version.** An app's first in-app purchase is only reviewed together with a new app version: on the version page, under "In-App Purchases and Subscriptions", select Supporter before pressing Add for Review. If it is left out, the app ships without it and Contribute stays unavailable.
+- [ ] iPad screenshots (the app targets iPhone and iPad).
+- [ ] Privacy answers mention location: used on the device to record outdoor activities, not collected.

@@ -26,6 +26,7 @@ struct RootTabs: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
+        .task { PlanSync.shared.attach(history) }
     }
 }
 

@@ -31,8 +31,8 @@ case "${1:-source}" in
     arch="${2:?usage: check-watch-size.sh archive <xcarchive>}"
     app=$(find "$arch/Products" -type d -name '*.app' -path '*/Watch/*' 2>/dev/null | head -1 || true)
     if [ -z "$app" ]; then
-      echo "::warning::Watch app not found in $arch; size not checked"
-      exit 0
+      echo "GUARD FAILED: Watch app not found in $arch; size not checked" >&2
+      exit 1
     fi
     kb=$(du -sk "$app" | cut -f1)
     size=$(mb "$kb")
