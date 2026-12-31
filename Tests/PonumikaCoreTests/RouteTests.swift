@@ -124,4 +124,13 @@ import Testing
     @Test func onlyWalksRunsAndRidesGoOutdoors() {
         #expect(ActivityCatalog.all.filter(\.canGoOutdoors).map(\.id) == ["run", "walk", "cyc"])
     }
+
+    @Test func eachWatchActivityIsSentUntilItArrives() throws {
+        let records = ["a", "b", "c"].map {
+            RunRecord(id: $0, activityID: "walk", startedAt: Date(timeIntervalSince1970: 0), seconds: 600, completed: true)
+        }
+        #expect(FinishedActivity.waiting(records, delivered: ["a"], sending: ["b"]).map(\.id) == ["c"])
+        let sent = FinishedActivity(record: records[0], route: walk(5).points)
+        #expect(try JSONDecoder().decode(FinishedActivity.self, from: JSONEncoder().encode(sent)) == sent)
+    }
 }

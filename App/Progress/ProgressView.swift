@@ -14,6 +14,10 @@ struct ProgressTab: View {
         ActivityCatalog.entry(id: id)?.group ?? customs.custom(id: id)?.category
     }
 
+    private func name(of id: String) -> String {
+        ActivityCatalog.entry(id: id)?.name ?? customs.custom(id: id)?.name ?? "Activity"
+    }
+
     private func color(_ g: ActivityGroup, _ tk: Tokens) -> Color {
         switch g {
         case .exercise: tk.accent
@@ -27,6 +31,7 @@ struct ProgressTab: View {
         withTokens { tk in
             let b = ProgressBreakdown(records: history.records, range: range, today: CalendarView.today(),
                                       groupOf: group(of:))
+            NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s4) {
                     Text("Progress").font(tk.title).padding(.top, Space.s4)
@@ -41,6 +46,7 @@ struct ProgressTab: View {
                             .font(tk.caption).foregroundStyle(.secondary)
                     }
                     donutCard(b, tk)
+                    OutdoorList(records: history.records, name: name(of:), tokens: tk)
                     Text("ACTIVITIES").font(tk.captionStrong).foregroundStyle(.secondary)
                     VStack(spacing: 0) {
                         let rows = Dictionary(uniqueKeysWithValues: b.activities.map { ($0.activityID, $0) })
@@ -59,6 +65,7 @@ struct ProgressTab: View {
                 .frame(maxWidth: .infinity)
             }
             .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            }
         }
     }
 
