@@ -192,7 +192,7 @@ struct AboutView: View {
                     Text("GPL-3.0-or-later, with an App Store exception. The source is public.").font(tk.body)
                 }
                 Section("Privacy") {
-                    Text("No account, no tracking, no ads. Everything stays on this device. The one exception is music, which you turn on yourself: it streams from archive.org, public domain, CC0 and CC BY only.").font(tk.body)
+                    Text("No account, no tracking, no ads. Everything stays on this device. Two things use the internet. Music, which you turn on yourself, streams from archive.org: public domain, CC0 and CC BY only. Route maps on the Watch are drawn by Apple Maps, which fetches the map for the area shown; your recorded route stays on your Watch.").font(tk.body)
                 }
             }
             .navigationTitle("About Ponumika")

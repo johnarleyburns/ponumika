@@ -30,11 +30,14 @@ struct WatchRoot: View {
                         WatchBoxingView(plan: plan, history: history)
                     } else if plan.entry.id == "yoga" {
                         WatchYogaView(plan: plan, history: history)
+                    } else if plan.entry.canGoOutdoors {
+                        WatchOutdoorFlow(plan: plan, history: history)
                     } else {
                         WatchRunView(plan: plan, history: history)
                     }
                 }
         }
+        .task { OutdoorRecorder.recover(into: history) }
     }
 }
 

@@ -94,6 +94,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_NAME: Ponumika
         INFOPLIST_KEY_CFBundleDisplayName: Ponumika
+        # Merged with the generated keys: location text and background location.
+        INFOPLIST_FILE: Config/PonumikaWatch-Info.plist
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: guru.parso.ponumika
         INFOPLIST_KEY_WKApplication: "YES"
       configs:

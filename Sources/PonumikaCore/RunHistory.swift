@@ -17,21 +17,25 @@ public struct RunRecord: Sendable, Equatable, Codable, Identifiable {
     public let seconds: Int
     /// True when a fixed activity ran its full length.
     public let completed: Bool
+    /// Distance and climb, for activities recorded outdoors. Absent in older history.
+    public let outdoor: OutdoorSummary?
 
-    public init(id: String, activityID: String, startedAt: Date, seconds: Int, completed: Bool) {
+    public init(id: String, activityID: String, startedAt: Date, seconds: Int, completed: Bool,
+                outdoor: OutdoorSummary? = nil) {
         self.id = id; self.activityID = activityID; self.startedAt = startedAt
-        self.seconds = seconds; self.completed = completed
+        self.seconds = seconds; self.completed = completed; self.outdoor = outdoor
     }
 
     /// Runs shorter than this are taps by accident and are not kept.
     public static let minimumSeconds = 60
 
     /// The record for a session ended at `now`, or nil when it was too short.
-    public static func make(from session: RunSession, now: Date, id: String) -> RunRecord? {
+    public static func make(from session: RunSession, now: Date, id: String,
+                            outdoor: OutdoorSummary? = nil) -> RunRecord? {
         let seconds = session.elapsed(at: now)
         guard seconds >= minimumSeconds else { return nil }
         return RunRecord(id: id, activityID: session.activityID, startedAt: session.startedAt,
-                         seconds: seconds, completed: session.isComplete(at: now))
+                         seconds: seconds, completed: session.isComplete(at: now), outdoor: outdoor)
     }
 }
 
