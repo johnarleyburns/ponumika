@@ -17,6 +17,7 @@ final class CustomActivityStore {
         guard let data = try? Data(contentsOf: url) else { return }
         if let loaded = try? JSONDecoder().decode([CustomActivity].self, from: data) {
             items = loaded
+            PlanSync.shared.push(customs: loaded)
         } else {
             let backup = dir.appendingPathComponent("custom-activities.unreadable.json")
             try? FileManager.default.moveItem(at: url, to: backup)
@@ -39,6 +40,7 @@ final class CustomActivityStore {
     }
 
     private func save() {
+        PlanSync.shared.push(customs: items)
         do { try JSONEncoder().encode(items).write(to: url, options: .atomic) }
         catch { notice = "Could not save your activities: \(error.localizedDescription)" }
     }

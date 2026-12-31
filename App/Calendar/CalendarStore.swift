@@ -19,6 +19,7 @@ final class CalendarStore {
         case .events(let loaded):
             events = loaded
             WidgetSnapshotWriter.refresh(events: loaded)
+            PlanSync.shared.push(events: loaded)
         case .recovered(let backup):
             recoveredNotice = "Your schedule file could not be read. It was kept as \(backup.lastPathComponent)."
         }
@@ -43,6 +44,7 @@ final class CalendarStore {
 
     private func persist() {
         let snapshot = events
+        PlanSync.shared.push(events: snapshot)
         Task { await ReminderScheduler.sync(events: snapshot) }
         WidgetSnapshotWriter.refresh(events: snapshot)
         do { try storage.save(events) } catch { recoveredNotice = "Could not save your schedule: \(error.localizedDescription)" }
