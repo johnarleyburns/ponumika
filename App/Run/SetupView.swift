@@ -9,6 +9,8 @@ struct SetupView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("run.cartoon") private var cartoon = true
     @AppStorage("run.voice") private var voice = true
+    @AppStorage("run.music") private var music = false
+    @AppStorage("music.style") private var musicStyle = "auto"
     @AppStorage("coach.style") private var styleRaw = CoachingStyle.full.rawValue
     @AppStorage("med.guided") private var medGuided = true
     @AppStorage("med.interval") private var medInterval = 0
@@ -94,6 +96,32 @@ struct SetupView: View {
                                 ForEach(MeditationSettings.intervals, id: \.self) {
                                     Text($0 == 0 ? "None" : "Every \($0) min").tag($0)
                                 }
+                            }
+                            .labelsHidden()
+                        }
+                        .padding(.horizontal, Space.s4)
+                        .frame(minHeight: tk.ctaHeight)
+                    }
+                    Divider().padding(.leading, Space.s4)
+                    HStack {
+                        Label("Audio", systemImage: "headphones")
+                        Spacer()
+                        Picker("Audio", selection: $music) {
+                            Text("Tones only").tag(false)
+                            Text("Music").tag(true)
+                        }
+                        .labelsHidden()
+                    }
+                    .padding(.horizontal, Space.s4)
+                    .frame(minHeight: tk.ctaHeight)
+                    if music {
+                        Divider().padding(.leading, Space.s4)
+                        HStack {
+                            Label("Music style", systemImage: "music.note")
+                            Spacer()
+                            Picker("Music style", selection: $musicStyle) {
+                                Text("Automatic").tag("auto")
+                                ForEach(MusicStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
                             }
                             .labelsHidden()
                         }
