@@ -14,10 +14,8 @@ final class SupporterStore {
     private(set) var busy = false
     private(set) var message: String?
 
-    private var updates: Task<Void, Never>?
-
     init() {
-        updates = Task { [weak self] in
+        Task { [weak self] in
             for await result in Transaction.updates {
                 if case .verified(let t) = result, t.productID == SupporterStore.productID {
                     await t.finish()
@@ -27,8 +25,6 @@ final class SupporterStore {
         }
         Task { await refresh() }
     }
-
-    deinit { updates?.cancel() }
 
     func refresh() async {
         for await result in Transaction.currentEntitlements {
