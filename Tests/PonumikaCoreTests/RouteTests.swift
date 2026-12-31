@@ -23,10 +23,10 @@ import Testing
     @Test func driftJumpsAndPoorFixesDoNotCount() {
         var track = RouteTrack(figureID: "walk")
         track.add(point(0, north: 0))
-        #expect(!track.add(point(1, north: 1)))                      // drift
-        #expect(!track.add(point(2, north: 500)))                    // impossible jump
-        #expect(!track.add(point(3, north: 10, accuracy: 120)))      // too uncertain
-        #expect(!track.add(point(4, north: 4), speed: 0.1))          // standing still
+        do { let kept = track.add(point(1, north: 1)); #expect(!kept) }                      // drift
+        do { let kept = track.add(point(2, north: 500)); #expect(!kept) }                    // impossible jump
+        do { let kept = track.add(point(3, north: 10, accuracy: 120)); #expect(!kept) }      // too uncertain
+        do { let kept = track.add(point(4, north: 4), speed: 0.1); #expect(!kept) }          // standing still
         #expect(track.distanceMeters == 0)
     }
 
@@ -34,11 +34,11 @@ import Testing
         var track = walk(11)
         let before = track.distanceMeters
         track.pause()
-        #expect(!track.add(point(60, north: 80)))
+        do { let kept = track.add(point(60, north: 80)); #expect(!kept) }
         track.resume(at: 100)
-        #expect(track.add(point(101, north: 300)))
+        do { let kept = track.add(point(101, north: 300)); #expect(kept) }
         #expect(track.distanceMeters == before)
-        #expect(track.add(point(106, north: 307)))
+        do { let kept = track.add(point(106, north: 307)); #expect(kept) }
         #expect(track.distanceMeters > before)
     }
 
