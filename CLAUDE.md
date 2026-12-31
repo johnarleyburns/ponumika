@@ -11,6 +11,8 @@ Ponumika is a privacy-first life-activity companion (iPhone + Apple Watch) by Pa
 5. **One design system** across phone and watch (`docs/DESIGN_SYSTEM.md`). No hard-coded font sizes/radii in `App/` or `Watch/`.
 6. **No secrets in the repo.** Signing material and API keys live only in GitHub Actions secrets. Third-party client ids (e.g. Jamendo) are never committed.
 
+7. **Apple Watch app stays under Apple's 75 MB limit.** `scripts/check-watch-size.sh` runs in the guards (our Watch assets, budget 20 MB) and in `ios.yml` on the real archive (warns at 55 MB, fails at 75 MB). Keep big images and data on the iPhone side.
+
 ## Git workflow (main is protected)
 - Direct pushes to `main` are blocked (PR + `validate` check required). One task → one small branch → one PR → `gh pr merge --auto --squash --delete-branch`.
 - Merging to `main` triggers `ios.yml`: tests, then archive and upload to TestFlight (build number = commit count).

@@ -170,6 +170,10 @@ jobs:
             2>&1 | tee build.log
           test -d ./build/Ponumika.xcarchive || { grep -E 'error:' build.log | head -20; exit 1; }
 
+      - name: Watch app size (Apple limit 75 MB)
+        if: env.HAS_TESTFLIGHT_SECRETS == 'true'
+        run: bash scripts/check-watch-size.sh archive ./build/Ponumika.xcarchive
+
       - name: Upload to TestFlight
         if: env.HAS_TESTFLIGHT_SECRETS == 'true'
         env:
