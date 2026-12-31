@@ -280,7 +280,7 @@ private struct RunSettingsSheet: View {
                     Toggle("Voice guidance", isOn: $voice)
                     Toggle("Cartoon animation", isOn: $cartoon)
                 }
-                Section("Coaching style") {
+                Section {
                     Picker("Tips", selection: $styleRaw) {
                         ForEach(CoachingStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
                     }
@@ -289,6 +289,8 @@ private struct RunSettingsSheet: View {
                         Text("Normal").tag(0.95)
                         Text("Fast").tag(1.1)
                     }
+                } header: {
+                    Text("Coaching style")
                 } footer: {
                     Text("Safety only plays just the cues that prevent injury or loss of focus. Changes apply right now. Pause first if you like.")
                 }
