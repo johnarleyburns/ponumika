@@ -15,6 +15,7 @@ struct PonumikaApp: App {
 struct RootTabs: View {
     @State private var history = HistoryStore()
     @State private var customs = CustomActivityStore()
+    @State private var request = LaunchRequest.shared
 
     var body: some View {
         // iPhone: tab bar. iPad: the same four places in a sidebar (the prototype's iPad layout).
@@ -27,6 +28,10 @@ struct RootTabs: View {
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
         .task { PlanSync.shared.attach(history) }
+        // Siri and Shortcuts: start the activity that was asked for.
+        .fullScreenCover(item: Binding(get: { request.plan }, set: { if $0 == nil { request.activityID = nil } })) { plan in
+            RunDestination(plan: plan, history: history, preferredMinutes: nil)
+        }
     }
 }
 
