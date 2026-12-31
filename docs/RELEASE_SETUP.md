@@ -17,7 +17,7 @@ Source: the entitlements, Info.plists and imports of Cladiron, Tonearm and Voxgl
 | App Groups `group.guru.parso.ponumika` | all three | app, widgets and Watch share data |
 | Siri | Tonearm | voice: "start a walk" (Shortcuts and App Intents alone need no capability) |
 | MusicKit (under App Services) | Tonearm | optional Apple Music playback |
-| In-App Purchase | all three | the $29.99 Supporter badge (unlocks nothing) |
+| In-App Purchase | all three | the $29.99 Supporter badge (unlocks nothing); non-consumable product id `guru.parso.ponumika.supporter` |
 | CarPlay (Audio) | Tonearm, Voxglass | Drive activity, music and audiobooks in the car. **Not self-serve**: request it from Apple first (developer.apple.com/contact/carplay); approval can take weeks |
 
 **Watch `guru.parso.ponumika.watchkitapp`**: HealthKit, WeatherKit, App Groups `group.guru.parso.ponumika`.
