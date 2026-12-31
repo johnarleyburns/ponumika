@@ -59,11 +59,23 @@ public struct ExerciseLibrary: Sendable {
     /// Exercises whose name, alias or id contains `query`, ordered by name.
     /// An empty query lists everything. `muscle` keeps only exercises that work
     /// that muscle directly.
-    public func search(_ query: String = "", muscle: String? = nil, limit: Int = 200) -> [ExerciseSummary] {
+    /// Every kind of equipment an exercise needs, A to Z ("body only" included).
+    public var equipmentTypes: [String] {
+        Array(Set(database.allExercises.values.compactMap { summary($0).equipment })).sorted()
+    }
+
+    public func search(_ query: String = "", muscle: String? = nil, equipment: Set<String>? = nil,
+                       limit: Int = 200) -> [ExerciseSummary] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let base = trimmed.isEmpty ? Array(database.allExercises.values) : database.findExercises(containing: trimmed, locale: locale)
         let filtered = muscle.map { m in base.filter { $0.annotation.direct.contains(m) } } ?? base
+        // With a list of equipment, keep exercises that need none of it or only what is listed.
         return filtered.map(summary)
+            .filter { e in
+                guard let equipment, !equipment.isEmpty else { return true }
+                guard let need = e.equipment else { return true }
+                return need == "body only" || equipment.contains(need)
+            }
             .sorted { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
             .prefix(max(0, limit))
             .map { $0 }

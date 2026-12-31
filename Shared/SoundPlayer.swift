@@ -10,8 +10,8 @@ final class SoundPlayer {
     private var player: AVAudioPlayer?
     var isMuted = false
 
-    func play(_ event: SoundEvent, activityID: String) {
-        guard !isMuted, !ActivitySound.isSilent(activityID) else { return }
+    func play(_ event: SoundEvent, activityID: String, ignoringMute: Bool = false) {
+        guard ignoringMute || (!isMuted && !UserDefaults.standard.bool(forKey: "sfx.off")), !ActivitySound.isSilent(activityID) else { return }
         let data = ToneRenderer.wav(ActivitySound.notes(for: activityID, event: event))
         #if os(iOS)
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])

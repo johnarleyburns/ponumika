@@ -1,0 +1,29 @@
+import Foundation
+
+/// Weight units for strength. Weights are always stored in pounds so history never
+/// changes when you switch; only what you see and type changes.
+public enum WeightUnit: String, Sendable, CaseIterable, Equatable {
+    case lb, kg
+
+    public static let poundsPerKilogram = 2.2046226218
+
+    public var title: String { rawValue }
+    public var longName: String { self == .lb ? "pounds" : "kilograms" }
+    /// One tap of the stepper: 5 lb or 2.5 kg.
+    public var step: Double { self == .lb ? 5 : 2.5 }
+
+    /// Pounds as shown: whole pounds, or kilograms to the nearest half.
+    public func display(pounds: Double) -> Double {
+        switch self {
+        case .lb: return pounds.rounded()
+        case .kg: return (pounds / Self.poundsPerKilogram * 2).rounded() / 2
+        }
+    }
+
+    public func pounds(fromDisplay value: Double) -> Double {
+        switch self {
+        case .lb: return value
+        case .kg: return value * Self.poundsPerKilogram
+        }
+    }
+}
