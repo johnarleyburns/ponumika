@@ -50,6 +50,12 @@ for f in $(grep -rlE 'TimelineView\(\.animation|\.animation\(|withAnimation' App
   fi
 done
 
+# 5d. Siri and Shortcuts offer exactly the catalog's activities.
+if ! diff <(grep -oE 'entry\("[a-z]+", "' Sources/PonumikaCore/ActivityCatalog.swift | cut -d'"' -f2 | sort) \
+          <(grep -rhoE '^    case [a-z]+$' App --include=StartActivityIntent.swift | awk '{print $2}' | sort); then
+  bad "ActivityChoice in StartActivityIntent.swift differs from ActivityCatalog"
+fi
+
 # 6. Figures: every catalog activity has its prototype scene (tile still and run frames) for phone and watch.
 if ! python3 - <<'PY'
 import json, os, re, sys
