@@ -10,6 +10,10 @@ struct RunView: View {
     @State private var session: RunSession
     @State private var showSettings = false
     @AppStorage("run.cartoon") private var cartoon = true
+    @AppStorage("run.voice") private var voice = true
+    @AppStorage("coach.style") private var styleRaw = CoachingStyle.full.rawValue
+    @AppStorage("med.guided") private var medGuided = true
+    @AppStorage("med.interval") private var medInterval = 0
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -30,13 +34,27 @@ struct RunView: View {
         .onAppear {
             setScreenStaysOn(true)
             SoundPlayer.shared.play(.start, activityID: plan.entry.id)
+            if speaks, let first = guidance.schedule.current(elapsed: 0) { Speaker.shared.say(first.tip.text) }
         }
-        .onDisappear { setScreenStaysOn(false) }
+        .onDisappear {
+            setScreenStaysOn(false)
+            Speaker.shared.stop()
+        }
         .sheet(isPresented: $showSettings) {
-            RunSettingsSheet(entryName: plan.entry.name, cartoon: $cartoon)
+            RunSettingsSheet(entry: plan.entry)
                 .presentationDetents([.medium])
         }
     }
+
+    /// Tips after the coaching style, plus meditation's prompts and bells. Read live, so a change in
+    /// the settings sheet applies right now.
+    private var guidance: RunGuidance {
+        RunGuidance(plan: plan, style: CoachingStyle(rawValue: styleRaw) ?? .full,
+                    meditation: MeditationSettings(guided: medGuided, intervalMinutes: medInterval))
+    }
+
+    /// Driving is voice only: it always speaks.
+    private var speaks: Bool { voice || plan.entry.mode == .voice }
 
     private func progress(now: Date) -> Double {
         guard case .fixed(let total) = plan.duration, total > 0 else { return 0 }
@@ -46,7 +64,9 @@ struct RunView: View {
     private func content(_ tk: Tokens, now: Date) -> some View {
         let exact = session.elapsedExact(at: now)
         let elapsed = session.elapsed(at: now)
-        let tip = plan.schedule.current(elapsed: elapsed)
+        let g = guidance
+        let tip = g.schedule.current(elapsed: elapsed)
+        let rung = g.bellsRung(by: elapsed)
         let finished = session.state == .finished || session.isComplete(at: now)
         let paused = session.state == .paused
 
@@ -85,12 +105,40 @@ struct RunView: View {
                 .tint(tk.accent)
                 .accessibilityHidden(true)
 
-            ActivityFigure(id: plan.entry.figureID, seconds: (reduceMotion || !cartoon) ? 0 : exact)
-                .padding(Space.s3)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 200, maxHeight: 340)
-                .background(tk.gradient(for: plan.entry),
-                            in: RoundedRectangle(cornerRadius: tk.cardRadius, style: .continuous))
+            if plan.entry.mode == .voice {
+                Text("Voice guidance is on. Eyes on the road.")
+                    .font(tk.body).multilineTextAlignment(.center)
+                    .padding(Space.s4)
+                    .frame(maxWidth: .infinity, minHeight: 200)
+                    .background(tk.gradient(for: plan.entry).opacity(0.25),
+                                in: RoundedRectangle(cornerRadius: tk.cardRadius, style: .continuous))
+            } else {
+                ActivityFigure(id: plan.entry.figureID, seconds: (reduceMotion || !cartoon) ? 0 : exact)
+                    .padding(Space.s3)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 200, maxHeight: 340)
+                    .background(tk.gradient(for: plan.entry),
+                                in: RoundedRectangle(cornerRadius: tk.cardRadius, style: .continuous))
+                    .overlay(alignment: .topTrailing) {
+                        HStack(spacing: Space.s2) {
+                            Button { voice.toggle() } label: {
+                                Image(systemName: voice ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                                    .frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget)
+                            }
+                            .accessibilityLabel("Voice guidance")
+                            .accessibilityValue(voice ? "On" : "Off")
+                            Button { cartoon.toggle() } label: {
+                                Image(systemName: cartoon ? "figure.run" : "figure.stand")
+                                    .frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget)
+                            }
+                            .accessibilityLabel("Cartoon animation")
+                            .accessibilityValue(cartoon ? "On" : "Off")
+                        }
+                        .buttonStyle(.glass)
+                        .foregroundStyle(tk.onGradient)
+                        .padding(Space.s2)
+                    }
+            }
 
             TipCard(tip: tip, finished: finished, tokens: tk)
                 .frame(minHeight: 96, alignment: .top)
@@ -100,6 +148,7 @@ struct RunView: View {
                     if let new, !finished {
                         SoundPlayer.shared.play(.change, activityID: plan.entry.id)
                         AccessibilityNotification.Announcement(new).post()
+                        if speaks { Speaker.shared.say(new) }
                     }
                 }
                 .onChange(of: finished) { _, done in
@@ -128,6 +177,10 @@ struct RunView: View {
         .frame(maxWidth: .infinity)
         .onChange(of: finished) { _, isFinished in
             if isFinished, session.state != .finished { session.finish(at: Date()) }
+        }
+        .onChange(of: rung) { old, new in
+            // Meditation's interval and closing bells; the first bell is the start sound.
+            if new > old, !finished { SoundPlayer.shared.play(.start, activityID: plan.entry.id) }
         }
     }
 
@@ -198,18 +251,49 @@ private struct TipCard: View {
 
 /// Settings that apply right now, as in the prototype's "Activity settings" sheet.
 private struct RunSettingsSheet: View {
-    let entryName: String
-    @Binding var cartoon: Bool
+    let entry: CatalogEntry
+    @AppStorage("run.cartoon") private var cartoon = true
+    @AppStorage("run.voice") private var voice = true
+    @AppStorage("coach.style") private var styleRaw = CoachingStyle.full.rawValue
+    @AppStorage("coach.speed") private var speed = 0.95
+    @AppStorage("med.guided") private var medGuided = true
+    @AppStorage("med.interval") private var medInterval = 0
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             List {
-                Section { Toggle("Cartoon animation", isOn: $cartoon) } footer: {
-                    Text("Changes apply right now. Pause first if you like.")
+                if entry.id == "med" {
+                    Section("Meditation") {
+                        Picker("Guidance", selection: $medGuided) {
+                            Text("Guided").tag(true)
+                            Text("Silent").tag(false)
+                        }
+                        Picker("Interval bell", selection: $medInterval) {
+                            ForEach(MeditationSettings.intervals, id: \.self) {
+                                Text($0 == 0 ? "None" : "Every \($0) min").tag($0)
+                            }
+                        }
+                    }
+                }
+                Section {
+                    Toggle("Voice guidance", isOn: $voice)
+                    Toggle("Cartoon animation", isOn: $cartoon)
+                }
+                Section("Coaching style") {
+                    Picker("Tips", selection: $styleRaw) {
+                        ForEach(CoachingStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                    }
+                    Picker("Voice speed", selection: $speed) {
+                        Text("Slow").tag(0.85)
+                        Text("Normal").tag(0.95)
+                        Text("Fast").tag(1.1)
+                    }
+                } footer: {
+                    Text("Safety only plays just the cues that prevent injury or loss of focus. Changes apply right now. Pause first if you like.")
                 }
             }
-            .navigationTitle("\(entryName) settings")
+            .navigationTitle("\(entry.name) settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
