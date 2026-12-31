@@ -13,6 +13,7 @@ struct YogaFlowView: View {
     @State private var skipped = 0
     @State private var photoPoseID: String?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let library = try? YogaLibrary.bundled()
 
     var body: some View {
@@ -60,7 +61,7 @@ struct YogaFlowView: View {
     }
 
     private func run(_ session: RunSession, _ tk: Tokens) -> some View {
-        TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
+        TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 15)) { ctx in
             // Skipping a pose moves the clock forward to the start of the next one.
             let elapsed = session.elapsed(at: ctx.date) + skipped
             let step = YogaLibrary.step(at: elapsed, in: steps)
@@ -88,6 +89,9 @@ struct YogaFlowView: View {
                     .accessibilityLabel("Time left")
                     .accessibilityValue(ClockText.spoken(seconds: over ? 0 : left))
                     .accessibilityAddTraits(.updatesFrequently)
+                ActivityFigure(id: plan.entry.figureID, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date))
+                    .frame(maxWidth: .infinity, maxHeight: 180 * tk.scale)
+                    .accessibilityHidden(true)
                 Text(over ? "Nice work." : cue(step)).font(tk.body).foregroundStyle(tk.onGradient).multilineTextAlignment(.center)
                 Spacer(minLength: 0)
                 CheckButton(label: over ? "Finish" : "Next pose", tokens: tk) {
