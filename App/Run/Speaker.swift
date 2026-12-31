@@ -16,7 +16,7 @@ final class Speaker {
     func say(_ text: String) {
         #if os(iOS)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio,
-                                                         options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+                                                         options: [.mixWithOthers, .duckOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
         #endif
         synth.stopSpeaking(at: .immediate)
@@ -29,7 +29,10 @@ final class Speaker {
     func stop() {
         synth.stopSpeaking(at: .immediate)
         #if os(iOS)
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        // Leave the session alone while music is playing.
+        if !MusicPlayer.shared.isPlaying {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
         #endif
     }
 }
