@@ -151,6 +151,8 @@ jobs:
             security cms -D -i "$tmp" > "$tmp.plist"
             uuid="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$tmp.plist")"
             echo "$n profile: $(/usr/libexec/PlistBuddy -c 'Print :Name' "$tmp.plist")"
+            hk=no; /usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.healthkit' "$tmp.plist" >/dev/null 2>&1 && hk=yes
+            echo "$n profile allows HealthKit: $hk"
             mv "$tmp" "$d/$uuid.mobileprovision"
           done
 
@@ -172,7 +174,9 @@ jobs:
 
       - name: Watch app size (Apple limit 75 MB)
         if: env.HAS_TESTFLIGHT_SECRETS == 'true'
-        run: bash scripts/check-watch-size.sh archive ./build/Ponumika.xcarchive
+        run: |
+          bash scripts/check-watch-size.sh archive ./build/Ponumika.xcarchive
+          bash scripts/check-watch-plist.sh ./build/Ponumika.xcarchive
 
       - name: Upload to TestFlight
         if: env.HAS_TESTFLIGHT_SECRETS == 'true'

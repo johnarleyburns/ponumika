@@ -23,10 +23,26 @@ final class HistoryStore {
     }
 
     /// Saves the run if it lasted long enough to count.
-    func record(_ session: RunSession, at now: Date) {
-        guard let r = RunRecord.make(from: session, now: now, id: UUID().uuidString) else { return }
+    @discardableResult
+    func record(_ session: RunSession, at now: Date, id: String = UUID().uuidString,
+                outdoor: OutdoorSummary? = nil) -> Bool {
+        guard let r = RunRecord.make(from: session, now: now, id: id, outdoor: outdoor) else { return false }
+        return add(r)
+    }
+
+    /// Adds a finished record once; a second copy of the same one changes nothing.
+    /// Returns whether history on disk now holds it.
+    @discardableResult
+    func add(_ r: RunRecord) -> Bool {
+        guard !records.contains(where: { $0.id == r.id }) else { return true }
         records.append(r)
-        do { try storage.save(records) } catch { notice = "Could not save your history: \(error.localizedDescription)" }
-        WidgetSnapshotWriter.refresh(records: records)
+        defer { WidgetSnapshotWriter.refresh(records: records) }
+        do {
+            try storage.save(records)
+            return true
+        } catch {
+            notice = "Could not save your history: \(error.localizedDescription)"
+            return false
+        }
     }
 }
