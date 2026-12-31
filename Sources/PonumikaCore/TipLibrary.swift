@@ -85,6 +85,22 @@ public enum TipLibrary {
                  tip: Tip(text: text, source: key.flatMap { sources[$0] }))
     }
 
+    /// Spoken prompts for guided meditation, ported from the prototype (`GS`). Only the
+    /// breath prompt carries the Goyal et al. source, as in the prototype; the rest are
+    /// shown as general guidance, without a claim.
+    static let meditationPrompts: [TimedTip] = [
+        cue(0.03, "settle", "Settle in. Sit or lie comfortably, let your eyes close, and take three slow breaths.", nil),
+        cue(0.14, "breath", "Bring your attention to the breath, wherever you feel it most: nostrils, chest or belly. There is nothing to change.", "m"),
+        cue(0.32, "return", "When your mind wanders, which is normal, notice it and gently return to the breath.", nil),
+        cue(0.5, "body", "Widen your attention to the whole body. Soften your forehead, jaw, shoulders and hands.", nil),
+        cue(0.68, "rest", "Rest in the breath. Let thoughts come and go like clouds.", nil),
+        cue(0.86, "close", "Begin to deepen your breath. Wiggle your fingers and toes.", nil),
+    ]
+
+    static func meditationClosing(fraction: Double) -> TimedTip {
+        cue(fraction, "close", "When you are ready, slowly open your eyes.", nil)
+    }
+
     private static let rows: [String: [TimedTip]] = [
         "str": [
             cue(0, "form", "Feet shoulder-width. Brace your trunk before each rep.", "xsq"),

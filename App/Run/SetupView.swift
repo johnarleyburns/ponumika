@@ -8,6 +8,10 @@ struct SetupView: View {
     let start: (LengthChoice) -> Void
     @Environment(\.dismiss) private var dismiss
     @AppStorage("run.cartoon") private var cartoon = true
+    @AppStorage("run.voice") private var voice = true
+    @AppStorage("coach.style") private var styleRaw = CoachingStyle.full.rawValue
+    @AppStorage("med.guided") private var medGuided = true
+    @AppStorage("med.interval") private var medInterval = 0
     @AppStorage private var remembered: Int
     @State private var choice: LengthChoice
     @State private var remember = true
@@ -69,10 +73,52 @@ struct SetupView: View {
                     }
                     .padding(.horizontal, Space.s4)
                     .frame(minHeight: tk.ctaHeight)
+                    if entry.id == "med" {
+                        Divider().padding(.leading, Space.s4)
+                        HStack {
+                            Label("Guidance", systemImage: "bell")
+                            Spacer()
+                            Picker("Guidance", selection: $medGuided) {
+                                Text("Guided").tag(true)
+                                Text("Silent").tag(false)
+                            }
+                            .labelsHidden()
+                        }
+                        .padding(.horizontal, Space.s4)
+                        .frame(minHeight: tk.ctaHeight)
+                        Divider().padding(.leading, Space.s4)
+                        HStack {
+                            Label("Interval bell", systemImage: "bell.badge")
+                            Spacer()
+                            Picker("Interval bell", selection: $medInterval) {
+                                ForEach(MeditationSettings.intervals, id: \.self) {
+                                    Text($0 == 0 ? "None" : "Every \($0) min").tag($0)
+                                }
+                            }
+                            .labelsHidden()
+                        }
+                        .padding(.horizontal, Space.s4)
+                        .frame(minHeight: tk.ctaHeight)
+                    }
+                    Divider().padding(.leading, Space.s4)
+                    Toggle(isOn: $voice) { Label("Voice guidance", systemImage: "speaker.wave.2") }
+                        .padding(.horizontal, Space.s4)
+                        .frame(minHeight: tk.ctaHeight)
                     Divider().padding(.leading, Space.s4)
                     Toggle(isOn: $cartoon) { Label("Cartoon animation", systemImage: "figure.run") }
                         .padding(.horizontal, Space.s4)
                         .frame(minHeight: tk.ctaHeight)
+                    Divider().padding(.leading, Space.s4)
+                    HStack {
+                        Label("Coaching style", systemImage: "text.bubble")
+                        Spacer()
+                        Picker("Coaching style", selection: $styleRaw) {
+                            ForEach(CoachingStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                        }
+                        .labelsHidden()
+                    }
+                    .padding(.horizontal, Space.s4)
+                    .frame(minHeight: tk.ctaHeight)
                 }
                 .font(tk.body)
                 .background(Color(.secondarySystemGroupedBackground),
