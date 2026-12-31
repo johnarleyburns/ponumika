@@ -9,6 +9,7 @@ struct BoxingFlowView: View {
     @State private var settings = BoxingSettings()
     @State private var session: RunSession?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         withTokens { tk in
@@ -86,7 +87,7 @@ struct BoxingFlowView: View {
 
     private func run(_ session: RunSession, _ tk: Tokens) -> some View {
         let steps = BoxingPlan.steps(settings)
-        return TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
+        return TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 15)) { ctx in
             let elapsed = session.elapsed(at: ctx.date)
             let step = BoxingPlan.step(at: elapsed, in: steps)
             let over = session.isComplete(at: ctx.date)
@@ -99,6 +100,9 @@ struct BoxingFlowView: View {
                     .accessibilityLabel("Time left")
                     .accessibilityValue(ClockText.spoken(seconds: over ? 0 : left))
                     .accessibilityAddTraits(.updatesFrequently)
+                ActivityFigure(id: plan.entry.figureID, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date))
+                    .frame(maxWidth: .infinity, maxHeight: 180 * tk.scale)
+                    .accessibilityHidden(true)
                 if let step, step.kind == .work || step.kind == .rest {
                     Text("Round \(step.overall) of \(step.totalRounds)").font(tk.caption).foregroundStyle(tk.onGradientSecondary)
                 }

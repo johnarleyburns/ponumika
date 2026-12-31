@@ -26,6 +26,10 @@ struct WatchRoot: View {
                 .navigationDestination(item: $running) { plan in
                     if plan.entry.id == "str" {
                         WatchStrengthView(plan: nil, runPlan: plan, history: history)
+                    } else if plan.entry.id == "box" {
+                        WatchBoxingView(plan: plan, history: history)
+                    } else if plan.entry.id == "yoga" {
+                        WatchYogaView(plan: plan, history: history)
                     } else {
                         WatchRunView(plan: plan, history: history)
                     }

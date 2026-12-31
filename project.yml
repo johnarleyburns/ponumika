@@ -82,6 +82,8 @@ targets:
         buildPhase: resources
     dependencies:
       - package: PonumikaCore
+      - package: PonumikaCore
+        product: PonumikaYoga
       - target: PonumikaWatchWidgets
         embed: true
     settings:
