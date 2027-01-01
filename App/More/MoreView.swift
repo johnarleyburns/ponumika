@@ -10,6 +10,7 @@ struct MoreView: View {
     @State private var supporter = SupporterStore()
     @State private var query = ""
     @State private var running: RunPlan?
+    @Environment(\.horizontalSizeClass) private var sizeClass
     private let library = try? ExerciseLibrary.bundled()
     private let yoga = try? YogaLibrary.bundled()
 
@@ -29,7 +30,7 @@ struct MoreView: View {
                     }
                 }
                 .navigationTitle(supporter.isSupporter ? "More ♥" : "More")
-                .toolbarTitleDisplayMode(.inlineLarge)
+                .toolbarTitleDisplayMode(sizeClass == .regular ? .large : .inlineLarge)
                 .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find")
                 .fullScreenCover(item: $running) { RunDestination(plan: $0, history: history, skipSetup: true) }
             }

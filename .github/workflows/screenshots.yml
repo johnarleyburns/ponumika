@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: screenshots
+  group: screenshots-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   shots:
@@ -23,7 +23,12 @@ jobs:
           XCODE=$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' ! -iname '*beta*' ! -iname '*rc*' -print | sort -V | tail -1)
           test -n "$XCODE"
           sudo xcode-select -s "$XCODE"
-      - run: bash scripts/screenshots.sh build/shots
+      # shots/watch/..., shots/ipad/... or anything else for the iPhone.
+      - name: Take the pictures
+        run: |
+          what=$(echo "$GITHUB_REF_NAME" | cut -d/ -f2)
+          case $what in watch|ipad) ;; *) what=iphone;; esac
+          bash scripts/screenshots.sh build/shots "$what"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
