@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import PonumikaCore
 import PonumikaYoga
 
@@ -115,6 +116,9 @@ struct YogaPoseView: View {
 struct DataView: View {
     let history: HistoryStore
     @State private var exportURL: URL?
+    @State private var choosing = false
+    @State private var found: HistoryImport?
+    @State private var message: String?
 
     var body: some View {
         withTokens { tk in
@@ -135,10 +139,53 @@ struct DataView: View {
                     Text("A plain JSON file of every session. Your history stays on this device unless you share it.")
                         .font(tk.caption).foregroundStyle(.secondary)
                 }
+                Section {
+                    Button { choosing = true } label: {
+                        Label("Import history (JSON)", systemImage: "square.and.arrow.down")
+                    }
+                    if let message { Text(message).font(tk.body) }
+                } header: {
+                    Text("Import")
+                } footer: {
+                    Text("Adds the sessions from a file exported here. Nothing you already have is changed. Route maps are not part of the file.")
+                }
             }
             .navigationTitle("Data and export")
+            .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { read($0) }
+            .confirmationDialog(found.map { "Add \($0.new.count) session\($0.new.count == 1 ? "" : "s") to your history?" } ?? "",
+                                isPresented: Binding(get: { found != nil }, set: { if !$0 { found = nil } }),
+                                titleVisibility: .visible, presenting: found) { item in
+                Button("Add") {
+                    message = history.add(contentsOf: item.new)
+                        ? "Added \(item.new.count). " + skipped(item)
+                        : "Could not save, so nothing was added."
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { item in
+                Text(skipped(item))
+            }
             .task(id: history.records.count) { exportURL = makeExport() }
         }
+    }
+
+    private func read(_ result: Result<URL, any Error>) {
+        message = nil
+        guard case .success(let url) = result else { return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url),
+              let item = try? HistoryImport(data: data, existing: history.records, now: Date()) else {
+            message = "That is not a Ponumika history file."
+            return
+        }
+        if item.new.isEmpty { message = "Nothing new in that file. " + skipped(item) } else { found = item }
+    }
+
+    private func skipped(_ item: HistoryImport) -> String {
+        var parts: [String] = []
+        if item.duplicates > 0 { parts.append("\(item.duplicates) already in your history.") }
+        if item.rejected > 0 { parts.append("\(item.rejected) could not be read.") }
+        return parts.joined(separator: " ")
     }
 
     private func makeExport() -> URL? {
