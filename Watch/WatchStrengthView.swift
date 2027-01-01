@@ -6,6 +6,7 @@ import PonumikaCore
 /// weight by 0.5. Rest is a single large green check. No hint text, no top buttons.
 struct WatchStrengthView: View {
     let history: HistoryStore
+    private let entryPlan: RunPlan
     @State private var workout: StrengthWorkout
     @State private var entry = SetEntry()
     @State private var crown = 0.0
@@ -16,6 +17,7 @@ struct WatchStrengthView: View {
     /// `plan` comes from the phone when it has one; otherwise the Watch runs free sets.
     init(plan: StrengthWorkout?, runPlan: RunPlan, history: HistoryStore) {
         self.history = history
+        entryPlan = runPlan
         let w = plan ?? StrengthWorkout(items: [PlannedExercise.freeSets])
         _workout = State(initialValue: w)
         _session = State(initialValue: runPlan.newSession(at: Date()))
@@ -28,13 +30,14 @@ struct WatchStrengthView: View {
                     if workout.isComplete {
                         finished(tk)
                     } else if let rest = workout.restRemaining(at: ctx.date) {
-                        resting(rest, tk)
+                        resting(rest, tk, now: ctx.date)
                     } else {
-                        working(tk)
+                        working(tk, now: ctx.date)
                     }
                 }
             }
             .navigationBarBackButtonHidden(true)
+            .healthWorkout(entryPlan.entry, paused: false) { workout.isComplete }
             .onAppear {
                 workout.start()
                 resetEntry()
@@ -42,13 +45,14 @@ struct WatchStrengthView: View {
         }
     }
 
-    private func working(_ tk: Tokens) -> some View {
+    private func working(_ tk: Tokens, now: Date) -> some View {
         let item = workout.current
         return VStack(spacing: Space.s1) {
             Text(item?.name.isEmpty == false ? item!.name : (item?.exerciseID ?? ""))
                 .font(tk.bodyStrong).lineLimit(1)
             Text("Set \(min((item?.done.count ?? 0) + 1, item?.sets ?? 1))")
                 .font(tk.caption).foregroundStyle(.secondary)
+            HeartRateLine(now: now, tokens: tk)
             HStack(spacing: Space.s2) {
                 box("\(entry.reps)", unit: "reps", selected: entry.focus == .reps, tk) { entry.focus = .reps }
                 box(entry.weight.formatted(), unit: "lb", selected: entry.focus == .weight, tk) { entry.focus = .weight }
@@ -73,9 +77,10 @@ struct WatchStrengthView: View {
         }
     }
 
-    private func resting(_ seconds: Int, _ tk: Tokens) -> some View {
+    private func resting(_ seconds: Int, _ tk: Tokens, now: Date) -> some View {
         VStack(spacing: Space.s1) {
             Text(ClockText.text(seconds: seconds)).font(tk.title).monospacedDigit()
+            HeartRateLine(now: now, tokens: tk)
             if let next = workout.current {
                 Text("Next: \(next.name.isEmpty ? next.exerciseID : next.name)").font(tk.caption).lineLimit(1)
             }
@@ -140,7 +145,7 @@ struct WatchStrengthView: View {
     /// The Watch has its own history until it syncs with the phone.
     private func finish() {
         session.finish(at: Date())
-        history.record(session, at: Date())
+        history.record(session, at: Date(), heart: WatchWorkout.shared.heart)
         dismiss()
     }
 }

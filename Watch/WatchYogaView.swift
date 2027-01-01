@@ -17,7 +17,12 @@ struct WatchYogaView: View {
     var body: some View {
         withTokens { tk in
             Group {
-                if let session { run(session, tk) } else { picker(tk) }
+                if let session {
+                    run(session, tk)
+                        .healthWorkout(plan.entry, paused: false) { session.isComplete(at: Date()) }
+                } else {
+                    picker(tk)
+                }
             }
             .navigationBarBackButtonHidden(true)
         }
@@ -72,6 +77,7 @@ struct WatchYogaView: View {
                     .accessibilityLabel("Time left")
                     .accessibilityValue(ClockText.spoken(seconds: over ? 0 : left))
                     .accessibilityAddTraits(.updatesFrequently)
+                HeartRateLine(now: ctx.date, tokens: tk)
                 ActivityFigure(id: plan.entry.figureID, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date))
                     .frame(height: 56)
                 Spacer(minLength: 0)
@@ -83,7 +89,7 @@ struct WatchYogaView: View {
                     if over {
                         var s = session
                         s.finish(at: Date())
-                        history.record(s, at: Date())
+                        history.record(s, at: Date(), heart: WatchWorkout.shared.heart)
                         dismiss()
                     } else if let step {
                         skipped += max(0, step.endSecond - elapsed)

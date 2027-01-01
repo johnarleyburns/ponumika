@@ -37,6 +37,7 @@ struct WatchRunView: View {
                     .accessibilityAddTraits(.updatesFrequently)
                     ActivityFigure(id: plan.entry.figureID, seconds: reduceMotion ? 0 : exact)
                         .frame(height: 56)
+                    HeartRateLine(now: ctx.date, tokens: tk)
                     Text(over ? "Done" : tip?.tip.text ?? "")
                         .font(tk.caption)
                         .lineLimit(3)
@@ -52,11 +53,12 @@ struct WatchRunView: View {
             .safeAreaInset(edge: .bottom) {
                 CheckButton(label: "Finish", tokens: tk, fullWidth: true) {
                     session.finish(at: Date())
-                    history.record(session, at: Date())
+                    history.record(session, at: Date(), heart: WatchWorkout.shared.heart)
                     dismiss()
                 }
             }
             .navigationBarBackButtonHidden(true)
+            .healthWorkout(plan.entry, paused: session.state == .paused) { session.isComplete(at: Date()) }
         }
     }
 

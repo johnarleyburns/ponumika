@@ -94,6 +94,7 @@ import Testing
         decoder.dateDecodingStrategy = .iso8601
         let records = try decoder.decode([RunRecord].self, from: Data(old.utf8))
         #expect(records.first?.outdoor == nil)
+        #expect(records.first?.heart == nil)
         #expect(records.first?.seconds == 900)
     }
 
@@ -132,5 +133,13 @@ import Testing
         #expect(FinishedActivity.waiting(records, delivered: ["a"], sending: ["b"]).map(\.id) == ["c"])
         let sent = FinishedActivity(record: records[0], route: walk(5).points)
         #expect(try JSONDecoder().decode(FinishedActivity.self, from: JSONEncoder().encode(sent)) == sent)
+    }
+
+    @Test func heartRateStaysWithTheRecord() throws {
+        let session = RunSession(activityID: "walk", duration: .fixed(seconds: 600), startedAt: Date(timeIntervalSince1970: 0))
+        let record = try #require(RunRecord.make(from: session, now: Date(timeIntervalSince1970: 300), id: "h",
+                                                 heart: HeartSummary(average: 118, highest: 141)))
+        let back = try JSONDecoder().decode(RunRecord.self, from: JSONEncoder().encode(record))
+        #expect(back.heart == HeartSummary(average: 118, highest: 141))
     }
 }
