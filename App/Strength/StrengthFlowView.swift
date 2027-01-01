@@ -68,7 +68,11 @@ struct StrengthFlowView: View {
             }
             .sheet(isPresented: $showHow) {
                 if let id = workout.current?.exerciseID, let e = library?.exercise(id: id) {
-                    NavigationStack { ExerciseDetailView(exercise: e) }
+                    NavigationStack {
+                        ExerciseDetailView(exercise: e)
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showHow = false } } }
+                    }
                 }
             }
         }
@@ -121,7 +125,8 @@ struct StrengthFlowView: View {
         let done = workout.items.reduce(0) { $0 + $1.done.count }
         let rest = workout.isComplete ? nil : workout.restRemaining(at: now)
         return VStack(spacing: Space.s3) {
-            RunTopBar(progress: Double(done) / Double(sets), tokens: tk, back: finish) {
+            RunTopBar(progress: Double(done) / Double(sets), title: "Strength · \(workout.items.filter(\.isFinished).count)/\(workout.items.count)",
+                      tokens: tk, back: finish) {
                 HStack(spacing: Space.s2) {
                     Text(ClockText.text(seconds: session.elapsed(at: now))).accessibilityLabel("Time so far")
                     Menu {

@@ -81,8 +81,10 @@ struct WatchStrengthView: View {
                 .font(tk.caption).foregroundStyle(.secondary)
             HeartRateLine(now: now, tokens: tk)
             HStack(spacing: Space.s2) {
+                // As in the prototype: weight, then reps. No weight is bodyweight.
+                box(entry.weight > 0 ? entry.weight.formatted() : "BW", unit: entry.weight > 0 ? unit.title : "bodyweight",
+                    selected: entry.focus == .weight, tk) { entry.focus = .weight }
                 box("\(entry.reps)", unit: "reps", selected: entry.focus == .reps, tk) { entry.focus = .reps }
-                box(entry.weight.formatted(), unit: unit.title, selected: entry.focus == .weight, tk) { entry.focus = .weight }
             }
             Spacer(minLength: 0)
         }
@@ -135,7 +137,7 @@ struct WatchStrengthView: View {
         Button(action: tap) {
             VStack(spacing: 0) {
                 Text(value).font(tk.title).monospacedDigit()
-                Text(unit).font(tk.caption)
+                Text(unit).font(tk.caption).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
             .background(selected ? tk.good.opacity(0.35) : Color.secondary.opacity(0.2),
@@ -180,7 +182,8 @@ struct WatchStrengthView: View {
     private func setLine(_ item: PlannedExercise?) -> String {
         guard let item else { return "" }
         let n = min(item.done.count + 1, item.sets)
-        return item.exerciseID == PlannedExercise.freeSets.exerciseID ? "Set \(n)" : "Set \(n) of \(item.sets)"
+        return item.exerciseID == PlannedExercise.freeSets.exerciseID ? "Set \(n)"
+            : "Set \(n) of \(item.sets) · \(workout.currentIndex + 1)/\(workout.items.count)"
     }
 
     private func toggle() {
