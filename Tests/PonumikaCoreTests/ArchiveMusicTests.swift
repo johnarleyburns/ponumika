@@ -46,7 +46,7 @@ import Testing
     }
 
     @Test func searchURLIsArchiveOrgOnly() {
-        let u = ArchiveMusic.searchURL(style: .gentle)
+        let u = ArchiveMusic.searchURL(text: "piano")
         #expect(u.host == "archive.org")
         #expect(u.absoluteString.contains("mediatype:audio") || u.absoluteString.contains("mediatype%3Aaudio"))
     }

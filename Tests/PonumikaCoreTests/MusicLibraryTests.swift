@@ -20,7 +20,10 @@ import Testing
     @Test func searchAsksOnlyForFreeLicences() {
         let q = URLComponents(url: ArchiveMusic.searchURL(text: "bach: NOT (cello)"), resolvingAgainstBaseURL: false)?
             .queryItems?.first { $0.name == "q" }?.value ?? ""
-        #expect(q.contains("licenseurl:*creativecommons.org/licenses/by/*"))
+        // A bare slash makes archive.org answer with an error instead of music.
+        #expect(q.contains(#"licenseurl:*creativecommons.org\/licenses\/by\/*"#))
+        #expect(!q.replacingOccurrences(of: #"\/"#, with: "").contains("/"))
+        #expect(q.contains("collection:(netlabels OR freemusicarchive)"))
         #expect(q.hasSuffix("(title:(bach AND cello) OR creator:(bach AND cello) OR subject:(bach AND cello))"))
     }
 
@@ -40,5 +43,19 @@ import Testing
         #expect(back == lib)
         lib.remove(id: "a")
         #expect(!lib.contains("a"))
+    }
+
+    @Test func everyPickIsFreeAndListedOnce() {
+        var seen: Set<String> = []
+        for style in MusicStyle.allCases {
+            let albums = MusicPicks.albums(style)
+            #expect(albums.count >= 6)
+            for a in albums {
+                #expect(ArchiveMusic.isPermitted(licenseURL: a.licenseURL?.absoluteString, rights: nil), "\(a.id)")
+                #expect(!a.creator.isEmpty && seen.insert(a.id).inserted, "\(a.id)")
+            }
+        }
+        #expect(!MusicPicks.isFullSong(Song(id: "a", title: "", artist: "", source: .file(name: "a"), seconds: 20)))
+        #expect(MusicPicks.isFullSong(Song(id: "a", title: "", artist: "", source: .file(name: "a"))))
     }
 }
