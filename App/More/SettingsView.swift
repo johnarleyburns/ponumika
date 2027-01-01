@@ -7,6 +7,7 @@ struct PreferencesView: View {
     @AppStorage("units.weight") private var unitRaw = WeightUnit.lb.rawValue
     @AppStorage("equip.selected") private var equipment = ""
     @AppStorage("hr.max") private var maxHR = HeartZones.defaultMax
+    @AppStorage("hr.watch") private var heartFromWatch = true
     @AppStorage("med.guided") private var medGuided = true
     @AppStorage("med.interval") private var medInterval = 0
     private let library = StrengthToday.library
@@ -31,6 +32,10 @@ struct PreferencesView: View {
                 Section("Heart rate") {
                     NavigationLink { MaxHeartRateView() } label: {
                         DoorLabel(symbol: "heart", title: "Max heart rate", detail: "\(maxHR) bpm", tokens: tk)
+                    }
+                    Toggle("Measure with Apple Watch", isOn: $heartFromWatch)
+                    NavigationLink { HeartStrapView() } label: {
+                        DoorLabel(symbol: "sensor", title: "Heart-rate strap", detail: HeartStrap.shared.pairedName, tokens: tk)
                     }
                 }
                 if let library {

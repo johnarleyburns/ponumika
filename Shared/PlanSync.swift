@@ -222,6 +222,16 @@ extension PlanSync: WCSessionDelegate {
     }
 
     #if os(iOS)
+    /// The Watch measures heart rate for an exercise running here. It learns from the
+    /// answer when to pause and when to stop.
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
+                             replyHandler: @escaping ([String: Any]) -> Void) {
+        let wanted = HeartRate.wanted.withLock { $0 }
+        replyHandler(["active": wanted.active, "paused": wanted.paused])
+        guard wanted.active, let bpm = message["bpm"] as? Int, let at = message["at"] as? Double else { return }
+        Task { @MainActor in HeartRate.shared.reading(bpm: bpm, at: Date(timeIntervalSince1970: at)) }
+    }
+
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
     nonisolated func sessionDidDeactivate(_ session: WCSession) { session.activate() }
     #endif

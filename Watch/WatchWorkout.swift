@@ -3,6 +3,7 @@ import HealthKit
 import Observation
 import PonumikaCore
 import SwiftUI
+import WatchConnectivity
 
 /// The Apple Health side of an exercise on the Watch: live heart rate, a workout in
 /// Health (with its route), and the background time that keeps the app running with
@@ -30,16 +31,6 @@ final class WatchWorkout: NSObject {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var wantsPause = false
 
-    private static var shareTypes: Set<HKSampleType> {
-        [HKObjectType.workoutType(), HKSeriesType.workoutRoute(), HKQuantityType(.activeEnergyBurned),
-         HKQuantityType(.distanceWalkingRunning), HKQuantityType(.distanceCycling)]
-    }
-
-    private static var readTypes: Set<HKObjectType> {
-        [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned),
-         HKQuantityType(.distanceWalkingRunning), HKQuantityType(.distanceCycling)]
-    }
-
     /// Set on the iPhone (Preferences) and sent over with the plan.
     static var maxHeartRate: Int {
         let set = UserDefaults.standard.integer(forKey: "hr.max")
@@ -55,26 +46,77 @@ final class WatchWorkout: NSObject {
     /// Starts for exercise only; chores, focus and rest stay plain timers.
     func begin(_ entry: CatalogEntry, outdoor: Bool) {
         guard entry.group == .exercise, session == nil, HKHealthStore.isHealthDataAvailable() else { return }
+        launch(HealthTypes.configuration(for: entry, outdoor: outdoor))
+    }
+
+    private func launch(_ configuration: HKWorkoutConfiguration) {
         heart = nil
         energy = nil
         latest = nil
         zones = ZoneClock()
         wantsPause = false
+        startedAt = Date()
         generation += 1
         let mine = generation
-        let configuration = HKWorkoutConfiguration()
-        configuration.activityType = Self.activityType(entry.figureID)
-        configuration.locationType = outdoor ? .outdoor : .indoor
-        if configuration.activityType == .swimming {
-            // A pool needs a length. Swim distance is not saved, so this one is never shown.
-            configuration.swimmingLocationType = .pool
-            configuration.lapLength = HKQuantity(unit: .meter(), doubleValue: 25)
-        }
         Task {
-            try? await store.requestAuthorization(toShare: Self.shareTypes, read: Self.readTypes)
+            try? await store.requestAuthorization(toShare: HealthTypes.share, read: HealthTypes.read)
             guard mine == generation, session == nil else { return }
             start(configuration)
         }
+    }
+
+    // MARK: Measuring for the iPhone
+
+    /// An exercise runs on the iPhone and this Watch measures for it. The iPhone keeps the
+    /// history; the Watch only saves the workout to Health.
+    private(set) var isForPhone = false
+    @ObservationIgnored private var phoneTask: Task<Void, Never>?
+    @ObservationIgnored private var lastAnswer = Date()
+    /// Out of reach for this long: the iPhone is not coming back.
+    private static let phoneGone: TimeInterval = 600
+
+    /// Called when the iPhone opens this app. An activity started on the Watch keeps going.
+    func beginForPhone(_ configuration: HKWorkoutConfiguration) {
+        if isForPhone { stopForPhone() }
+        guard session == nil else { return }
+        isForPhone = true
+        lastAnswer = Date()
+        launch(configuration)
+        phoneTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(4))
+                guard let self, !Task.isCancelled else { return }
+                self.askPhone()
+            }
+        }
+    }
+
+    /// Sends the latest reading. The answer says whether the exercise is still on.
+    private func askPhone() {
+        if Date().timeIntervalSince(lastAnswer) > Self.phoneGone { return stopForPhone() }
+        guard WCSession.default.activationState == .activated else { return }
+        var message: [String: Any] = ["heart": "reading"]
+        if let latest { message["bpm"] = latest.bpm; message["at"] = latest.at.timeIntervalSince1970 }
+        WCSession.default.sendMessage(message, replyHandler: { @Sendable reply in
+            let active = reply["active"] as? Bool ?? false
+            let paused = reply["paused"] as? Bool ?? false
+            Task { @MainActor in WatchWorkout.shared.phoneAnswered(active: active, paused: paused) }
+        }, errorHandler: { @Sendable _ in })
+    }
+
+    private func phoneAnswered(active: Bool, paused: Bool) {
+        guard isForPhone else { return }
+        lastAnswer = Date()
+        guard active else { return stopForPhone() }
+        if paused != wantsPause { paused ? pause() : resume() }
+    }
+
+    func stopForPhone() {
+        guard isForPhone else { return }
+        phoneTask?.cancel()
+        phoneTask = nil
+        isForPhone = false
+        finish()
     }
 
     private func start(_ configuration: HKWorkoutConfiguration) {
@@ -164,23 +206,6 @@ final class WatchWorkout: NSObject {
         }
     }
 
-    private static func activityType(_ figureID: String) -> HKWorkoutActivityType {
-        switch figureID {
-        case "walk": .walking
-        case "run": .running
-        case "cyc": .cycling
-        case "row": .rowing
-        case "swim": .swimming
-        case "ell": .elliptical
-        case "stairs": .stairClimbing
-        case "str": .traditionalStrengthTraining
-        case "box": .boxing
-        case "dance": .cardioDance
-        case "yoga": .yoga
-        default: .other
-        }
-    }
-
     fileprivate func apply(bpm: Int, at: Date, average: Int, highest: Int, from id: ObjectIdentifier) {
         guard builder.map(ObjectIdentifier.init) == id else { return }
         latest = (bpm, at)
@@ -196,7 +221,7 @@ final class WatchWorkout: NSObject {
     fileprivate func ended(_ id: ObjectIdentifier) {
         // Another app took over the workout, or the system stopped it.
         guard session.map(ObjectIdentifier.init) == id else { return }
-        finish()
+        if isForPhone { stopForPhone() } else { finish() }
     }
 }
 

@@ -23,6 +23,7 @@ struct BoxingFlowView: View {
     @State private var settings: BoxingSettings
     @State private var session: RunSession?
     @State private var summary: Int?
+    @State private var heart: HeartSummary?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -49,9 +50,10 @@ struct BoxingFlowView: View {
         withTokens { tk in
             Group {
                 if let summary {
-                    RunSummary(entry: plan.entry, seconds: summary, tokens: tk) { dismiss() }
+                    RunSummary(entry: plan.entry, seconds: summary, heart: heart, tokens: tk) { dismiss() }
                 } else if let session {
                     run(session, tk).onAppear { SoundPlayer.shared.play(.start, activityID: plan.entry.id) }
+                        .heartRate(plan.entry, paused: session.state == .paused)
                 } else {
                     setup(tk)
                 }
@@ -125,6 +127,7 @@ struct BoxingFlowView: View {
                     Text(ClockText.text(seconds: max(0, total - elapsed))).accessibilityLabel("Time left in all")
                 }
                 SceneCard(entry: plan.entry, seconds: session.elapsedExact(at: ctx.date), tokens: tk)
+                HeartLine(now: ctx.date, tokens: tk)
                 Text(heading(step)).font(tk.captionStrong).foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
                 Text(ClockText.text(seconds: over ? 0 : left)).font(tk.clock).monospacedDigit()
@@ -157,7 +160,8 @@ struct BoxingFlowView: View {
         let now = Date()
         s.finish(at: now)
         session = s
-        if history.record(s, at: now) { summary = s.elapsed(at: now) } else { dismiss() }
+        heart = HeartRate.shared.finish() ?? heart
+        if history.record(s, at: now, heart: heart) { summary = s.elapsed(at: now) } else { dismiss() }
     }
 
     private func name(_ step: BoxingStep) -> String {

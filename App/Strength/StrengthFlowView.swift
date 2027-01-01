@@ -18,6 +18,7 @@ struct StrengthFlowView: View {
     /// How hard the next set felt (RPE). Nothing is logged unless it is chosen.
     @State private var effort: Double?
     @State private var summary: Int?
+    @State private var heart: HeartSummary?
     @FocusState private var typing: SetField?
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
@@ -54,12 +55,13 @@ struct StrengthFlowView: View {
         withTokens { tk in
             Group {
                 if let summary {
-                    RunSummary(entry: plan.entry, seconds: summary, tokens: tk) { dismiss() }
+                    RunSummary(entry: plan.entry, seconds: summary, heart: heart, tokens: tk) { dismiss() }
                 } else if !workout.isRunning {
                     planner(tk)
                 } else {
                     TimelineView(.periodic(from: .now, by: 0.5)) { ctx in running(tk, now: ctx.date) }
                         .onAppear { SoundPlayer.shared.play(.start, activityID: plan.entry.id) }
+                        .heartRate(plan.entry, paused: false)
                 }
             }
             .runPage(tk)
@@ -144,6 +146,7 @@ struct StrengthFlowView: View {
                 SceneCard(entry: plan.entry, seconds: session.elapsedExact(at: ctx.date), height: 130, tokens: tk)
             }
             .frame(maxHeight: 130)
+            HeartLine(now: now, tokens: tk)
             if workout.isComplete {
                 Spacer()
                 Text("All sets done.").font(tk.title)
@@ -303,7 +306,8 @@ struct StrengthFlowView: View {
     private func finish() {
         let now = Date()
         session.finish(at: now)
-        let saved = history.record(session, at: now, id: recordID, strength: workout.logged)
+        heart = HeartRate.shared.finish() ?? heart
+        let saved = history.record(session, at: now, id: recordID, heart: heart, strength: workout.logged)
         if saved { history.clearCheckpoint() }
         if saved { summary = session.elapsed(at: now) } else { dismiss() }
     }

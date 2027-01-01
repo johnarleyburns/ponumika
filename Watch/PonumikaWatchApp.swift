@@ -3,6 +3,7 @@ import PonumikaCore
 
 @main
 struct PonumikaWatchApp: App {
+    @WKApplicationDelegateAdaptor(WatchDelegate.self) private var delegate
     @State private var history = HistoryStore()
 
     var body: some Scene {
@@ -51,5 +52,9 @@ struct WatchRoot: View {
             sync.attach(history)
         }
         .onChange(of: history.records.count) { sync.sendFinished() }
+        .fullScreenCover(isPresented: Binding(get: { WatchWorkout.shared.isForPhone },
+                                              set: { if !$0 { WatchWorkout.shared.stopForPhone() } })) {
+            WatchPhoneHeartView()
+        }
     }
 }
