@@ -63,4 +63,20 @@ import Testing
             }
         }
     }
+
+    @Test func routesTravelWithTheirSessions() throws {
+        let route = [RoutePoint(t: 0, lat: 1, lon: 2), RoutePoint(t: 5, lat: 1.001, lon: 2)]
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let data = try encoder.encode([HistoryExportEntry(record: record("a", -9000), route: route),
+                                       HistoryExportEntry(record: record("b", -5000), route: nil),
+                                       HistoryExportEntry(record: record("../c", -4000), route: route)])
+        let result = try HistoryImport(data: data, existing: [], now: now)
+        #expect(result.new.count == 3)
+        #expect(result.routes == ["a": route])
+        // The records alone, as an older build reads the same file.
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        #expect(try decoder.decode([RunRecord].self, from: data).map(\.id) == ["a", "b", "../c"])
+    }
 }

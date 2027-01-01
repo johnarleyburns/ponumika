@@ -116,6 +116,7 @@ struct YogaPoseView: View {
 struct DataView: View {
     let history: HistoryStore
     @State private var exportURL: URL?
+    @AppStorage("export.routes") private var withRoutes = true
     @State private var choosing = false
     @State private var found: HistoryImport?
     @State private var message: String?
@@ -136,6 +137,9 @@ struct DataView: View {
                     } else {
                         Text("Nothing to export yet.").font(tk.body).foregroundStyle(.secondary)
                     }
+                    Toggle("Include routes", isOn: $withRoutes).font(tk.body)
+                    Text("Routes show where you walked, which can include your home. Turn this off before you share the file with someone.")
+                        .font(tk.caption).foregroundStyle(.secondary)
                     Text("A plain JSON file of every session. Your history stays on this device unless you share it.")
                         .font(tk.caption).foregroundStyle(.secondary)
                 }
@@ -147,7 +151,7 @@ struct DataView: View {
                 } header: {
                     Text("Import")
                 } footer: {
-                    Text("Adds the sessions from a file exported here. Nothing you already have is changed. Route maps are not part of the file.")
+                    Text("Adds the sessions from a file exported here. Nothing you already have is changed.")
                 }
             }
             .navigationTitle("Data")
@@ -156,6 +160,7 @@ struct DataView: View {
                                 isPresented: Binding(get: { found != nil }, set: { if !$0 { found = nil } }),
                                 titleVisibility: .visible, presenting: found) { item in
                 Button("Add") {
+                    for (id, route) in item.routes { try? RouteStorage.app.save(route: route, id: id) }
                     message = history.add(contentsOf: item.new)
                         ? "Added \(item.new.count). " + skipped(item)
                         : "Could not save, so nothing was added."
@@ -164,7 +169,7 @@ struct DataView: View {
             } message: { item in
                 Text(skipped(item))
             }
-            .task(id: history.records.count) { exportURL = makeExport() }
+            .task(id: "\(history.records.count) \(withRoutes)") { exportURL = makeExport() }
         }
     }
 
@@ -191,9 +196,12 @@ struct DataView: View {
     private func makeExport() -> URL? {
         guard !history.records.isEmpty else { return nil }
         let enc = JSONEncoder()
-        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        enc.outputFormatting = [.sortedKeys]
         enc.dateEncodingStrategy = .iso8601
-        guard let data = try? enc.encode(history.records) else { return nil }
+        let entries = history.records.map { r in
+            HistoryExportEntry(record: r, route: withRoutes ? RouteStorage.app.route(id: r.id) : nil)
+        }
+        guard let data = try? enc.encode(entries) else { return nil }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("ponumika-history.json")
         do { try data.write(to: url, options: .atomic) } catch { return nil }
         return url

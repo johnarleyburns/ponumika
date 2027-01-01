@@ -36,9 +36,28 @@ struct OutdoorDetailView: View {
                     }
                 }
                 .font(tk.body)
+                if let zones = record.heart?.zones, zones.count == 5, zones.reduce(0, +) > 0 {
+                    Section("Heart rate zones") {
+                        ForEach(1...5, id: \.self) { z in zone(z, seconds: zones[z - 1], of: zones.reduce(0, +), tk) }
+                    }
+                }
             }
             .navigationTitle(name)
             .task { points = RouteStorage.app.route(id: record.id) ?? [] }
         }
+    }
+
+    private func zone(_ z: Int, seconds: Int, of total: Int, _ tk: Tokens) -> some View {
+        VStack(alignment: .leading, spacing: Space.s1) {
+            HStack {
+                Text("Z\(z) \(HeartZones.names[z - 1])")
+                Spacer()
+                Text(ClockText.text(seconds: seconds)).monospacedDigit().foregroundStyle(.secondary)
+            }
+            ProgressView(value: Double(seconds), total: Double(max(1, total))).tint(tk.accent)
+                .accessibilityHidden(true)
+        }
+        .font(tk.body)
+        .accessibilityElement(children: .combine)
     }
 }

@@ -1,10 +1,31 @@
 import Foundation
 
+/// One session in the exported file: the record, and its route when there is one.
+public struct HistoryExportEntry: Encodable, Sendable {
+    public let record: RunRecord
+    public let route: [RoutePoint]?
+
+    public init(record: RunRecord, route: [RoutePoint]?) { self.record = record; self.route = route }
+
+    enum Keys: String, CodingKey { case route }
+
+    /// The route sits beside the record's own fields, so older builds still read the file.
+    public func encode(to encoder: Encoder) throws {
+        try record.encode(to: encoder)
+        if let route, route.count > 1 {
+            var box = encoder.container(keyedBy: Keys.self)
+            try box.encode(route, forKey: .route)
+        }
+    }
+}
+
 /// Reads a history file exported by Ponumika. Import only ever adds: nothing already
 /// in history is changed, replaced or removed.
 public struct HistoryImport: Equatable, Sendable {
     /// Sessions in the file that history does not have yet, oldest first.
     public let new: [RunRecord]
+    /// Routes for the new sessions, by session id.
+    public let routes: [String: [RoutePoint]]
     /// Sessions history already has, and repeats inside the file.
     public let duplicates: Int
     /// Entries that are not a believable session.
@@ -21,6 +42,7 @@ public struct HistoryImport: Equatable, Sendable {
         var ids = Set(existing.map(\.id))
         var moments = Set(existing.map(Moment.init))
         var new: [RunRecord] = [], duplicates = 0, rejected = 0
+        var routes: [String: [RoutePoint]] = [:]
         for entry in entries {
             guard let r = entry.record, !r.id.isEmpty, !r.activityID.isEmpty,
                   r.seconds >= RunRecord.minimumSeconds, r.seconds <= 48 * 3600,
@@ -35,8 +57,14 @@ public struct HistoryImport: Equatable, Sendable {
             ids.insert(r.id)
             moments.insert(Moment(r))
             new.append(r)
+            // Only ids this app could have made become file names.
+            if let route = entry.route, route.count > 1, r.id.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" }),
+               route.allSatisfy({ abs($0.lat) <= 90 && abs($0.lon) <= 180 }) {
+                routes[r.id] = route
+            }
         }
         self.new = new.sorted { $0.startedAt < $1.startedAt }
+        self.routes = routes
         self.duplicates = duplicates
         self.rejected = rejected
     }
@@ -53,6 +81,10 @@ public struct HistoryImport: Equatable, Sendable {
 
     private struct Entry: Decodable {
         let record: RunRecord?
-        init(from decoder: Decoder) throws { record = try? RunRecord(from: decoder) }
+        let route: [RoutePoint]?
+        init(from decoder: Decoder) throws {
+            record = try? RunRecord(from: decoder)
+            route = try? decoder.container(keyedBy: HistoryExportEntry.Keys.self).decode([RoutePoint].self, forKey: .route)
+        }
     }
 }

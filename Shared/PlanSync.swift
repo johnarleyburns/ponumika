@@ -112,12 +112,17 @@ final class PlanSync: NSObject {
         flush()
     }
 
+    /// The Max heart rate changed: the Watch needs it for its zones.
+    func sendSettings() { flush() }
+
     private func flush() {
         #if canImport(WatchConnectivity) && os(iOS)
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         var context: [String: Any] = [:]
         if let eventsData { context["events"] = eventsData }
         if let customsData { context["customs"] = customsData }
+        let maxHeartRate = UserDefaults.standard.integer(forKey: "hr.max")
+        if maxHeartRate > 0 { context["maxHR"] = maxHeartRate }
         guard !context.isEmpty else { return }
         // Fails only when no Watch app is installed; the next change tries again.
         try? WCSession.default.updateApplicationContext(context)
@@ -126,7 +131,8 @@ final class PlanSync: NSObject {
 
     // MARK: Watch side
 
-    fileprivate func receive(events newEvents: Data?, customs newCustoms: Data?) {
+    fileprivate func receive(events newEvents: Data?, customs newCustoms: Data?, maxHeartRate: Int?) {
+        if let maxHeartRate { UserDefaults.standard.set(maxHeartRate, forKey: "hr.max") }
         if let newEvents, let decoded = try? JSONDecoder().decode([CalendarEvent].self, from: newEvents) {
             events = decoded
             try? newEvents.write(to: eventsURL, options: .atomic)
@@ -145,10 +151,11 @@ extension PlanSync: WCSessionDelegate {
         // The Watch may have missed a change while it was off: take the latest one waiting.
         let waiting = session.receivedApplicationContext
         let e = waiting["events"] as? Data
+        let m = waiting["maxHR"] as? Int
         let c = waiting["customs"] as? Data
         Task { @MainActor in
             PlanSync.shared.flush()
-            PlanSync.shared.receive(events: e, customs: c)
+            PlanSync.shared.receive(events: e, customs: c, maxHeartRate: m)
             #if os(watchOS)
             PlanSync.shared.sendFinished()
             #endif
@@ -179,8 +186,9 @@ extension PlanSync: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         let e = applicationContext["events"] as? Data
+        let m = applicationContext["maxHR"] as? Int
         let c = applicationContext["customs"] as? Data
-        Task { @MainActor in PlanSync.shared.receive(events: e, customs: c) }
+        Task { @MainActor in PlanSync.shared.receive(events: e, customs: c, maxHeartRate: m) }
     }
 
     #if os(iOS)

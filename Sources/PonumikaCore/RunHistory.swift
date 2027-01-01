@@ -13,8 +13,12 @@ public extension ISODay {
 public struct HeartSummary: Codable, Equatable, Sendable {
     public let average: Int
     public let highest: Int
+    /// Seconds in each of the five zones. Absent in build 64 and earlier.
+    public let zones: [Int]?
 
-    public init(average: Int, highest: Int) { self.average = average; self.highest = highest }
+    public init(average: Int, highest: Int, zones: [Int]? = nil) {
+        self.average = average; self.highest = highest; self.zones = zones
+    }
 }
 
 /// One finished (or ended) run, as kept in history.

@@ -6,6 +6,7 @@ import PonumikaExercises
 struct PreferencesView: View {
     @AppStorage("units.weight") private var unitRaw = WeightUnit.lb.rawValue
     @AppStorage("equip.selected") private var equipment = ""
+    @AppStorage("hr.max") private var maxHR = HeartZones.defaultMax
     @AppStorage("med.guided") private var medGuided = true
     @AppStorage("med.interval") private var medInterval = 0
     private let library = try? ExerciseLibrary.bundled()
@@ -26,6 +27,11 @@ struct PreferencesView: View {
                         ForEach(WeightUnit.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
                     }
                     .pickerStyle(.segmented)
+                }
+                Section("Heart rate") {
+                    NavigationLink { MaxHeartRateView() } label: {
+                        DoorLabel(symbol: "heart", title: "Max heart rate", detail: "\(maxHR) bpm", tokens: tk)
+                    }
                 }
                 if let library {
                     Section {
@@ -56,6 +62,40 @@ struct PreferencesView: View {
             }
             .font(tk.body)
             .navigationTitle("Preferences")
+        }
+    }
+}
+
+/// The highest heart rate, and the zones that follow from it.
+private struct MaxHeartRateView: View {
+    @AppStorage("hr.max") private var maxHR = HeartZones.defaultMax
+
+    var body: some View {
+        withTokens { tk in
+            List {
+                Section {
+                    Stepper("\(maxHR) bpm", value: $maxHR, in: HeartZones.maxRange)
+                } footer: {
+                    Text("Set the highest heart rate you have measured. \(HeartZones.defaultMax) is only a starting value, not yours.")
+                }
+                Section("Zones") {
+                    ForEach(1...5, id: \.self) { z in
+                        let r = HeartZones.range(zone: z, max: maxHR)
+                        HStack {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text("Z\(z) \(HeartZones.names[z - 1])")
+                                Text("\(z * 10 + 40)–\(z * 10 + 50)% of max").font(tk.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text("\(r.lowerBound)–\(r.upperBound)").monospacedDigit().foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+            .font(tk.body)
+            .navigationTitle("Max heart rate")
+            .onChange(of: maxHR) { _, _ in PlanSync.shared.sendSettings() }
         }
     }
 }

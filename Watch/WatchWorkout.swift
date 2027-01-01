@@ -18,6 +18,7 @@ final class WatchWorkout: NSObject {
     /// Average and highest so far; kept after the end for the summary.
     private(set) var heart: HeartSummary?
     private var latest: (bpm: Int, at: Date)?
+    @ObservationIgnored private var zones = ZoneClock()
 
     @ObservationIgnored private let store = HKHealthStore()
     @ObservationIgnored private var session: HKWorkoutSession?
@@ -37,6 +38,12 @@ final class WatchWorkout: NSObject {
          HKQuantityType(.distanceWalkingRunning), HKQuantityType(.distanceCycling)]
     }
 
+    /// Set on the iPhone (Preferences) and sent over with the plan.
+    static var maxHeartRate: Int {
+        let set = UserDefaults.standard.integer(forKey: "hr.max")
+        return set > 0 ? set : HeartZones.defaultMax
+    }
+
     /// Beats per minute, or nil when the last reading is too old to show.
     func bpm(at now: Date) -> Int? {
         guard let latest, now.timeIntervalSince(latest.at) < 30 else { return nil }
@@ -48,6 +55,7 @@ final class WatchWorkout: NSObject {
         guard entry.group == .exercise, session == nil, HKHealthStore.isHealthDataAvailable() else { return }
         heart = nil
         latest = nil
+        zones = ZoneClock()
         wantsPause = false
         generation += 1
         let mine = generation
@@ -85,6 +93,7 @@ final class WatchWorkout: NSObject {
 
     func pause() {
         wantsPause = true
+        zones.pause()
         session?.pause()
     }
 
@@ -172,7 +181,8 @@ final class WatchWorkout: NSObject {
     fileprivate func apply(bpm: Int, at: Date, average: Int, highest: Int, from id: ObjectIdentifier) {
         guard builder.map(ObjectIdentifier.init) == id else { return }
         latest = (bpm, at)
-        heart = HeartSummary(average: average, highest: highest)
+        if !wantsPause { zones.add(bpm: bpm, at: at, max: Self.maxHeartRate) }
+        heart = HeartSummary(average: average, highest: highest, zones: zones.whole)
     }
 
     fileprivate func ended(_ id: ObjectIdentifier) {
@@ -223,14 +233,16 @@ struct HeartRateLine: View {
 
     var body: some View {
         if let bpm = WatchWorkout.shared.bpm(at: now) {
+            let zone = HeartZones.zone(bpm: bpm, max: WatchWorkout.maxHeartRate)
             HStack(spacing: Space.s1) {
                 Image(systemName: "heart.fill").accessibilityHidden(true)
                 Text("\(bpm)").monospacedDigit()
+                if let zone { Text("Z\(zone)") }
             }
             .font(tokens.captionStrong)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Heart rate")
-            .accessibilityValue("\(bpm) beats per minute")
+            .accessibilityValue("\(bpm) beats per minute" + (zone.map { ", zone \($0), \(HeartZones.names[$0 - 1])" } ?? ""))
         }
     }
 }
