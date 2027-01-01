@@ -6,6 +6,7 @@ import PonumikaCore
 /// Back on the left, one short line on the right, and a thin progress bar.
 struct RunTopBar<Trailing: View>: View {
     let progress: Double
+    var title: String?
     let tokens: Tokens
     let back: () -> Void
     @ViewBuilder let trailing: Trailing
@@ -22,6 +23,7 @@ struct RunTopBar<Trailing: View>: View {
                 .foregroundStyle(tokens.accent)
                 .accessibilityLabel("End")
                 Spacer()
+                if let title { Text(title).font(tokens.bodyStrong).monospacedDigit().lineLimit(1) }
                 trailing.font(tokens.bodyStrong).monospacedDigit()
             }
             ProgressView(value: min(1, max(0, progress))).tint(tokens.accent).accessibilityHidden(true)
