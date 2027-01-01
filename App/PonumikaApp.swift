@@ -3,6 +3,12 @@ import PonumikaCore
 
 @main
 struct PonumikaApp: App {
+    /// Also runs when the system wakes the app for something the Watch sent.
+    init() {
+        _ = CalendarStore.shared
+        _ = CustomActivityStore.shared
+    }
+
     var body: some Scene {
         WindowGroup {
             RootTabs()
@@ -14,7 +20,7 @@ struct PonumikaApp: App {
 /// in the web prototype). Calendar, Progress and More arrive in later milestones.
 struct RootTabs: View {
     @State private var history = HistoryStore()
-    @State private var customs = CustomActivityStore()
+    @State private var customs = CustomActivityStore.shared
     @State private var request = LaunchRequest.shared
     @State private var tab = "today"
     @Environment(\.scenePhase) private var phase

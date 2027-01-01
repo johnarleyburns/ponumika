@@ -8,6 +8,7 @@ struct WatchHome: View {
     let history: HistoryStore
     let sync: PlanSync
     @Binding var page: Int
+    let open: (WatchPlanPage) -> Void
     let start: (RunPlan) -> Void
 
     private static let titles = ["Today", "Calendar", "Activities", "Progress", "More"]
@@ -16,10 +17,10 @@ struct WatchHome: View {
         withTokens { tk in
             TabView(selection: $page) {
                 WatchTodayPage(history: history, sync: sync, tokens: tk, start: start) { page = 1 }.tag(0)
-                WatchCalendarPage(sync: sync, tokens: tk, start: start).tag(1)
-                WatchActivitiesPage(sync: sync, tokens: tk, start: start).tag(2)
+                WatchCalendarPage(history: history, sync: sync, tokens: tk, open: open).tag(1)
+                WatchActivitiesPage(sync: sync, tokens: tk, open: open, start: start).tag(2)
                 WatchProgressPage(history: history, sync: sync, tokens: tk).tag(3)
-                WatchMorePage(tokens: tk).tag(4)
+                WatchMorePage(sync: sync, tokens: tk, open: open).tag(4)
             }
             .tabViewStyle(.page)
             .navigationTitle(Self.titles[min(max(page, 0), 4)])
@@ -63,7 +64,7 @@ private struct WatchTodayPage: View {
                 if let next = nextEvent(now) {
                     heading("Next up")
                     Button(action: openCalendar) {
-                        WatchFact(sync.entry(id: next.activityID)?.name ?? "Activity", next.time, tokens)
+                        WatchFact(sync.entry(id: next.activityID)?.name ?? "Activity", next.clockText, tokens)
                     }
                     .buttonStyle(.plain)
                 }
@@ -111,19 +112,20 @@ enum WatchDay {
         ISODay(date: Date(), calendar: .current) ?? ISODay(year: 2026, month: 1, day: 1)!
     }
 
-    static func name(_ offset: Int, _ day: ISODay) -> String {
-        if offset == 0 { return "Today" }
-        if offset == 1 { return "Tomorrow" }
+    static func name(_ day: ISODay) -> String {
+        if day == today() { return "Today" }
+        if day == today().adding(days: 1) { return "Tomorrow" }
         let parts = DateComponents(year: day.year, month: day.month, day: day.day)
         return Calendar.current.date(from: parts)?.formatted(.dateTime.weekday().month().day()) ?? day.description
     }
 }
 
-/// The next two weeks, as set on the iPhone. Tap an event to start it with its length.
+/// The next two weeks. Tap an event to start, edit or skip it.
 private struct WatchCalendarPage: View {
+    let history: HistoryStore
     let sync: PlanSync
     let tokens: Tokens
-    let start: (RunPlan) -> Void
+    let open: (WatchPlanPage) -> Void
 
     var body: some View {
         let today = WatchDay.today()
@@ -131,42 +133,20 @@ private struct WatchCalendarPage: View {
             VStack(alignment: .leading, spacing: Space.s2) {
                 ForEach(0..<14, id: \.self) { offset in
                     let day = today.adding(days: offset)
-                    let events = CalendarPlan.events(on: day, in: sync.events)
-                    if offset == 0 || !events.isEmpty {
-                        Text(WatchDay.name(offset, day)).font(tokens.bodyStrong).accessibilityAddTraits(.isHeader)
-                        if events.isEmpty {
-                            Text("Nothing planned").font(tokens.caption).foregroundStyle(.secondary)
-                        }
-                        ForEach(events) { row($0) }
+                    if offset == 0 || !CalendarPlan.events(on: day, in: sync.events).isEmpty {
+                        Text(WatchDay.name(day)).font(tokens.bodyStrong).accessibilityAddTraits(.isHeader)
+                        WatchDayEvents(day: day, history: history, sync: sync, tokens: tokens, open: open)
                     }
                 }
+                HStack(spacing: Space.s2) {
+                    WatchPill("Schedule", tokens, prominent: true) { open(.event(EventDraft(day: today))) }
+                    WatchPill("Month", tokens) { open(.month) }
+                }
+                .padding(.top, Space.s1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Space.s1)
         }
-    }
-
-    private func row(_ e: CalendarEvent) -> some View {
-        let entry = sync.entry(id: e.activityID)
-        let name = e.title.isEmpty ? (entry?.name ?? "Activity") : e.title
-        return Button { if let entry { start(RunPlan(entry: entry, minutes: e.minutes)) } } label: {
-            HStack(spacing: Space.s2) {
-                Text(e.time).font(tokens.captionStrong).monospacedDigit()
-                Capsule().fill(Color(hex: entry?.gradient.top ?? "#2a6f6f")).frame(width: 3, height: 28)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(name).font(tokens.body).lineLimit(1)
-                    Text("\(e.minutes) min").font(tokens.caption).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, Space.s2)
-            .frame(minHeight: tokens.tapTarget)
-            .background(Color.secondary.opacity(0.2),
-                        in: RoundedRectangle(cornerRadius: tokens.controlRadius, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(entry == nil)
-        .accessibilityLabel("Start \(name) at \(e.time)")
     }
 }
 
@@ -174,6 +154,7 @@ private struct WatchCalendarPage: View {
 private struct WatchActivitiesPage: View {
     let sync: PlanSync
     let tokens: Tokens
+    let open: (WatchPlanPage) -> Void
     let start: (RunPlan) -> Void
     private let columns = [GridItem(.flexible(), spacing: 5), GridItem(.flexible(), spacing: 5)]
 
@@ -190,6 +171,7 @@ private struct WatchActivitiesPage: View {
                         }
                     }
                 }
+                WatchPill("New activity", tokens) { open(.activity(nil)) }
             }
             .padding(.horizontal, Space.s1)
         }
@@ -270,14 +252,21 @@ private struct WatchProgressPage: View {
     }
 }
 
-/// The few settings that belong on the wrist. The rest is on the iPhone.
+/// Planning and logging, then the few settings that belong on the wrist.
 private struct WatchMorePage: View {
+    let sync: PlanSync
     let tokens: Tokens
+    let open: (WatchPlanPage) -> Void
     @AppStorage("run.cartoon") private var cartoon = true
 
     var body: some View {
         ScrollView {
             VStack(spacing: Space.s2) {
+                WatchRow("Schedule an activity", tokens) { open(.event(EventDraft(day: WatchDay.today()))) }
+                WatchRow("New activity", tokens) { open(.activity(nil)) }
+                WatchRow("My activities", detail: sync.customs.isEmpty ? "None yet" : "\(sync.customs.count)", tokens) { open(.mine) }
+                WatchRow("Log an activity", detail: "Already did one", tokens) { open(.pickToLog) }
+                WatchRow("Month calendar", tokens) { open(.month) }
                 Toggle("Animated figures", isOn: $cartoon)
                     .font(tokens.body)
                     .padding(.horizontal, Space.s3)
@@ -285,7 +274,7 @@ private struct WatchMorePage: View {
                     .background(Color.secondary.opacity(0.2),
                                 in: RoundedRectangle(cornerRadius: tokens.controlRadius, style: .continuous))
                 WatchFact("Max heart rate", "\(WatchWorkout.maxHeartRate)", tokens)
-                Text("Schedules, your own activities and other settings come from the iPhone.")
+                Text("Other settings are on the iPhone. What you plan here shows there too.")
                     .font(tokens.caption).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }

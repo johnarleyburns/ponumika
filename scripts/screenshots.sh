@@ -80,6 +80,9 @@ data=$(xcrun simctl get_app_container "$udid" $id data)
 xcrun simctl terminate "$udid" $id 2>/dev/null || true
 echo '{"days":[{"day":20000,"items":[{"exerciseID":"Dumbbell_Step_Ups","name":"Dumbbell Step Ups","sets":3,"reps":[8,12],"restSeconds":90,"isTimed":false,"done":[],"note":""}],"last":{"Dumbbell_Step_Ups":{"reps":9,"weight":45}}}]}' \
   > "$data/Library/Application Support/synced-strength.json"
+echo '[{"id":"e1","activityID":"yoga","title":"","time":"18:00","minutes":30,"repeatRule":"weekly","weekdays":[0,1,2,3,4,5,6],"skipped":[],"note":"Bring the mat"},{"id":"e2","activityID":"str","title":"","time":"07:30","minutes":45,"repeatRule":"daily","weekdays":[],"skipped":[],"note":""}]' \
+  > "$data/Library/Application Support/synced-events.json"
+for p in form show activity mine log month; do shot "watch-plan-$p" -shot.plan $p; done
 n=0; for p in today calendar activities progress more; do shot "watch-$p" -shot.page $n; n=$((n+1)); done
 for a in med box yoga str walk; do shot "watch-run-$a" -shot.run $a; done
 ;;

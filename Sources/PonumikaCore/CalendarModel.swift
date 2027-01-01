@@ -56,6 +56,15 @@ public struct ISODay: Sendable, Equatable, Hashable, Comparable, Codable, Custom
         }
         return ISODay(year: y, month: m, day: d)!
     }
+
+    public var firstOfMonth: ISODay { adding(days: 1 - day) }
+
+    /// This month's days under Monday to Sunday, with empty places before the first.
+    public var monthGrid: [ISODay?] {
+        let first = firstOfMonth
+        let empty = [ISODay?](repeating: nil, count: (first.weekday + 6) % 7)
+        return empty + (0..<ISODay.daysIn(year: year, month: month)).map { first.adding(days: $0) }
+    }
 }
 
 public enum Repeat: String, Sendable, Equatable, Codable {
