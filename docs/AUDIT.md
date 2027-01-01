@@ -106,3 +106,20 @@ Findings against `docs/DESIGN_SYSTEM.md` before this change, and what was done. 
 | Watch history on the iPhone | Added: every finished Watch activity (and its route) is sent to the iPhone and added to its history once; nothing existing is changed. Progress lists outdoor activities with a route map, distance, pace, climb and descent. Unverified on a device. |
 | Heart rate and Apple Health (Watch) | Added for every exercise: live heart rate as a number, average and highest in the summary and history, a Health workout (outdoors with its route), paused and ended with the activity, and a leftover session closed at launch. Refusing Health changes nothing else. Unverified on a device. Not yet: zones and the Max heart rate setting, heart rate on the iPhone run screen. |
 | Data import | Added (More, Data and export): reads an exported history file, shows how many sessions are new, and adds only those after you confirm. Nothing existing changes. Routes are not in the export file yet. |
+
+## Visual audit against the live prototype (2026-12-31)
+
+Earlier rows were checked against pictures from 2026-12-18, before the calm pass. These pages were rebuilt from the live prototype (`prototype/shots/calm`):
+
+| Page | Was wrong | Now |
+|---|---|---|
+| Figures | Hard, jagged edges; solid black heads; yoga had no arms or legs; run figures on a cream box | Re-rendered with smooth, see-through edges and the right pose; the activity's colour behind the moving figure |
+| Today | Old layout with five labels | Date, greeting, one card (figure, name, length, Start), two ideas, All activities; why, something else and options behind three buttons; long press for options; one tap starts |
+| Options | Missing | Figure, Length, With, More options, Start |
+| Run | Name in the bar, orange clock, source text inline | Clock, figure, one line with its source behind a button, Pause, End; driving shows its figure |
+| Summary | Missing | Figure, "Nice.", time, Done |
+| Progress | Group donut, every activity listed | Ring per activity with the total, rows only for what you did, a page per activity |
+| More | Long list | Find and six doors |
+| Calendar | Text only when empty, oversized plus | Figure and "Nothing planned", small plus |
+
+Differences kept on purpose: system background colours, darker colours only where white words sit (contrast), no rows for features that do not exist yet (Awards, Tests, Listening, Readiness, Goals, Race plan, Audiobooks, Podcasts, Radio, Language). Strength, yoga and boxing still open on their own setup page and keep the older run layout.

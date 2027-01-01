@@ -1,29 +1,37 @@
 import SwiftUI
 import PonumikaCore
 
-/// Today, as in the web prototype: the date and greeting, one suggestion with a
-/// white Start and "Something else", what you have done today, then two more
-/// ideas and "See all" for every activity under its heading.
+/// Today, as in the web prototype's calm design (prototype/src/calm.js): the date and a
+/// greeting, one card with the figure, a name, a length and one Start, two more ideas,
+/// and "All activities". Why, something else and options sit behind three small buttons;
+/// a long press on any activity opens its options.
 struct TodayView: View {
     let history: HistoryStore
     let customs: CustomActivityStore
-    @State private var running: RunPlan?
-    @State private var preferredMinutes: Int?
+    let openProgress: () -> Void
+    @State private var running: Launch?
+    @State private var options: CatalogEntry?
+    /// Opened once the options sheet has gone.
+    @State private var afterOptions: Launch?
     @State private var skip = 0
     @State private var showAll = false
     @State private var showWhy = false
-
     @Environment(\.horizontalSizeClass) private var sizeClass
+
+    struct Launch: Identifiable {
+        let id = UUID()
+        let plan: RunPlan
+        var skipSetup = true
+    }
 
     /// Two tiles across on iPhone, four on iPad.
     private var columns: [GridItem] {
-        let gap = Space.s3
-        return Array(repeating: GridItem(.flexible(), spacing: gap), count: sizeClass == .regular ? 4 : 2)
+        Array(repeating: GridItem(.flexible(), spacing: Space.s3), count: sizeClass == .regular ? 4 : 2)
     }
 
-    private func open(_ entry: CatalogEntry, minutes: Int? = nil, openEnded: Bool = false) {
-        preferredMinutes = minutes
-        running = RunPlan(entry: entry, minutes: minutes, openEnded: openEnded)
+    /// One tap starts with the remembered length, the suggested one, or the usual one.
+    private func start(_ entry: CatalogEntry, suggested: Int? = nil) {
+        running = Launch(plan: RememberedLength.plan(for: entry, suggested: suggested))
     }
 
     var body: some View {
@@ -32,162 +40,227 @@ struct TodayView: View {
             let ranked = SuggestionEngine.ranked(now: now, history: history.records)
             let pick = ranked.isEmpty ? nil : ranked[skip % min(ranked.count, 6)]
             let others = ranked.filter { $0.activityID != pick?.activityID }.prefix(2)
+                .compactMap { ActivityCatalog.entry(id: $0.activityID) }
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s4) {
                     header(tk, now: now)
                     if let pick, let entry = ActivityCatalog.entry(id: pick.activityID) {
-                        HeroCard(entry: entry, suggestion: pick, tokens: tk,
-                                 start: { open(entry, minutes: pick.minutes) },
-                                 why: { showWhy = true },
-                                 next: { skip += 1 })
+                        hero(entry, pick, tk)
                     }
-                    soFar(tk, now: now)
-                    HStack {
-                        Text("OR CHOOSE ANYTHING").font(tk.captionStrong).foregroundStyle(.secondary)
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer()
-                        Button(showAll ? "Show less" : "See all \(ActivityCatalog.all.count + customs.items.count)") { showAll.toggle() }
-                            .font(tk.captionStrong)
-                            .frame(minHeight: tk.tapTarget)
-                    }
-                    .padding(.top, Space.s2)
                     if showAll {
-                        ForEach(ActivityCatalog.groups) { section in
-                            let mine = customs.items.filter { $0.category == section.group }
-                            Text(section.group.title.uppercased())
-                                .font(tk.captionStrong)
-                                .foregroundStyle(.secondary)
-                                .accessibilityAddTraits(.isHeader)
-                            LazyVGrid(columns: columns, spacing: Space.s3) {
-                                ForEach(section.entries) { entry in
-                                    ActivityTile(entry: entry, tokens: tk) { open(entry) }
-                                }
-                                ForEach(mine) { a in
-                                    ActivityTile(entry: a.entry, tokens: tk) { open(a.entry, minutes: a.minutes, openEnded: a.openEnded) }
-                                }
-                            }
-                        }
+                        everything(tk)
                     } else {
                         LazyVGrid(columns: columns, spacing: Space.s3) {
-                            ForEach(Array(others), id: \.activityID) { s in
-                                if let entry = ActivityCatalog.entry(id: s.activityID) {
-                                    ActivityTile(entry: entry, tokens: tk) { open(entry) }
-                                }
-                            }
+                            ForEach(others) { tile($0, tk) }
                         }
                     }
+                    footer(tk, now: now)
                 }
-                .padding(.horizontal, Space.s4)
+                .padding(.horizontal, Space.s5)
                 .padding(.bottom, Space.s6)
                 .frame(maxWidth: tk.contentWidth)
                 .frame(maxWidth: .infinity)
             }
             .background(Color(.systemGroupedBackground).ignoresSafeArea())
-            .fullScreenCover(item: $running) { plan in
-                RunDestination(plan: plan, history: history, preferredMinutes: preferredMinutes)
+            #if DEBUG
+            .onAppear {
+                let d = UserDefaults.standard
+                if let id = d.string(forKey: "shot.run"), running == nil, let e = ActivityCatalog.entry(id: id) { start(e) }
+                if let id = d.string(forKey: "shot.options") { options = ActivityCatalog.entry(id: id) }
+                if d.bool(forKey: "shot.all") { showAll = true }
+            }
+            #endif
+            .fullScreenCover(item: $running) { l in
+                RunDestination(plan: l.plan, history: history, skipSetup: l.skipSetup)
             }
             .sheet(isPresented: $showWhy) {
-                WhySheet(suggestion: pick, tokens: tk)
-                    .presentationDetents([.medium])
+                WhySheet(suggestion: pick, tokens: tk).presentationDetents([.medium])
+            }
+            .sheet(item: $options, onDismiss: {
+                running = afterOptions
+                afterOptions = nil
+            }) { entry in
+                OptionsSheet(entry: entry) { afterOptions = $0 }
+                    .presentationDetents([.medium, .large])
             }
         }
     }
 
     private func header(_ tk: Tokens, now: Date) -> some View {
-        let hour = Calendar.current.component(.hour, from: now)
-        return VStack(alignment: .leading, spacing: Space.s1) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(now, format: .dateTime.weekday(.wide).month(.wide).day())
-                .font(tk.captionStrong)
-                .textCase(.uppercase)
-                .foregroundStyle(.secondary)
-            Text(Greeting.text(hour: hour))
+                .font(tk.caption).foregroundStyle(.secondary)
+            Text(Greeting.text(hour: Calendar.current.component(.hour, from: now)))
                 .font(tk.title)
                 .accessibilityAddTraits(.isHeader)
-            Text(SuggestionEngine.contextLine(now: now, history: history.records))
-                .font(tk.body)
-                .foregroundStyle(.secondary)
         }
         .padding(.top, Space.s4)
     }
 
-    private func soFar(_ tk: Tokens, now: Date) -> some View {
-        let today = history.records.filter { Calendar.current.isDate($0.startedAt, inSameDayAs: now) }
-        return VStack(alignment: .leading, spacing: Space.s2) {
-            Text("TODAY SO FAR").font(tk.captionStrong).foregroundStyle(.secondary)
+    private func hero(_ entry: CatalogEntry, _ pick: Suggestion, _ tk: Tokens) -> some View {
+        FigureCard(entry: entry, title: entry.name, line: length(entry, pick), headroom: Space.s5, tokens: tk) {
+            Button { start(entry, suggested: pick.minutes) } label: {
+                Text("Start").font(tk.bodyStrong)
+                    .foregroundStyle(tk.inkOnWhite(for: entry))
+                    .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
+                    .background(tk.onGradient, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Start \(pick.title)")
+            .padding(.top, Space.s3)
+        }
+        .overlay(alignment: .topTrailing) {
+            HStack(spacing: 0) {
+                tool("info.circle", "Why this", tk) { showWhy = true }
+                tool("arrow.left.arrow.right", "Something else", tk) { skip += 1 }
+                tool("ellipsis", "Options", tk) { options = entry }
+            }
+            .padding(Space.s2)
+        }
+    }
+
+    private func length(_ entry: CatalogEntry, _ pick: Suggestion) -> String? {
+        if entry.id == "str" { return nil }
+        return RememberedLength.stored(entry.id) == -1 ? "Until you end" : "\(pick.minutes) min"
+    }
+
+    private func tool(_ symbol: String, _ label: String, _ tk: Tokens, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(tk.body)
+                .foregroundStyle(tk.onGradient)
+                .frame(width: 36, height: 36)
+                .background(.black.opacity(0.28), in: Circle())
+                .frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private func everything(_ tk: Tokens) -> some View {
+        ForEach(ActivityCatalog.groups) { section in
+            Text(section.group.title.uppercased())
+                .font(tk.captionStrong).foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Space.s2) {
-                    if today.isEmpty {
-                        chip(tk, title: "Nothing yet today", detail: "your first one counts", done: false)
-                    }
-                    ForEach(today) { r in
-                        chip(tk, title: ActivityCatalog.entry(id: r.activityID)?.name ?? customs.entry(id: r.activityID)?.name ?? "Activity",
-                             detail: "\(max(1, r.seconds / 60)) min", done: true)
-                    }
+            LazyVGrid(columns: columns, spacing: Space.s3) {
+                ForEach(section.entries) { tile($0, tk) }
+                ForEach(customs.items.filter { $0.category == section.group }) { a in
+                    ActivityTile(entry: a.entry, tokens: tk) {
+                        running = Launch(plan: RunPlan(entry: a.entry, minutes: a.minutes, openEnded: a.openEnded))
+                    } options: { options = a.entry }
                 }
             }
         }
     }
 
-    private func chip(_ tk: Tokens, title: String, detail: String, done: Bool) -> some View {
-        HStack(spacing: Space.s1) {
-            if done { Image(systemName: "checkmark").foregroundStyle(tk.accent) }
-            Text(title).font(tk.captionStrong)
-            Text(detail).font(tk.caption).foregroundStyle(.secondary)
+    private func tile(_ entry: CatalogEntry, _ tk: Tokens) -> some View {
+        ActivityTile(entry: entry, tokens: tk) { start(entry) } options: { options = entry }
+    }
+
+    private func footer(_ tk: Tokens, now: Date) -> some View {
+        let seconds = history.records.filter { Calendar.current.isDate($0.startedAt, inSameDayAs: now) }
+            .reduce(0) { $0 + $1.seconds }
+        return HStack {
+            Button(showAll ? "Show less" : "All activities") { showAll.toggle() }
+                .frame(minHeight: tk.tapTarget)
+            Spacer()
+            if seconds > 0 {
+                Button("\(max(1, seconds / 60)) min today", action: openProgress)
+                    .frame(minHeight: tk.tapTarget)
+            }
         }
-        .padding(.horizontal, Space.s3)
-        .frame(minHeight: tk.compactHeight)
-        .background(Color(.secondarySystemGroupedBackground), in: Capsule())
-        .accessibilityElement(children: .combine)
+        .font(tk.captionStrong)
+        .foregroundStyle(tk.accent)
+        .padding(.horizontal, Space.s2)
     }
 }
 
-/// The one suggestion: what, why, a white Start and "Something else".
-private struct HeroCard: View {
+/// The length kept from last time ("setup.length.<id>": minutes, or -1 for "until I end").
+enum RememberedLength {
+    static func key(_ id: String) -> String { "setup.length.\(id)" }
+
+    static func stored(_ id: String) -> Int { UserDefaults.standard.integer(forKey: key(id)) }
+
+    static func plan(for entry: CatalogEntry, suggested: Int? = nil) -> RunPlan {
+        let kept = stored(entry.id)
+        if kept == -1 { return RunPlan(entry: entry, openEnded: true) }
+        return RunPlan(entry: entry, minutes: suggested ?? (kept > 0 ? kept : nil))
+    }
+}
+
+/// Options, as in the prototype: the figure, a length, what to listen to, and Start.
+/// Everything else is behind "More options".
+struct OptionsSheet: View {
     let entry: CatalogEntry
-    let suggestion: Suggestion
-    let tokens: Tokens
-    let start: () -> Void
-    let why: () -> Void
-    let next: () -> Void
+    let open: (TodayView.Launch) -> Void
+    @State private var length: Int
+    @AppStorage("run.music") private var music = false
+    @Environment(\.dismiss) private var dismiss
+
+    init(entry: CatalogEntry, open: @escaping (TodayView.Launch) -> Void) {
+        self.entry = entry
+        self.open = open
+        let kept = RememberedLength.stored(entry.id)
+        _length = State(initialValue: kept != 0 ? kept : ActivityCatalog.defaultMinutes(for: entry.id))
+    }
+
+    private var hasLength: Bool { entry.mode != .voice && !["str", "yoga", "box", "med"].contains(entry.id) }
+
+    /// The usual lengths, plus whatever is kept when it is another one.
+    private var lengths: [Int] {
+        let usual = [15, 30, 45, 60]
+        return (length > 0 && !usual.contains(length) ? (usual + [length]).sorted() : usual) + [-1]
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.s2) {
-            Text("SUGGESTED FOR YOU").font(tokens.captionStrong).foregroundStyle(tokens.onGradientSecondary)
-            Text(suggestion.title).font(tokens.title).foregroundStyle(tokens.onGradient)
-            Text(suggestion.why).font(tokens.caption).foregroundStyle(tokens.onGradientSecondary)
-            ActivityFigure(id: entry.figureID)
-                .frame(maxWidth: .infinity)
-                .frame(height: 150 * tokens.scale)
-                .accessibilityHidden(true)
-            Button(action: why) {
-                Text("Why this? No source yet.").font(tokens.caption)
-                    .frame(minHeight: tokens.tapTarget, alignment: .leading)
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(tokens.onGradientSecondary)
-            HStack(spacing: Space.s4) {
-                // The prototype's hero button: white capsule, dark label (always readable on the gradient).
-                Button(action: start) {
-                    Text("Start").font(tokens.bodyStrong)
-                        .frame(maxWidth: .infinity, minHeight: tokens.ctaHeight)
+        withTokens { tk in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.s3) {
+                    FigureCard(entry: entry, title: entry.name, figureWidth: 110, tokens: tk)
+                    if hasLength {
+                        Text("Length").font(tk.captionStrong).foregroundStyle(.secondary)
+                        Picker("Length", selection: $length) {
+                            ForEach(lengths, id: \.self) { m in
+                                Text(m == -1 ? "∞" : "\(m)")
+                                    .accessibilityLabel(m == -1 ? "Until I end" : "\(m) minutes").tag(m)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .onChange(of: length) { _, new in
+                            UserDefaults.standard.set(new, forKey: RememberedLength.key(entry.id))
+                        }
+                    }
+                    if entry.mode != .voice {
+                        Text("With").font(tk.captionStrong).foregroundStyle(.secondary)
+                        Picker("With", selection: $music) {
+                            Text("Music").tag(true)
+                            Text("Quiet").tag(false)
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                    if !RunSetup.choices(for: entry.id).isEmpty {
+                        Button("More options") { leave(skipSetup: false) }
+                            .font(tk.bodyStrong).foregroundStyle(tk.accent)
+                            .frame(maxWidth: .infinity, minHeight: tk.tapTarget)
+                    }
+                    Button { leave(skipSetup: true) } label: {
+                        Text("Start").font(tk.bodyStrong)
+                            .foregroundStyle(Color(.systemBackground))
+                            .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
+                            .background(tk.accent, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Start \(entry.name)")
                 }
-                .buttonStyle(.glassProminent)
-                .tint(.white)
-                .foregroundStyle(Color(hex: "#0d2330"))
-                .accessibilityLabel("Start \(suggestion.title)")
-                Button(action: next) {
-                    Text("Something else").font(tokens.bodyStrong).underline()
-                        .frame(minHeight: tokens.tapTarget)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(tokens.onGradient)
+                .padding(Space.s4)
             }
         }
-        .padding(Space.s4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tokens.gradient(for: entry),
-                    in: RoundedRectangle(cornerRadius: tokens.cardRadius, style: .continuous))
+    }
+
+    private func leave(skipSetup: Bool) {
+        let plan = RememberedLength.plan(for: entry, suggested: hasLength && length > 0 ? length : nil)
+        open(TodayView.Launch(plan: plan, skipSetup: skipSetup))
+        dismiss()
     }
 }
 
@@ -218,30 +291,38 @@ private struct WhySheet: View {
     }
 }
 
+/// A square with the figure and the name. Tap to start, press and hold for options.
 private struct ActivityTile: View {
     let entry: CatalogEntry
     let tokens: Tokens
     let action: () -> Void
+    let options: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            ZStack(alignment: .bottomLeading) {
-                tokens.gradient(for: entry)
-                ActivityFigure(id: entry.figureID)
-                    .padding(.horizontal, Space.s3)
-                    .padding(.top, Space.s3)
-                    .padding(.bottom, Space.s6)
-                LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: .center, endPoint: .bottom)
-                Text(entry.name)
-                    .font(tokens.bodyStrong)
-                    .foregroundStyle(tokens.onGradient)
-                    .padding(Space.s3)
-            }
-            .aspectRatio(1, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: tokens.cardRadius, style: .continuous))
+        ZStack(alignment: .bottomLeading) {
+            LinearGradient(colors: [Color(hex: entry.gradient.top), Color(hex: entry.gradient.bottom)],
+                           startPoint: .top, endPoint: .bottom)
+            ActivityFigure(id: entry.figureID)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.top, Space.s1)
+                .padding(.bottom, Space.s6)
+            LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom)
+            Text(entry.name)
+                .font(tokens.bodyStrong)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .foregroundStyle(tokens.onGradient)
+                .padding(Space.s3)
         }
-        .buttonStyle(.plain)
+        .aspectRatio(1, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: tokens.cardRadius, style: .continuous))
+        .contentShape(Rectangle())
+        .onTapGesture(perform: action)
+        .onLongPressGesture(minimumDuration: 0.48, perform: options)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(entry.name)
         .accessibilityHint(entry.summary)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, action)
+        .accessibilityAction(named: "Options", options)
     }
 }

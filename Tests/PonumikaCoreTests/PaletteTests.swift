@@ -78,4 +78,16 @@ import Testing
     @Test func malformedHexIsReturnedUnchanged() {
         #expect(Legibility.readable("zzz") == "zzz")
     }
+
+    @Test func heroWordsAreReadableAndTheTopKeepsItsColour() {
+        for entry in ActivityCatalog.all {
+            let stops = Legibility.heroStops(top: entry.gradient.top, bottom: entry.gradient.bottom)
+            #expect(stops.first?.hex == entry.gradient.top)
+            for stop in stops.dropFirst() {
+                #expect(Contrast.ratio("#ffffff", stop.hex) >= 4.5, "\(entry.id)")
+                #expect(Legibility.secondaryRatio(on: stop.hex) >= 4.5, "\(entry.id)")
+            }
+        }
+        #expect(Legibility.mix("#000000", "#ffffff", 0.5) == "#808080")
+    }
 }

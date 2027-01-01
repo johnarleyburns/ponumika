@@ -2,21 +2,15 @@ import SwiftUI
 import PonumikaCore
 import PonumikaExercises
 
-/// Settings, as in the prototype: Units, Coaching, Training equipment, Meditation, Progress, Sound.
-struct SettingsView: View {
+/// Preferences, as in the prototype: units, training equipment, meditation.
+struct PreferencesView: View {
     @AppStorage("units.weight") private var unitRaw = WeightUnit.lb.rawValue
-    @AppStorage("coach.style") private var styleRaw = CoachingStyle.full.rawValue
-    @AppStorage("coach.speed") private var speed = 0.95
     @AppStorage("equip.selected") private var equipment = ""
     @AppStorage("med.guided") private var medGuided = true
     @AppStorage("med.interval") private var medInterval = 0
-    @AppStorage("progress.wakingHours") private var waking = 16
-    @AppStorage("sfx.off") private var sfxOff = false
     private let library = try? ExerciseLibrary.bundled()
 
-    private var selected: Set<String> {
-        get { Set(equipment.split(separator: ",").map(String.init)) }
-    }
+    private var selected: Set<String> { Set(equipment.split(separator: ",").map(String.init)) }
 
     private func toggle(_ type: String) {
         var s = selected
@@ -33,32 +27,14 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                 }
-                Section {
-                    Picker("Tips", selection: $styleRaw) {
-                        ForEach(CoachingStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
-                    }
-                    Picker("Voice speed", selection: $speed) {
-                        Text("Slow").tag(0.85)
-                        Text("Normal").tag(0.95)
-                        Text("Fast").tag(1.1)
-                    }
-                } header: {
-                    Text("Coaching")
-                } footer: {
-                    Text("Safety only plays just the cues that prevent injury or loss of focus.")
-                }
                 if let library {
                     Section {
                         NavigationLink {
                             EquipmentList(types: library.equipmentTypes.filter { $0 != "body only" },
                                           selected: selected, toggle: toggle)
                         } label: {
-                            HStack {
-                                Text("Equipment").font(tk.body)
-                                Spacer()
-                                Text(selected.isEmpty ? "Everything" : "\(selected.count) selected")
-                                    .font(tk.body).foregroundStyle(.secondary)
-                            }
+                            DoorLabel(symbol: "dumbbell", title: "Equipment",
+                                      detail: selected.isEmpty ? "Everything" : "\(selected.count) selected", tokens: tk)
                         }
                     } header: {
                         Text("Training")
@@ -77,35 +53,85 @@ struct SettingsView: View {
                         }
                     }
                 }
+            }
+            .font(tk.body)
+            .navigationTitle("Preferences")
+        }
+    }
+}
+
+/// How much the coach says, and how fast.
+struct CoachingSettingsView: View {
+    @AppStorage("coach.style") private var styleRaw = CoachingStyle.full.rawValue
+    @AppStorage("coach.speed") private var speed = 0.95
+    @AppStorage("run.voice") private var voice = true
+
+    var body: some View {
+        withTokens { tk in
+            List {
                 Section {
-                    Stepper(value: $waking, in: 8...20) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("Waking hours per day: \(waking)").font(tk.body)
-                            Text("Used for the Uncategorized slice").font(tk.caption).foregroundStyle(.secondary)
-                        }
+                    Picker("Tips", selection: $styleRaw) {
+                        ForEach(CoachingStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                    }
+                } footer: {
+                    Text("Safety only plays just the cues that prevent injury or loss of focus.")
+                }
+                Section("Voice") {
+                    Toggle("Voice guidance", isOn: $voice)
+                    Picker("Voice speed", selection: $speed) {
+                        Text("Slow").tag(0.85)
+                        Text("Normal").tag(0.95)
+                        Text("Fast").tag(1.1)
+                    }
+                }
+            }
+            .font(tk.body)
+            .navigationTitle("Tips and voice")
+        }
+    }
+}
+
+/// Music and the sounds that mark a start, a change and the end.
+struct SoundSettingsView: View {
+    @AppStorage("run.music") private var music = false
+    @AppStorage("music.style") private var musicStyle = "auto"
+    @AppStorage("sfx.off") private var sfxOff = false
+
+    var body: some View {
+        withTokens { tk in
+            List {
+                Section {
+                    Toggle("Music from archive.org", isOn: $music)
+                    Picker("Music style", selection: $musicStyle) {
+                        Text("Automatic").tag("auto")
+                        ForEach(MusicStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
                     }
                 } header: {
-                    Text("Progress")
+                    Text("Music")
+                } footer: {
+                    Text("Public domain, CC0 and CC BY music only, streamed when you start.")
                 }
                 Section {
                     Toggle("Cue sounds", isOn: Binding(get: { !sfxOff }, set: { sfxOff = !$0 }))
                     ForEach(SoundSample.all) { s in
                         Button { SoundPlayer.shared.play(.start, activityID: s.activityID, ignoringMute: true) } label: {
                             HStack {
-                                Text(s.name).font(tk.body)
+                                Text(s.name)
                                 Spacer()
-                                Text("Play").font(tk.caption).foregroundStyle(.secondary)
+                                Image(systemName: "play.fill").foregroundStyle(tk.accent).accessibilityHidden(true)
                             }
                         }
                         .foregroundStyle(.primary)
+                        .accessibilityLabel("Play \(s.name)")
                     }
                 } header: {
-                    Text("Sound")
+                    Text("Cues")
                 } footer: {
-                    Text("Each activity has its own sound. No sound? Turn off the silent switch and raise the media volume.")
+                    Text("No sound? Turn off the silent switch and raise the media volume.")
                 }
             }
-            .navigationTitle("Settings")
+            .font(tk.body)
+            .navigationTitle("Sound")
         }
     }
 }

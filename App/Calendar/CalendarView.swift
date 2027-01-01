@@ -54,14 +54,20 @@ struct CalendarView: View {
                         Spacer()
                         Button { adding = true } label: {
                             Image(systemName: "plus").font(tk.bodyStrong)
-                                .frame(width: tk.ctaHeight, height: tk.ctaHeight)
+                                .frame(width: tk.tapTarget, height: tk.tapTarget)
+                                .foregroundStyle(Color(.systemBackground))
+                                .background(tk.accent, in: RoundedRectangle(cornerRadius: tk.controlRadius, style: .continuous))
                         }
-                        .buttonStyle(.glassProminent)
-                        .tint(tk.accent)
+                        .buttonStyle(.plain)
                         .accessibilityLabel("Add an activity")
                     }
                     if todays.isEmpty {
-                        Text("Nothing planned.").font(tk.body).foregroundStyle(.secondary)
+                        VStack(spacing: Space.s2) {
+                            if let yoga = ActivityCatalog.entry(id: "yoga") { ActivityThumb(entry: yoga, tokens: tk, size: 120) }
+                            Text("Nothing planned").font(tk.body).foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, Space.s5)
                     } else {
                         VStack(spacing: 0) {
                             ForEach(Array(todays.enumerated()), id: \.element.id) { i, e in
@@ -101,7 +107,8 @@ struct CalendarView: View {
         return HStack {
             Button { shift(-1) } label: { Image(systemName: "chevron.left").frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget) }
                 .accessibilityLabel("Previous month")
-            Text(date.formatted(.dateTime.month(.wide).year())).font(tk.bodyStrong)
+            Text(date.formatted(.dateTime.month(.wide).year())).font(tk.bodyStrong).foregroundStyle(Color.primary)
+                .frame(minWidth: 150 * tk.scale)
             Button { shift(1) } label: { Image(systemName: "chevron.right").frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget) }
                 .accessibilityLabel("Next month")
             Spacer()
@@ -136,7 +143,7 @@ struct CalendarView: View {
                 Circle().frame(width: Space.s1, height: Space.s1).opacity(busy ? 1 : 0).accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, minHeight: tk.tapTarget + Space.s1)
-            .foregroundStyle(on ? Color.white : Color.primary)
+            .foregroundStyle(on ? Color(.systemBackground) : Color.primary)
             .background(on ? tk.accent : Color.clear,
                         in: RoundedRectangle(cornerRadius: tk.controlRadius, style: .continuous))
         }

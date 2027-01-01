@@ -87,6 +87,22 @@ public enum Legibility {
         Contrast.ratio("#ffffff", hex) >= minimum && secondaryRatio(on: hex) >= minimum
     }
 
+    /// A point between two colours, `amount` of the way to the second.
+    public static func mix(_ a: String, _ b: String, _ amount: Double) -> String {
+        guard let x = Contrast.channels(a), let y = Contrast.channels(b) else { return a }
+        func at(_ p: Double, _ q: Double) -> Int { Int((p + (q - p) * amount).rounded()) }
+        return String(format: "#%02x%02x%02x", at(x.0, y.0), at(x.1, y.1), at(x.2, y.2))
+    }
+
+    /// Where a hero card's words begin, from its top.
+    public static let heroTextStart = 0.55
+
+    /// A hero card: the activity's own colour behind the figure, as in the prototype,
+    /// and readable colours from where the words begin.
+    public static func heroStops(top: String, bottom: String) -> [(hex: String, location: Double)] {
+        [(top, 0), (readable(mix(top, bottom, heroTextStart)), heroTextStart), (readable(bottom), 1)]
+    }
+
     public static func readable(_ hex: String) -> String {
         guard let c = Contrast.channels(hex) else { return hex }
         if passes(hex) { return hex }

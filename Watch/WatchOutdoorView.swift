@@ -117,7 +117,7 @@ struct WatchOutdoorView: View {
                 .accessibilityValue(ClockText.spoken(seconds: seconds))
                 .accessibilityAddTraits(.updatesFrequently)
                 HStack(spacing: Space.s2) {
-                    ActivityFigure(id: plan.entry.figureID, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date))
+                    SceneFigure(entry: plan.entry, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date), tokens: tk)
                         .frame(height: 44)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(unit.distance(recorder.track.distanceMeters)).font(tk.bodyStrong).monospacedDigit()
