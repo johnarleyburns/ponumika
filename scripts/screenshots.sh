@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out="${1:-build/shots}"; mkdir -p "$out"
+command -v xcodegen >/dev/null || brew install xcodegen >/dev/null
 bash scripts/generate-project.sh >/dev/null
 udid=$(xcrun simctl list devices available -j | python3 -c '
 import json,sys
