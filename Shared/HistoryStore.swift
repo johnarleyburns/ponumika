@@ -30,6 +30,21 @@ final class HistoryStore {
         return add(r)
     }
 
+    /// Adds imported sessions in one save. Returns whether they are on disk.
+    func add(contentsOf new: [RunRecord]) -> Bool {
+        let known = Set(records.map(\.id))
+        let before = records
+        records.append(contentsOf: new.filter { !known.contains($0.id) })
+        do {
+            try storage.save(records)
+            WidgetSnapshotWriter.refresh(records: records)
+            return true
+        } catch {
+            records = before
+            return false
+        }
+    }
+
     /// Adds a finished record once; a second copy of the same one changes nothing.
     /// Returns whether history on disk now holds it.
     @discardableResult
