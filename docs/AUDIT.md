@@ -149,4 +149,7 @@ Today uses the prototype's wide card; tiles fit to the width. Opening with the s
 The iPhone calendar gained notes, "Skip this day" beside "Delete every day", and times as the device writes them.
 
 ## Audiobooks
-**Built**: Library, Audiobooks: LibriVox search and most heard, parts, exact resume per book, speed, 15 second skips, sleep timer, lock-screen and headphone controls, plays with the screen locked. "Audiobook" is a choice beside Music for activities. Not yet: bookmarks, your own files, Read with AI, podcasts, radio.
+**Built**: Library, Audiobooks: LibriVox search and most heard, parts, exact resume per book, speed, 15 second skips, sleep timer, lock-screen and headphone controls, plays with the screen locked. "Audiobook" is a choice beside Music for activities. Not yet: bookmarks, your own files, Read with AI, radio.
+
+## Podcasts
+**Built**: Library, Podcasts: search Apple's public directory (no account, no key), add any feed address, follow shows, newest episodes from the show's own feed. Episodes use the audiobook player, so they have exact resume, speed, sleep timer and lock-screen controls. "Podcast" is a choice for activities. Not yet: downloads for offline, new-episode notices.

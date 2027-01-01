@@ -17,6 +17,7 @@ struct RunView: View {
     @AppStorage("run.voice") private var voice = true
     @AppStorage("run.music") private var music = false
     @AppStorage("run.book") private var book = false
+    @AppStorage("run.podcast") private var podcast = false
     @AppStorage("music.style") private var musicStyle = "auto"
     @AppStorage("coach.style") private var styleRaw = CoachingStyle.full.rawValue
     @AppStorage("med.guided") private var medGuided = true
@@ -49,8 +50,8 @@ struct RunView: View {
             setScreenStaysOn(true)
             SoundPlayer.shared.play(.start, activityID: plan.entry.id)
             if speaks, let first = guidance.schedule.current(elapsed: 0) { Speaker.shared.say(first.tip.text) }
-            if plan.entry.mode != .voice, RunAudio.current == .book {
-                BookPlayer.shared.resumeLatest()
+            if plan.entry.mode != .voice, let spoken = RunAudio.current.spoken {
+                BookPlayer.shared.resumeLatest(spoken)
             } else if music, plan.entry.mode != .voice {
                 MusicPlayer.shared.volume = speaks ? 0.5 : 1
                 Task { await MusicPlayer.shared.start(style: MusicStyle(rawValue: musicStyle)
@@ -61,7 +62,7 @@ struct RunView: View {
             setScreenStaysOn(false)
             Speaker.shared.stop()
             MusicPlayer.shared.stop()
-            if RunAudio.current == .book { BookPlayer.shared.pause() }
+            if RunAudio.current.spoken != nil { BookPlayer.shared.pause() }
         }
         .sheet(item: $source) { tip in
             withTokens { TipSourceSheet(tip: tip, tokens: $0) }.presentationDetents([.medium])
@@ -161,7 +162,7 @@ struct RunView: View {
                     if done { SoundPlayer.shared.play(.finish, activityID: plan.entry.id) }
                 }
 
-            if book, plan.entry.mode != .voice { MiniBookPlayer(tokens: tk) }
+            if book || podcast, plan.entry.mode != .voice { MiniBookPlayer(tokens: tk) }
             else if music, plan.entry.mode != .voice { MiniPlayer(player: MusicPlayer.shared, tokens: tk) }
 
             Spacer(minLength: 0)
@@ -227,7 +228,7 @@ struct RunView: View {
         history.record(session, at: now, heart: heart)
         Speaker.shared.stop()
         MusicPlayer.shared.stop()
-        if RunAudio.current == .book { BookPlayer.shared.pause() }
+        if RunAudio.current.spoken != nil { BookPlayer.shared.pause() }
         summary = seconds
     }
 
@@ -404,7 +405,7 @@ private struct RunSettingsSheet: View {
                         ForEach(MusicStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
                     }
                 } footer: {
-                    Text("Public domain, CC0 and CC BY music only, streamed when you start a run. Audiobook goes on where you stopped. Takes effect next run.")
+                    Text("Public domain, CC0 and CC BY music only, streamed when you start a run. Audiobooks and podcasts go on where you stopped. Takes effect next run.")
                 }
                 Section {
                     Toggle("Voice guidance", isOn: $voice)

@@ -1,15 +1,29 @@
 import Foundation
 
-/// A LibriVox audiobook on archive.org. LibriVox recordings are in the public domain.
-public struct Audiobook: Codable, Equatable, Sendable, Identifiable {
+/// Something spoken with a place in it: a LibriVox audiobook on archive.org (public
+/// domain), or a podcast episode.
+public struct Audiobook: Codable, Equatable, Hashable, Sendable, Identifiable {
+    public enum Kind: String, Codable, Sendable { case book, podcast }
+
     public let id: String
     public let title: String
     public let author: String
 
-    public init(id: String, title: String, author: String) { self.id = id; self.title = title; self.author = author }
+    /// Nil in build 76 and earlier, which had books only.
+    private let type: Kind?
+    private let page: URL?
+    private let cover: URL?
 
-    public var pageURL: URL { URL(string: "https://archive.org/details/\(id)")! }
-    public var coverURL: URL { URL(string: "https://archive.org/services/img/\(id)")! }
+    public init(id: String, title: String, author: String, kind: Kind = .book, page: URL? = nil, cover: URL? = nil) {
+        self.id = id; self.title = title; self.author = author
+        type = kind == .book ? nil : kind
+        self.page = page
+        self.cover = cover
+    }
+
+    public var kind: Kind { type ?? .book }
+    public var pageURL: URL? { kind == .book ? URL(string: "https://archive.org/details/\(id)") : page }
+    public var coverURL: URL? { kind == .book ? URL(string: "https://archive.org/services/img/\(id)") : cover }
 }
 
 public struct BookChapter: Codable, Equatable, Sendable {
@@ -109,9 +123,16 @@ public struct ShelvedBook: Codable, Equatable, Sendable, Identifiable {
     public var place = BookPlace()
     public var speed = 1.0
     public var heardAt: Date
+    /// Heard to the end. Playing it again clears this.
+    public var finishedAt: Date?
 
     public init(book: Audiobook, chapters: [BookChapter], heardAt: Date) {
         self.book = book; self.chapters = chapters; self.heardAt = heardAt
+    }
+
+    public mutating func finish(at now: Date) {
+        finishedAt = now
+        place = BookPlace()
     }
 
     /// The place after moving by `delta` seconds, across chapters, never before the start.
@@ -142,6 +163,11 @@ public struct BookShelf: Codable, Equatable, Sendable {
     public init(books: [ShelvedBook] = []) { self.books = books }
 
     public var latest: ShelvedBook? { books.max { $0.heardAt < $1.heardAt } }
+
+    /// The one to go on with: the last of its kind that was not heard to the end.
+    public func latest(_ kind: Audiobook.Kind) -> ShelvedBook? {
+        books.filter { $0.book.kind == kind && $0.finishedAt == nil }.max { $0.heardAt < $1.heardAt }
+    }
     public var newestFirst: [ShelvedBook] { books.sorted { $0.heardAt > $1.heardAt } }
     public func book(id: String) -> ShelvedBook? { books.first { $0.id == id } }
 

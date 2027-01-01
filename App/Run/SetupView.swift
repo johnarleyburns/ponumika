@@ -11,6 +11,7 @@ struct SetupView: View {
     @AppStorage("run.voice") private var voice = true
     @AppStorage("run.music") private var music = false
     @AppStorage("run.book") private var book = false
+    @AppStorage("run.podcast") private var podcast = false
     @AppStorage("music.style") private var musicStyle = "auto"
     @AppStorage("coach.style") private var styleRaw = CoachingStyle.full.rawValue
     @AppStorage("med.guided") private var medGuided = true
@@ -111,7 +112,7 @@ struct SetupView: View {
                     }
                     .padding(.horizontal, Space.s4)
                     .frame(minHeight: tk.ctaHeight)
-                    if music, !book {
+                    if music, !book, !podcast {
                         Divider().padding(.leading, Space.s4)
                         HStack {
                             Label("Music style", systemImage: "music.note")

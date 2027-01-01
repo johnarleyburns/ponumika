@@ -122,7 +122,7 @@ private enum MorePage: CaseIterable {
     private var words: String {
         switch self {
         case .activities: "new activity custom saved settings defaults length"
-        case .library: "strength exercises yoga poses routines audiobooks books librivox listen"
+        case .library: "strength exercises yoga poses routines audiobooks books librivox listen podcasts shows episodes"
         case .coaching: "coach coaching tips safety voice speed"
         case .research: "sources citations studies evidence"
         case .sound: "music bell cue sounds volume"
@@ -202,6 +202,9 @@ private struct LibraryHub: View {
                 Section("Listen") {
                     NavigationLink { AudiobooksView() } label: {
                         DoorLabel(symbol: "book", title: "Audiobooks", detail: "LibriVox", tokens: tk)
+                    }
+                    NavigationLink { PodcastsView() } label: {
+                        DoorLabel(symbol: "mic", title: "Podcasts", tokens: tk)
                     }
                 }
                 Section("Train") {

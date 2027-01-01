@@ -151,9 +151,9 @@ struct SoundSettingsView: View {
                         ForEach(MusicStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
                     }
                 } header: {
-                    Text("Music and audiobooks")
+                    Text("What you hear")
                 } footer: {
-                    Text("Music: public domain, CC0 and CC BY only, streamed from archive.org when you start. An audiobook goes on where you stopped.")
+                    Text("Music: public domain, CC0 and CC BY only, streamed from archive.org when you start. Audiobooks and podcasts go on where you stopped.")
                 }
                 Section {
                     Toggle("Cue sounds", isOn: Binding(get: { !sfxOff }, set: { sfxOff = !$0 }))
