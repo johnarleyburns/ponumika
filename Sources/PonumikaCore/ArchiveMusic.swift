@@ -12,15 +12,6 @@ public enum MusicStyle: String, Sendable, CaseIterable, Equatable {
         }
     }
 
-    /// Words searched for on archive.org.
-    var keywords: String {
-        switch self {
-        case .gentle: "ambient OR meditation OR relaxing"
-        case .upbeat: "electronic OR dance OR upbeat"
-        case .focus: "piano OR classical OR instrumental"
-        }
-    }
-
     public static func defaultStyle(for activityID: String) -> MusicStyle {
         switch activityID {
         case "med", "sleep", "yoga": .gentle
@@ -72,16 +63,6 @@ public enum ArchiveMusic {
         if l.contains("publicdomain") { return "Public domain" }
         if l.contains("/licenses/by/") { return "CC BY" }
         return "Public domain"
-    }
-
-    public static func searchURL(style: MusicStyle, rows: Int = 40) -> URL {
-        let q = "mediatype:audio AND (\(style.keywords)) AND (licenseurl:*publicdomain* OR licenseurl:*creativecommons.org/licenses/by/* OR licenseurl:*creativecommons.org/publicdomain/zero*)"
-        var c = URLComponents(string: "https://archive.org/advancedsearch.php")!
-        c.queryItems = [URLQueryItem(name: "q", value: q)]
-            + ["identifier", "title", "creator", "licenseurl", "rights"].map { URLQueryItem(name: "fl[]", value: $0) }
-            + [URLQueryItem(name: "rows", value: String(rows)), URLQueryItem(name: "sort[]", value: "downloads desc"),
-               URLQueryItem(name: "output", value: "json")]
-        return c.url!
     }
 
     public static func metadataURL(id: String) -> URL { URL(string: "https://archive.org/metadata/\(id)")! }

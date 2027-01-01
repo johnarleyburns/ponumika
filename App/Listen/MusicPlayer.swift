@@ -3,7 +3,7 @@ import MediaPlayer
 import Observation
 import PonumikaCore
 
-/// Music: your library, or public domain, CC0 and CC BY items from archive.org by mood,
+/// Music: your library, or albums chosen for each mood (public domain, CC0, CC BY) from archive.org,
 /// streamed only when you choose Music. The credit stays on screen while it plays.
 @MainActor @Observable
 final class MusicPlayer {
@@ -23,22 +23,27 @@ final class MusicPlayer {
     /// Spoken guidance and music share the speaker, so music sits lower while Voice guidance is on.
     var volume: Float = 1 { didSet { player?.volume = volume } }
 
+    /// Songs of a few of the mood's albums, mixed. Others next time.
     func start(style: MusicStyle) async {
         generation += 1
         let mine = generation
         message = nil
-        do {
-            let (data, _) = try await URLSession.shared.data(from: ArchiveMusic.searchURL(style: style))
-            let found = try ArchiveMusic.tracks(fromSearch: data).shuffled().map(Song.init)
+        var songs: [Song] = []
+        var tried = 0
+        for album in MusicPicks.albums(style).shuffled() {
             guard mine == generation else { return }
-            guard !found.isEmpty else { message = "No music found for this mood."; return }
-            queue = found
-            index = 0
-            failures = 0
-            await playCurrent(mine)
-        } catch {
-            if mine == generation { message = "Music is unavailable. Check your connection." }
+            if let (data, _) = try? await URLSession.shared.data(from: ArchiveMusic.metadataURL(id: album.id)) {
+                songs += ArchiveMusic.songs(fromMetadata: data, of: album).filter(MusicPicks.isFullSong)
+            }
+            tried += 1
+            if (tried >= 3 && songs.count >= 8) || (tried >= 4 && songs.isEmpty) { break }
         }
+        guard mine == generation else { return }
+        guard !songs.isEmpty else { message = "Music is unavailable. Check your connection."; return }
+        queue = songs.shuffled()
+        index = 0
+        failures = 0
+        await playCurrent(mine)
     }
 
     /// Your library in a new order each time; your favorites only, when you have any.

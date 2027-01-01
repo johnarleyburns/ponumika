@@ -156,3 +156,5 @@ The iPhone calendar gained notes, "Skip this day" beside "Delete every day", and
 
 ## Music library
 **Built**: Library, Music: your own audio files (copied into the app, never uploaded) and free music from archive.org (public domain, CC0, CC BY), favorites, search, play all. "My music" is a style for activities. Songs follow on by themselves, and the lock screen shows the song with next. Not yet: Apple Music (needs MusicKit set up for the app id) and Jamendo (needs its client id kept out of the repo); playlists per activity.
+
+Mood music (Gentle, Upbeat, Focus) plays 25 albums chosen by hand (`MusicPicks`), since 1 January 2027. Before, it searched archive.org with a query the site rejects, so it never played in any build. The prototype's own playlists are not used: most of their tracks are non-commercial or no-derivatives.

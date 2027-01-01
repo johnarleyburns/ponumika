@@ -74,11 +74,14 @@ public struct MusicLibrary: Codable, Equatable, Sendable {
 }
 
 public extension ArchiveMusic {
-    /// Free music by title or artist. The same licences as everywhere else.
+    /// Free music by title, artist or kind, from the collections that labels and curators
+    /// fill. Open community uploads are left out: many carry a licence their uploader could
+    /// not give. The slashes are escaped because archive.org reads a bare one as a pattern
+    /// and then answers with an error.
     static func searchURL(text: String, rows: Int = 40) -> URL {
         let words = LibriVox.words(text)
-        // Spoken collections have their own pages.
-        var q = "mediatype:audio AND -collection:librivoxaudio AND (licenseurl:*publicdomain* OR licenseurl:*creativecommons.org/licenses/by/*)"
+        var q = "mediatype:audio AND collection:(netlabels OR freemusicarchive)"
+            + #" AND (licenseurl:*publicdomain* OR licenseurl:*creativecommons.org\/licenses\/by\/*)"#
         if !words.isEmpty {
             let w = words.joined(separator: " AND ")
             q += " AND (title:(\(w)) OR creator:(\(w)) OR subject:(\(w)))"
