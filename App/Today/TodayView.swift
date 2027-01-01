@@ -98,7 +98,7 @@ struct TodayView: View {
     }
 
     private func hero(_ entry: CatalogEntry, _ pick: Suggestion, _ tk: Tokens) -> some View {
-        FigureCard(entry: entry, title: entry.name, line: length(entry, pick), tokens: tk) {
+        FigureCard(entry: entry, title: entry.name, line: length(entry, pick), headroom: Space.s5, tokens: tk) {
             Button { start(entry, suggested: pick.minutes) } label: {
                 Text("Start").font(tk.bodyStrong)
                     .foregroundStyle(tk.inkOnWhite(for: entry))

@@ -107,6 +107,8 @@ struct FigureCard<Actions: View>: View {
     let title: String
     var line: String?
     var figureWidth: CGFloat = 230
+    /// Room above the figure for buttons.
+    var headroom: CGFloat = Space.s2
     let tokens: Tokens
     @ViewBuilder let actions: Actions
 
@@ -114,7 +116,7 @@ struct FigureCard<Actions: View>: View {
         VStack(spacing: Space.s1) {
             ActivityFigure(id: entry.figureID)
                 .frame(maxWidth: figureWidth)
-                .padding(.top, Space.s2)
+                .padding(.top, headroom)
             Text(title).font(tokens.title).foregroundStyle(tokens.onGradient)
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
@@ -133,7 +135,7 @@ struct FigureCard<Actions: View>: View {
 
 extension FigureCard where Actions == EmptyView {
     init(entry: CatalogEntry, title: String, line: String? = nil, figureWidth: CGFloat = 230, tokens: Tokens) {
-        self.init(entry: entry, title: title, line: line, figureWidth: figureWidth, tokens: tokens) { EmptyView() }
+        self.init(entry: entry, title: title, line: line, figureWidth: figureWidth, headroom: Space.s2, tokens: tokens) { EmptyView() }
     }
 }
 

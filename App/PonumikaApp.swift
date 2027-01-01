@@ -20,6 +20,7 @@ struct RootTabs: View {
 
     var body: some View {
         // iPhone: tab bar. iPad: the same four places in a sidebar (the prototype's iPad layout).
+        withTokens { tk in
         TabView(selection: $tab) {
             Tab("Today", systemImage: "sun.max", value: "today") { TodayView(history: history, customs: customs) { tab = "progress" } }
             Tab("Calendar", systemImage: "calendar", value: "calendar") { CalendarView(history: history, customs: customs) }
@@ -28,6 +29,7 @@ struct RootTabs: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
+        .tint(tk.accent)
         #if DEBUG
         // scripts/screenshots.sh opens a page by launch argument. Not in release builds.
         .onAppear { if let t = UserDefaults.standard.string(forKey: "shot.tab") { tab = t } }
@@ -36,6 +38,7 @@ struct RootTabs: View {
         // Siri and Shortcuts: start the activity that was asked for.
         .fullScreenCover(item: Binding(get: { request.plan }, set: { if $0 == nil { request.activityID = nil } })) { plan in
             RunDestination(plan: plan, history: history, skipSetup: true)
+        }
         }
     }
 }

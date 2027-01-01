@@ -107,7 +107,7 @@ struct CalendarView: View {
         return HStack {
             Button { shift(-1) } label: { Image(systemName: "chevron.left").frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget) }
                 .accessibilityLabel("Previous month")
-            Text(date.formatted(.dateTime.month(.wide).year())).font(tk.bodyStrong).foregroundStyle(.primary)
+            Text(date.formatted(.dateTime.month(.wide).year())).font(tk.bodyStrong).foregroundStyle(Color.primary)
                 .frame(minWidth: 150 * tk.scale)
             Button { shift(1) } label: { Image(systemName: "chevron.right").frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget) }
                 .accessibilityLabel("Next month")
