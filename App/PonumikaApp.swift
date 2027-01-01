@@ -45,6 +45,12 @@ struct RootTabs: View {
         .sheet(isPresented: .constant(UserDefaults.standard.bool(forKey: "shot.books"))) {
             NavigationStack { AudiobooksView() }
         }
+        .sheet(isPresented: .constant(UserDefaults.standard.string(forKey: "shot.music") != nil)) {
+            NavigationStack {
+                if let text = UserDefaults.standard.string(forKey: "shot.music"), text != "library" { FreeMusicView(text: text) }
+                else { MusicLibraryView() }
+            }
+        }
         .sheet(isPresented: .constant(UserDefaults.standard.string(forKey: "shot.pods") != nil)) {
             NavigationStack { PodcastsView(text: UserDefaults.standard.string(forKey: "shot.pods") ?? "") }
         }

@@ -54,8 +54,12 @@ struct RunView: View {
                 BookPlayer.shared.resumeLatest(spoken)
             } else if music, plan.entry.mode != .voice {
                 MusicPlayer.shared.volume = speaks ? 0.5 : 1
-                Task { await MusicPlayer.shared.start(style: MusicStyle(rawValue: musicStyle)
-                                                       ?? MusicStyle.defaultStyle(for: plan.entry.id)) }
+                if musicStyle == "mine" {
+                    MusicPlayer.shared.startMine()
+                } else {
+                    let style = MusicStyle(rawValue: musicStyle) ?? MusicStyle.defaultStyle(for: plan.entry.id)
+                    Task { await MusicPlayer.shared.start(style: style) }
+                }
             }
         }
         .onDisappear {
@@ -163,7 +167,7 @@ struct RunView: View {
                 }
 
             if book || podcast, plan.entry.mode != .voice { MiniBookPlayer(tokens: tk) }
-            else if music, plan.entry.mode != .voice { MiniPlayer(player: MusicPlayer.shared, tokens: tk) }
+            else if music, plan.entry.mode != .voice { MiniMusicPlayer(tokens: tk) }
 
             Spacer(minLength: 0)
 
@@ -332,50 +336,11 @@ struct RunSummary: View {
     }
 }
 
-/// The music credit with play/pause and next. Shows what is playing and its licence.
-private struct MiniPlayer: View {
-    let player: MusicPlayer
-    let tokens: Tokens
-
-    var body: some View {
-        HStack(spacing: Space.s2) {
-            if let track = player.track {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(track.title).font(tokens.body).lineLimit(1)
-                    Link(destination: track.pageURL) {
-                        Text("\(track.creator.isEmpty ? "" : track.creator + ", ")\(ArchiveMusic.licenseName(track.licenseURL)), archive.org")
-                            .font(tokens.caption).foregroundStyle(tokens.accent).underline().lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 0)
-                Button { player.toggle() } label: {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .frame(minWidth: tokens.tapTarget, minHeight: tokens.tapTarget)
-                }
-                .accessibilityLabel(player.isPlaying ? "Pause music" : "Play music")
-                Button { Task { await player.next() } } label: {
-                    Image(systemName: "forward.fill").frame(minWidth: tokens.tapTarget, minHeight: tokens.tapTarget)
-                }
-                .accessibilityLabel("Next track")
-            } else if let message = player.message {
-                CautionLine(text: message, tokens: tokens)
-            } else {
-                Text("Finding music…").font(tokens.caption).foregroundStyle(.secondary)
-            }
-        }
-        .padding(.horizontal, Space.s3)
-        .frame(maxWidth: .infinity, minHeight: tokens.tapTarget, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: tokens.controlRadius, style: .continuous))
-    }
-}
-
 /// Settings that apply right now, as in the prototype's "Activity settings" sheet.
 private struct RunSettingsSheet: View {
     let entry: CatalogEntry
     @AppStorage("run.cartoon") private var cartoon = true
     @AppStorage("run.voice") private var voice = true
-    @AppStorage("music.style") private var musicStyle = "auto"
     @AppStorage("coach.style") private var styleRaw = CoachingStyle.full.rawValue
     @AppStorage("coach.speed") private var speed = 0.95
     @AppStorage("med.guided") private var medGuided = true
@@ -400,10 +365,7 @@ private struct RunSettingsSheet: View {
                 }
                 Section {
                     RunAudioPicker(title: "Listen to")
-                    Picker("Music style", selection: $musicStyle) {
-                        Text("Automatic").tag("auto")
-                        ForEach(MusicStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
-                    }
+                    MusicStylePicker()
                 } footer: {
                     Text("Public domain, CC0 and CC BY music only, streamed when you start a run. Audiobooks and podcasts go on where you stopped. Takes effect next run.")
                 }

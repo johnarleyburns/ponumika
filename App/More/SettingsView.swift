@@ -138,7 +138,6 @@ struct CoachingSettingsView: View {
 
 /// Music and the sounds that mark a start, a change and the end.
 struct SoundSettingsView: View {
-    @AppStorage("music.style") private var musicStyle = "auto"
     @AppStorage("sfx.off") private var sfxOff = false
 
     var body: some View {
@@ -146,10 +145,7 @@ struct SoundSettingsView: View {
             List {
                 Section {
                     RunAudioPicker(title: "During an activity")
-                    Picker("Music style", selection: $musicStyle) {
-                        Text("Automatic").tag("auto")
-                        ForEach(MusicStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
-                    }
+                    MusicStylePicker()
                 } header: {
                     Text("What you hear")
                 } footer: {

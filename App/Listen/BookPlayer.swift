@@ -20,7 +20,6 @@ final class BookPlayer {
     @ObservationIgnored private var player: AVPlayer?
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var lastSaved = Date.distantPast
-    @ObservationIgnored private var hasCommands = false
     @ObservationIgnored private let url: URL
 
     private init() {
@@ -82,7 +81,7 @@ final class BookPlayer {
         isPlaying = true
         isLoading = true
         SoundPlayer.shared.leavesSessionAlone = true
-        addCommands()
+        RemoteControls.shared.use(.book)
         startTicker()
         updateNowPlaying()
     }
@@ -95,6 +94,8 @@ final class BookPlayer {
         guard let player, player.currentItem?.status != .failed else { return load() }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
+        MusicPlayer.shared.stop()
+        RemoteControls.shared.use(.book)
         player.play()
         isPlaying = true
         SoundPlayer.shared.leavesSessionAlone = true
@@ -247,34 +248,6 @@ final class BookPlayer {
     }
 
     // MARK: Lock screen and headphones
-
-    private func addCommands() {
-        guard !hasCommands else { return }
-        hasCommands = true
-        let c = MPRemoteCommandCenter.shared()
-        c.playCommand.addTarget { @Sendable _ in
-            Task { @MainActor in BookPlayer.shared.resume() }
-            return .success
-        }
-        c.pauseCommand.addTarget { @Sendable _ in
-            Task { @MainActor in BookPlayer.shared.pause() }
-            return .success
-        }
-        c.togglePlayPauseCommand.addTarget { @Sendable _ in
-            Task { @MainActor in BookPlayer.shared.toggle() }
-            return .success
-        }
-        c.skipBackwardCommand.preferredIntervals = [15]
-        c.skipBackwardCommand.addTarget { @Sendable _ in
-            Task { @MainActor in BookPlayer.shared.skip(-15) }
-            return .success
-        }
-        c.skipForwardCommand.preferredIntervals = [15]
-        c.skipForwardCommand.addTarget { @Sendable _ in
-            Task { @MainActor in BookPlayer.shared.skip(15) }
-            return .success
-        }
-    }
 
     private func updateNowPlaying() {
         guard let b = current, b.chapters.indices.contains(b.place.chapter) else { return }
