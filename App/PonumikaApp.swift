@@ -42,6 +42,14 @@ struct RootTabs: View {
         #if DEBUG
         // scripts/screenshots.sh opens a page by launch argument. Not in release builds.
         .onAppear { if let t = UserDefaults.standard.string(forKey: "shot.tab") { tab = t } }
+        .sheet(isPresented: .constant(UserDefaults.standard.bool(forKey: "shot.books"))) {
+            NavigationStack { AudiobooksView() }
+        }
+        .sheet(isPresented: .constant(UserDefaults.standard.string(forKey: "shot.book") != nil)) {
+            if let id = UserDefaults.standard.string(forKey: "shot.book") {
+                NavigationStack { BookView(book: Audiobook(id: id, title: "The Art of War", author: "Sun Tzu")) }
+            }
+        }
         .sheet(isPresented: .constant(UserDefaults.standard.string(forKey: "shot.exercise") != nil)) {
             if let id = UserDefaults.standard.string(forKey: "shot.exercise"), let e = StrengthToday.library?.exercise(id: id) {
                 NavigationStack { ExerciseDetailView(exercise: e) }

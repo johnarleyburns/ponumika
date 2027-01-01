@@ -234,7 +234,6 @@ struct OptionsSheet: View {
     let open: (TodayView.Launch) -> Void
     @State private var length: Int
     @State private var boxing = BoxingStore.load()
-    @AppStorage("run.music") private var music = false
     @AppStorage(YogaPick.key) private var routine = ""
     @Environment(\.dismiss) private var dismiss
 
@@ -284,11 +283,7 @@ struct OptionsSheet: View {
                     }
                     if !["str", "yoga", "box"].contains(entry.id), entry.mode != .voice {
                         Text("With").font(tk.captionStrong).foregroundStyle(.secondary)
-                        Picker("With", selection: $music) {
-                            Text("Music").tag(true)
-                            Text("Quiet").tag(false)
-                        }
-                        .pickerStyle(.segmented)
+                        RunAudioPicker(title: "With").pickerStyle(.segmented)
                     }
                     if entry.mode != .voice {
                         Button("More options") { leave(skipSetup: false) }

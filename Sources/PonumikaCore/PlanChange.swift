@@ -171,6 +171,7 @@ public extension CalendarEvent {
         case .once: return "Once"
         case .daily: return "Daily"
         case .weekly:
+            if Set(weekdays).isSuperset(of: 0..<7) { return "Every day" }
             let names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
             // Weeks start on Monday, as on the calendar page.
             return weekdays.filter { (0..<7).contains($0) }.sorted { ($0 + 6) % 7 < ($1 + 6) % 7 }

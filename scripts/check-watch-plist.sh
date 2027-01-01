@@ -21,4 +21,6 @@ phone="$arch/Products/Applications/Ponumika.app/Info.plist"
 for key in NSHealthShareUsageDescription NSHealthUpdateUsageDescription NSBluetoothAlwaysUsageDescription; do
   /usr/libexec/PlistBuddy -c "Print :$key" "$phone" >/dev/null || { echo "iPhone Info.plist has no $key" >&2; exit 1; }
 done
+/usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$phone" | grep -q audio \
+  || { echo "iPhone Info.plist has no background audio" >&2; exit 1; }
 echo "iPhone Info.plist: ok"
