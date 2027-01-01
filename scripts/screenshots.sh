@@ -47,6 +47,8 @@ for a in walk med drive yoga box str; do shot "run-$a" -shot.run $a; done
 for a in walk str box yoga; do shot "heart-$a" -shot.run $a -shot.heart 128; done
 shot books -shot.books YES
 shot book -shot.book art_of_war_librivox
+# A song needs a moment to load from archive.org; the picture shows its title and credit.
+shot run-music -shot.run walk -run.music YES -music.style upbeat
 shot music -shot.music library
 shot music-free -shot.music piano
 shot pods -shot.pods science
