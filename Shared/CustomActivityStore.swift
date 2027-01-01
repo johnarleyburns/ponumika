@@ -16,7 +16,10 @@ final class CustomActivityStore {
         let dir = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                 appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
         url = dir.appendingPathComponent("custom-activities.json")
-        guard let data = try? Data(contentsOf: url) else { return PlanSync.shared.push(customs: []) }
+        guard let data = try? Data(contentsOf: url) else {
+            PlanSync.shared.push(customs: [])
+            return
+        }
         if let loaded = try? JSONDecoder().decode([CustomActivity].self, from: data) {
             items = loaded
             PlanSync.shared.push(customs: loaded)
