@@ -18,6 +18,7 @@ struct StrengthFlowView: View {
     /// How hard the next set felt (RPE). Nothing is logged unless it is chosen.
     @State private var effort: Double?
     @State private var summary: Int?
+    @State private var pausedAt: Date?
     @State private var heart: HeartSummary?
     @FocusState private var typing: SetField?
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -61,7 +62,7 @@ struct StrengthFlowView: View {
                 } else {
                     TimelineView(.periodic(from: .now, by: 0.5)) { ctx in running(tk, now: ctx.date) }
                         .onAppear { SoundPlayer.shared.play(.start, activityID: plan.entry.id) }
-                        .heartRate(plan.entry, paused: false)
+                        .heartRate(plan.entry, paused: session.state == .paused)
                 }
             }
             .runPage(tk)
@@ -125,12 +126,14 @@ struct StrengthFlowView: View {
     private func running(_ tk: Tokens, now: Date) -> some View {
         let sets = max(1, workout.items.reduce(0) { $0 + $1.sets })
         let done = workout.items.reduce(0) { $0 + $1.done.count }
-        let rest = workout.isComplete ? nil : workout.restRemaining(at: now)
+        // While paused the rest clock holds still.
+        let rest = workout.isComplete ? nil : workout.restRemaining(at: pausedAt ?? now)
         return VStack(spacing: Space.s3) {
             RunTopBar(progress: Double(done) / Double(sets), title: "Strength · \(workout.items.filter(\.isFinished).count)/\(workout.items.count)",
                       tokens: tk, back: finish) {
                 HStack(spacing: Space.s2) {
-                    Text(ClockText.text(seconds: session.elapsed(at: now))).accessibilityLabel("Time so far")
+                    Text(ClockText.text(seconds: session.elapsed(at: now))).opacity(pausedAt == nil ? 1 : 0.5)
+                        .accessibilityLabel(pausedAt == nil ? "Time so far" : "Paused. Time so far")
                     Menu {
                         Button("Add exercise") { adding = true }
                         if let i = workout.items.indices.contains(workout.currentIndex) ? workout.currentIndex : nil, workout.items.count > 1 {
@@ -216,11 +219,31 @@ struct StrengthFlowView: View {
         }
         AccentButton(title: "Log set", tokens: tk) {
             typing = nil
+            if pausedAt != nil { togglePause() }
             workout.logSet(reps: entry.reps, weight: entry.weight, effort: effort, at: Date())
             history.checkpoint(session, at: Date(), id: recordID, strength: workout.logged)
             prefill()
         }
-        PlainAction(title: "End", tokens: tk, action: finish)
+        pauseAndEnd(tk)
+    }
+
+    private func pauseAndEnd(_ tk: Tokens) -> some View {
+        HStack {
+            PlainAction(title: pausedAt == nil ? "Pause" : "Resume", tokens: tk, action: togglePause)
+            PlainAction(title: "End", tokens: tk, action: finish)
+        }
+    }
+
+    private func togglePause() {
+        let now = Date()
+        if let since = pausedAt {
+            session.resume(at: now)
+            workout.resumeRest(pausedAt: since, now: now)
+            pausedAt = nil
+        } else {
+            session.pause(at: now)
+            pausedAt = now
+        }
     }
 
     private func repsText(_ item: PlannedExercise?) -> String {
@@ -285,10 +308,11 @@ struct StrengthFlowView: View {
         }
         Spacer(minLength: 0)
         AccentButton(title: "Skip rest", tokens: tk) {
+            if pausedAt != nil { togglePause() }
             workout.skipRest()
             SoundPlayer.shared.play(.change, activityID: plan.entry.id)
         }
-        PlainAction(title: "End", tokens: tk, action: finish)
+        pauseAndEnd(tk)
     }
 
     // MARK: Logic glue
