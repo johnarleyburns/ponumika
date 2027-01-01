@@ -15,6 +15,7 @@ struct WatchStrengthView: View {
     @State private var crown = 0.0
     @State private var lastCrown = 0.0
     @State private var session: RunSession
+    @State private var recordID = UUID().uuidString
     @State private var kept: Bool?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
@@ -96,6 +97,7 @@ struct WatchStrengthView: View {
                 bar("minus", "Less \(focusName)", tk) { entry.press(-1) }
                 bar("checkmark", "Log set", tk, green: true) {
                     workout.logSet(reps: entry.reps, weight: unit.pounds(fromDisplay: entry.weight), at: Date())
+                    history.checkpoint(session, at: Date(), id: recordID, strength: workout.logged)
                     resetEntry()
                 }
                 bar("plus", "More \(focusName)", tk) { entry.press(1) }
@@ -189,12 +191,14 @@ struct WatchStrengthView: View {
         guard kept == nil else { return }
         let now = Date()
         session.finish(at: now)
-        let saved = history.record(session, at: now, heart: WatchWorkout.shared.heart, strength: workout.logged)
+        let saved = history.record(session, at: now, id: recordID, heart: WatchWorkout.shared.heart, strength: workout.logged)
         WatchWorkout.shared.finish(save: session.elapsed(at: now) >= RunRecord.minimumSeconds)
+        if saved { history.clearCheckpoint() }
         kept = saved
     }
 
     private func discard() {
+        history.clearCheckpoint()
         WatchWorkout.shared.finish(save: false)
         dismiss()
     }

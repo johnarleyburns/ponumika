@@ -11,6 +11,7 @@ struct StrengthFlowView: View {
     @State private var workout: StrengthWorkout
     @State private var goal: StrengthGoal = .muscle
     @State private var session: RunSession
+    @State private var recordID = UUID().uuidString
     @State private var adding = false
     @State private var showHow = false
     @State private var entry = SetEntry()
@@ -208,6 +209,7 @@ struct StrengthFlowView: View {
         AccentButton(title: "Log set", tokens: tk) {
             typing = nil
             workout.logSet(reps: entry.reps, weight: entry.weight, effort: effort, at: Date())
+            history.checkpoint(session, at: Date(), id: recordID, strength: workout.logged)
             prefill()
         }
         PlainAction(title: "End", tokens: tk, action: finish)
@@ -296,7 +298,9 @@ struct StrengthFlowView: View {
     private func finish() {
         let now = Date()
         session.finish(at: now)
-        if history.record(session, at: now, strength: workout.logged) { summary = session.elapsed(at: now) } else { dismiss() }
+        let saved = history.record(session, at: now, id: recordID, strength: workout.logged)
+        if saved { history.clearCheckpoint() }
+        if saved { summary = session.elapsed(at: now) } else { dismiss() }
     }
 }
 

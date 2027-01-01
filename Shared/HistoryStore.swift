@@ -8,11 +8,13 @@ final class HistoryStore {
     private(set) var records: [RunRecord] = []
     private(set) var notice: String?
     private let storage: HistoryStorage
+    private let journal: RunJournal
 
     init() {
         let dir = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                 appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
         storage = HistoryStorage(url: dir.appendingPathComponent("history.json"))
+        journal = RunJournal(url: dir.appendingPathComponent("run-in-progress.json"))
         switch storage.load() {
         case .records(let loaded):
             records = loaded
@@ -20,6 +22,8 @@ final class HistoryStore {
         case .recovered(let backup):
             notice = "Your history file could not be read. It was kept as \(backup.lastPathComponent)."
         }
+        // A strength session that was running when the app was stopped.
+        journal.recover { add($0) }
     }
 
     /// Saves the run if it lasted long enough to count, or has logged sets.
@@ -31,6 +35,15 @@ final class HistoryStore {
                                         strength: strength) else { return false }
         return add(r)
     }
+
+    /// The safety copy of a session in progress, renewed after every set.
+    func checkpoint(_ session: RunSession, at now: Date, id: String, strength: [LoggedExercise]) {
+        guard let r = RunRecord.make(from: session, now: now, id: id, strength: strength) else { return }
+        try? journal.save(r)
+    }
+
+    /// The session in progress is in history, or was discarded on purpose.
+    func clearCheckpoint() { journal.clear() }
 
     /// Adds imported sessions in one save. Returns whether they are on disk.
     func add(contentsOf new: [RunRecord]) -> Bool {
