@@ -140,3 +140,6 @@ Differences kept on purpose: a tap on an activity starts it (the prototype opens
 ### iPad (2026-12-31)
 
 Today uses the prototype's wide card; tiles fit to the width. Opening with the sidebar was tried and taken out: upright, iPadOS lays it over the page. The tabs sit at the top with a button for the sidebar.
+
+## Heart rate on the iPhone
+**Built**, unverified on devices: every exercise on the iPhone shows live heart rate and its zone, and keeps average, highest and zone times in history. Source: a paired Bluetooth strap (Preferences, Heart rate), otherwise the Apple Watch, which the iPhone opens (`startWatchApp`) and which stops when the exercise ends. Not yet: Pause on the strength screen, strap battery warning.

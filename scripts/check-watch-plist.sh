@@ -16,3 +16,9 @@ plist="$app/Info.plist"
 /usr/libexec/PlistBuddy -c 'Print :NSHealthUpdateUsageDescription' "$plist" >/dev/null
 /usr/libexec/PlistBuddy -c 'Print :WKApplication' "$plist" >/dev/null
 echo "Watch Info.plist: ok"
+# The iPhone app: Health and Bluetooth also end the app when their texts are missing.
+phone="$arch/Products/Applications/Ponumika.app/Info.plist"
+for key in NSHealthShareUsageDescription NSHealthUpdateUsageDescription NSBluetoothAlwaysUsageDescription; do
+  /usr/libexec/PlistBuddy -c "Print :$key" "$phone" >/dev/null || { echo "iPhone Info.plist has no $key" >&2; exit 1; }
+done
+echo "iPhone Info.plist: ok"

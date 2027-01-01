@@ -127,7 +127,7 @@ private enum MorePage: CaseIterable {
         case .research: "sources citations studies evidence"
         case .sound: "music bell cue sounds volume"
         case .data: "export import backup history json"
-        case .preferences: "settings units pounds kilograms weight equipment meditation"
+        case .preferences: "settings units pounds kilograms weight equipment meditation heart rate strap bluetooth watch zones"
         case .about: "supporter privacy licence credits version medical"
         }
     }

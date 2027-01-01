@@ -12,6 +12,7 @@ struct RunView: View {
     @State private var source: Tip?
     /// Set when the run is over and was long enough to keep.
     @State private var summary: Int?
+    @State private var heart: HeartSummary?
     @AppStorage("run.cartoon") private var cartoon = true
     @AppStorage("run.voice") private var voice = true
     @AppStorage("run.music") private var music = false
@@ -33,11 +34,12 @@ struct RunView: View {
             // Reduce Motion: the clock still ticks each second, the figure holds still.
             Group {
                 if let summary {
-                    RunSummary(entry: plan.entry, seconds: summary, tokens: tk) { dismiss() }
+                    RunSummary(entry: plan.entry, seconds: summary, heart: heart, tokens: tk) { dismiss() }
                 } else {
                     TimelineView(.animation(minimumInterval: reduceMotion ? 1.0 : 1.0 / 30)) { context in
                         content(tk, now: context.date)
                     }
+                    .heartRate(plan.entry, paused: session.state == .paused)
                 }
             }
             .background(Color(.systemGroupedBackground).ignoresSafeArea())
@@ -138,6 +140,8 @@ struct RunView: View {
                     }
                 }
 
+            HeartLine(now: now, tokens: tk)
+
             TipCard(tip: tip, finished: finished, tokens: tk) { source = $0 }
                 .frame(minHeight: 72, alignment: .center)
                 .sensoryFeedback(.impact, trigger: tip?.tip.text)
@@ -211,10 +215,11 @@ struct RunView: View {
     /// Ends the run. A minute or more is kept in history and gets its summary;
     /// less was a tap by accident, and the screen just closes.
     private func finish(at now: Date) {
+        heart = HeartRate.shared.finish() ?? heart
         session.finish(at: now)
         let seconds = session.elapsed(at: now)
         guard seconds >= RunRecord.minimumSeconds else { return dismiss() }
-        history.record(session, at: now)
+        history.record(session, at: now, heart: heart)
         Speaker.shared.stop()
         MusicPlayer.shared.stop()
         summary = seconds
@@ -291,12 +296,20 @@ private struct TipSourceSheet: View {
 struct RunSummary: View {
     let entry: CatalogEntry
     let seconds: Int
+    var heart: HeartSummary?
     let tokens: Tokens
     let done: () -> Void
 
     var body: some View {
         VStack(spacing: Space.s4) {
             FigureCard(entry: entry, title: "Nice.", line: DurationText.short(seconds: seconds), tokens: tokens)
+            if let heart {
+                HStack(spacing: Space.s4) {
+                    LabeledContent("Average heart rate", value: "\(heart.average)")
+                    LabeledContent("Highest", value: "\(heart.highest)")
+                }
+                .font(tokens.body)
+            }
             Button(action: done) {
                 Text("Done").font(tokens.bodyStrong)
                     .foregroundStyle(Color(.systemBackground))

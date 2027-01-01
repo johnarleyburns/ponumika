@@ -44,6 +44,7 @@ shot progress-empty -shot.tab progress
 shot calendar -shot.tab calendar
 shot more -shot.tab more
 for a in walk med drive yoga box str; do shot "run-$a" -shot.run $a; done
+for a in walk str box yoga; do shot "heart-$a" -shot.run $a -shot.heart 128; done
 shot exercise -shot.exercise Barbell_Squat
 data=$(xcrun simctl get_app_container "$udid" $id data)
 xcrun simctl terminate "$udid" $id 2>/dev/null || true
