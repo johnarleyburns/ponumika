@@ -83,6 +83,13 @@ public struct HistorySummary: Sendable, Equatable {
         return secs / 60
     }
 
+    /// Minutes of exercise over the seven days ending `today`. Chores, focus and rest do
+    /// not count toward the WHO range.
+    public func weekExerciseMinutes(today: ISODay, groupOf: (String) -> ActivityGroup?) -> Int {
+        HistorySummary(records: records.filter { groupOf($0.activityID) == .exercise }, calendar: calendar)
+            .weekMinutes(today: today)
+    }
+
     /// Consecutive days with a run, ending today. A day that has not had its
     /// run yet does not break a streak: counting then starts from yesterday.
     public func streak(today: ISODay) -> Int {

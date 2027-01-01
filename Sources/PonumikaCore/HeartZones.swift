@@ -3,6 +3,8 @@ import Foundation
 /// The prototype's five heart-rate zones: shares of the highest heart rate the person set.
 public enum HeartZones {
     public static let names = ["Very light", "Light", "Moderate", "Hard", "Maximum"]
+    /// The prototype's zone colours. Always shown with the zone's number, never alone.
+    public static let colors = ["#7fd8ff", "#30d158", "#ffd60a", "#ff9f0a", "#ff453a"]
     public static let defaultMax = 190
     public static let maxRange = 100...230
 

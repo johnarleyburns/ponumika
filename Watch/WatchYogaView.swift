@@ -10,6 +10,7 @@ struct WatchYogaView: View {
     @State private var steps: [YogaStep] = []
     @State private var session: RunSession?
     @State private var skipped = 0
+    @State private var kept: Bool?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let library = try? YogaLibrary.bundled()
@@ -17,9 +18,12 @@ struct WatchYogaView: View {
     var body: some View {
         withTokens { tk in
             Group {
-                if let session {
+                if let kept {
+                    WatchSummary(name: "Yoga", seconds: session?.elapsed(at: Date()) ?? 0, kept: kept, tokens: tk,
+                                 done: { dismiss() }) { EmptyView() }
+                } else if let session {
                     run(session, tk)
-                        .healthWorkout(plan.entry, paused: false) { session.isComplete(at: Date()) }
+                        .healthWorkout(plan.entry, paused: session.state == .paused) { session.isComplete(at: Date()) }
                 } else {
                     picker(tk)
                 }
@@ -61,41 +65,61 @@ struct WatchYogaView: View {
     }
 
     private func run(_ session: RunSession, _ tk: Tokens) -> some View {
-        TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 1.0 / 15)) { ctx in
+        let total = max(1, YogaLibrary.totalSeconds(steps))
+        return TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 1.0 / 10)) { ctx in
             let elapsed = session.elapsed(at: ctx.date) + skipped
             let step = YogaLibrary.step(at: elapsed, in: steps)
-            let over = elapsed >= YogaLibrary.totalSeconds(steps)
+            let over = elapsed >= total
             let left = max(0, (step?.endSecond ?? 0) - elapsed)
-            VStack(spacing: Space.s1) {
-                Text(over ? "Done" : step?.pose.name ?? "").font(tk.bodyStrong).lineLimit(2)
-                    .multilineTextAlignment(.center)
-                if let side = step?.side, side != "none", !over {
-                    Text(side.capitalized + " side").font(tk.caption).foregroundStyle(.secondary)
+            let number = step.flatMap { s in steps.firstIndex { $0.startSecond == s.startSecond } }.map { $0 + 1 } ?? steps.count
+            WatchRunPages(name: "Yoga", paused: session.state == .paused, tokens: tk,
+                          toggle: toggle, save: finish, discard: discard) {
+                VStack(spacing: Space.s1) {
+                    Text(session.state == .paused ? "Paused" : "Pose \(number) of \(steps.count)")
+                        .font(tk.caption).foregroundStyle(.secondary)
+                    Text(step?.pose.name ?? "").font(tk.bodyStrong).lineLimit(3).minimumScaleFactor(0.8)
+                        .multilineTextAlignment(.center)
+                    if let side = step?.side, side != "none" {
+                        Text(side.capitalized + " side").font(tk.caption).foregroundStyle(.secondary)
+                    }
+                    CountdownRing(left: left, total: step?.holdSeconds ?? 1, color: tk.accent, tokens: tk, size: 62)
+                    Spacer(minLength: 0)
                 }
-                Text(ClockText.text(seconds: over ? 0 : left))
-                    .font(tk.clock).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
-                    .accessibilityLabel("Time left")
-                    .accessibilityValue(ClockText.spoken(seconds: over ? 0 : left))
-                    .accessibilityAddTraits(.updatesFrequently)
-                HeartRateLine(now: ctx.date, tokens: tk)
-                SceneFigure(entry: plan.entry, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date), tokens: tk)
-                    .frame(height: 56)
-                Spacer(minLength: 0)
-            }
-            .sensoryFeedback(.impact, trigger: step?.startSecond)
-            .sensoryFeedback(.success, trigger: over)
-            .safeAreaInset(edge: .bottom) {
-                CheckButton(label: over ? "Finish" : "Next pose", tokens: tk, fullWidth: true) {
-                    if over {
-                        var s = session
-                        s.finish(at: Date())
-                        history.record(s, at: Date(), heart: WatchWorkout.shared.heart)
-                        dismiss()
-                    } else if let step {
-                        skipped += max(0, step.endSecond - elapsed)
+                .safeAreaInset(edge: .bottom) {
+                    CheckButton(label: "Next pose", tokens: tk, fullWidth: true) {
+                        if let step { skipped += max(0, step.endSecond - elapsed) }
                     }
                 }
+            } extra: {
+                WatchMetrics(entry: plan.entry, label: "Yoga", clock: ClockText.text(seconds: elapsed),
+                             spoken: ClockText.spoken(seconds: elapsed), progress: Double(elapsed) / Double(total),
+                             line: "\(ClockText.text(seconds: max(0, total - elapsed))) left",
+                             seconds: session.elapsedExact(at: ctx.date), paused: session.state == .paused,
+                             now: ctx.date, tokens: tk)
+                    .tag(2)
             }
+            .sensoryFeedback(.impact, trigger: step?.startSecond)
+            .onChange(of: over) { _, done in if done { finish() } }
         }
+    }
+
+    private func toggle() {
+        if session?.state == .paused { session?.resume(at: Date()) } else { session?.pause(at: Date()) }
+    }
+
+    private func finish() {
+        guard kept == nil, var s = session else { return }
+        let now = Date()
+        s.finish(at: now)
+        session = s
+        history.record(s, at: now, heart: WatchWorkout.shared.heart)
+        let long = s.elapsed(at: now) >= RunRecord.minimumSeconds
+        WatchWorkout.shared.finish(save: long)
+        kept = long
+    }
+
+    private func discard() {
+        WatchWorkout.shared.finish(save: false)
+        dismiss()
     }
 }

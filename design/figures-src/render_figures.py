@@ -3,7 +3,8 @@
   node prototype/serve.js &            # http://localhost:8766
   python3 design/figures-src/render_figures.py Resources/Figures
 
-Two sets: `tile` (light ink, still) and `run` (dark ink with a face, moving). Edges and the
+Two sets: `tile` (light ink, still) and `run` (moving, with a face): dark ink for the
+iPhone, and the Watch prototype's own white ink (`afig` in site/watch.js) for the Watch. Edges and the
 see-through fills keep their alpha; nothing is redrawn by hand.
 """
 import glob, io, json, os, sys
@@ -12,7 +13,7 @@ from PIL import Image
 
 OUT = sys.argv[1]
 ONLY = sys.argv[2:]
-FPS = {"tile": 1, "run": 10}
+FPS = {"tile": 1, "run": 10, "watch": 6}
 PHONE = {"tile": (720, 576), "run": (640, 512)}
 WATCH = (288, 230)
 COLORS = 96
@@ -33,6 +34,14 @@ def write(folder, name, data):
         f.write(data)
 
 
+# The Watch prototype's `recol` and `afig`, which live inside its own page.
+WATCH_FIGURE = r"""(id)=>{const f=BUD[id],c=bdTint((ART[id]||['#2a6f6f'])[0]),sp=f(c),old=BDI;
+  if(typeof BDFWD!='undefined'&&BDFWD.indexOf(id)>=0)sp.face='fwd';
+  BDI='#f4f9fa';BDNF=false;let h=bdFig(sp,c);BDI=old;
+  h=h.replace(/<text[\s\S]*?<\/text>/g,'').replace(/r="12.5" fill="#fff"/g,'r="12.5" fill="rgba(12,28,38,.55)"')
+   .replace(/fill="#fff"/g,'fill="rgba(255,255,255,.4)"').replace(/fill="#eaf5fb"/g,'fill="rgba(255,255,255,.07)"');
+  return '<span class="wfg buddy"><svg viewBox="0 0 160 128" preserveAspectRatio="xMidYMid meet">'+h+'</svg></span>'}"""
+
 with sync_playwright() as p:
     exe = (glob.glob("/opt/pw-browsers/chromium-*/chrome-linux64/chrome") + ["/usr/bin/google-chrome"])[0]
     b = p.chromium.launch(executable_path=exe, args=["--no-sandbox"])
@@ -42,9 +51,9 @@ with sync_playwright() as p:
     ids = ONLY or pg.evaluate("Object.keys(BUD)")
     phone = {"tile": {}, "run": {}}
     watch = {"tile": {}, "run": {}}
-    for mode in ("tile", "run"):
+    for mode in ("tile", "run", "watch"):
         for fid in ids:
-            html = pg.evaluate("(a)=>a[0]=='run'?buddyHtml(a[1]):tileFig(a[1])", [mode, fid])
+            html = pg.evaluate(WATCH_FIGURE, fid) if mode == "watch" else pg.evaluate("(a)=>a[0]=='run'?buddyHtml(a[1]):tileFig(a[1])", [mode, fid])
             pg.evaluate("""(h)=>{document.body.style.background='transparent';document.documentElement.style.background='transparent';
               document.body.innerHTML='<div id="sc" style="width:320px;height:256px;position:fixed;left:10px;top:10px">'+h+'</div>';
               const s=document.querySelector('#sc svg');s.setAttribute('width','320');s.setAttribute('height','256');
@@ -64,17 +73,19 @@ with sync_playwright() as p:
                 t = i * loop / n
                 pg.evaluate("(t)=>document.getAnimations().forEach(a=>{a.pause();a.currentTime=t})", t)
                 png = pg.locator("#sc svg").screenshot(omit_background=True)
-                name = f"{mode}-{fid}-{i:03d}.png"
-                write("phone", name, encode(png, PHONE[mode]))
-                if mode == "tile" or (mode == "run" and i % 2 == 0):
+                if mode == "watch":
+                    name = f"run-{fid}-{i:03d}.png"
                     write("watch", name, encode(png, WATCH))
+                else:
+                    name = f"{mode}-{fid}-{i:03d}.png"
+                    write("phone", name, encode(png, PHONE[mode]))
+                    if mode == "tile":
+                        write("watch", name, encode(png, WATCH))
                 frames.append(name)
             if mode == "tile":
                 phone["tile"][fid] = watch["tile"][fid] = frames[0]
             else:
-                phone[mode][fid] = {"loopMs": int(loop), "frames": frames}
-                if mode == "run":
-                    watch["run"][fid] = {"loopMs": int(loop), "frames": frames[::2]}
+                (watch if mode == "watch" else phone)["run"][fid] = {"loopMs": int(loop), "frames": frames}
             print(fid, mode, n, int(loop), flush=True)
     if not ONLY:
         write("phone", "figures.json", json.dumps(phone).encode())

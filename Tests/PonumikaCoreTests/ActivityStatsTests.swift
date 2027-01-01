@@ -35,4 +35,11 @@ import Testing
         #expect(stats.totalSeconds == 4200)
         #expect(stats.sessions.map(\.id) == ["a", "b", "c"])
     }
+
+    @Test func onlyExerciseCountsTowardTheWeek() throws {
+        let today = try #require(ISODay(date: now, calendar: utc))
+        let summary = HistorySummary(records: [record("a", daysAgo: 1, minutes: 30), record("b", daysAgo: 1, minutes: 50, activity: "read"),
+                                               record("c", daysAgo: 9, minutes: 30)], calendar: utc)
+        #expect(summary.weekExerciseMinutes(today: today) { ActivityCatalog.entry(id: $0)?.group } == 30)
+    }
 }
