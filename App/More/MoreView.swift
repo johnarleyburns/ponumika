@@ -29,7 +29,7 @@ struct MoreView: View {
                     }
                 }
                 .navigationTitle(supporter.isSupporter ? "More ♥" : "More")
-                .navigationBarTitleDisplayMode(.large)
+                .toolbarTitleDisplayMode(.inlineLarge)
                 .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find")
                 .fullScreenCover(item: $running) { RunDestination(plan: $0, history: history, skipSetup: true) }
             }
