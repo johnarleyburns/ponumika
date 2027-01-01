@@ -7,6 +7,9 @@ import PonumikaCore
 struct WatchStrengthView: View {
     let history: HistoryStore
     private let entryPlan: RunPlan
+    /// The last set of each exercise, from the iPhone.
+    private let last: [String: LoggedSet]
+    @AppStorage("units.weight") private var unitRaw = WeightUnit.lb.rawValue
     @State private var workout: StrengthWorkout
     @State private var entry = SetEntry()
     @State private var crown = 0.0
@@ -16,11 +19,12 @@ struct WatchStrengthView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
 
-    /// `plan` comes from the phone when it has one; otherwise the Watch runs free sets.
-    init(plan: StrengthWorkout?, runPlan: RunPlan, history: HistoryStore) {
+    /// `plan` comes from the iPhone when it has sent one; otherwise the Watch runs free sets.
+    init(plan: StrengthPlans.Day?, runPlan: RunPlan, history: HistoryStore) {
         self.history = history
         entryPlan = runPlan
-        let w = plan ?? StrengthWorkout(items: [PlannedExercise.freeSets])
+        last = plan?.last ?? [:]
+        let w = StrengthWorkout(items: plan?.items ?? [PlannedExercise.freeSets])
         _workout = State(initialValue: w)
         _session = State(initialValue: runPlan.newSession(at: Date()))
     }
@@ -72,12 +76,12 @@ struct WatchStrengthView: View {
         return VStack(spacing: Space.s1) {
             Text(item?.name.isEmpty == false ? item!.name : (item?.exerciseID ?? ""))
                 .font(tk.bodyStrong).lineLimit(1)
-            Text("Set \(min((item?.done.count ?? 0) + 1, item?.sets ?? 1))")
+            Text(setLine(item))
                 .font(tk.caption).foregroundStyle(.secondary)
             HeartRateLine(now: now, tokens: tk)
             HStack(spacing: Space.s2) {
                 box("\(entry.reps)", unit: "reps", selected: entry.focus == .reps, tk) { entry.focus = .reps }
-                box(entry.weight.formatted(), unit: "lb", selected: entry.focus == .weight, tk) { entry.focus = .weight }
+                box(entry.weight.formatted(), unit: unit.title, selected: entry.focus == .weight, tk) { entry.focus = .weight }
             }
             Spacer(minLength: 0)
         }
@@ -91,7 +95,7 @@ struct WatchStrengthView: View {
             HStack(spacing: Space.s2) {
                 bar("minus", "Less \(focusName)", tk) { entry.press(-1) }
                 bar("checkmark", "Log set", tk, green: true) {
-                    workout.logSet(reps: entry.reps, weight: entry.weight, at: Date())
+                    workout.logSet(reps: entry.reps, weight: unit.pounds(fromDisplay: entry.weight), at: Date())
                     resetEntry()
                 }
                 bar("plus", "More \(focusName)", tk) { entry.press(1) }
@@ -162,7 +166,19 @@ struct WatchStrengthView: View {
 
     private func resetEntry() {
         guard let item = workout.current else { return }
-        entry = SetEntry.next(after: item.done.last, rangeLow: item.reps.lowerBound, carriedWeight: entry.weight)
+        // The boxes work in the unit on screen; what is logged is in pounds.
+        let before = (item.done.last ?? last[item.exerciseID]).map {
+            LoggedSet(reps: $0.reps, weight: unit.display(pounds: $0.weight))
+        }
+        entry = SetEntry.next(after: before, rangeLow: item.reps.lowerBound, carriedWeight: 0, useMetric: unit == .kg)
+    }
+
+    private var unit: WeightUnit { WeightUnit(rawValue: unitRaw) ?? .lb }
+
+    private func setLine(_ item: PlannedExercise?) -> String {
+        guard let item else { return "" }
+        let n = min(item.done.count + 1, item.sets)
+        return item.exerciseID == PlannedExercise.freeSets.exerciseID ? "Set \(n)" : "Set \(n) of \(item.sets)"
     }
 
     private func toggle() {
@@ -173,10 +189,9 @@ struct WatchStrengthView: View {
         guard kept == nil else { return }
         let now = Date()
         session.finish(at: now)
-        history.record(session, at: now, heart: WatchWorkout.shared.heart)
-        let long = session.elapsed(at: now) >= RunRecord.minimumSeconds
-        WatchWorkout.shared.finish(save: long)
-        kept = long
+        let saved = history.record(session, at: now, heart: WatchWorkout.shared.heart, strength: workout.logged)
+        WatchWorkout.shared.finish(save: session.elapsed(at: now) >= RunRecord.minimumSeconds)
+        kept = saved
     }
 
     private func discard() {

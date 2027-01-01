@@ -35,8 +35,8 @@ Nothing here has run on a device yet; CI proves compile and `swift test` only.
 The app now targets iPhone and iPad (all four orientations). iPad: sidebar navigation (`.sidebarAdaptable`) for Today, Calendar, Progress and More; Today tiles four across; content capped at 880 pt. Not verified on a device: **Partial**. App Store Connect needs iPad screenshots (owner item).
 
 ## Apple Watch
-**Done** (PRs 9, 10): home (greeting, suggestion, plain rows in fixed order), generic run page (clock, figure, tip with source flag, bottom green ✓, no top buttons), strength set entry (reps and weight boxes, − ✓ + bar, crown 1 rep / 0.5 weight, rest ✓).
-**Missing**: boxing and yoga pages, plan from the phone (WatchConnectivity), pictures toggle, calendar bottom bars, complications, HealthKit workout session, haptic and tone per activity.
+**Done** (PRs 9, 10): home (greeting, suggestion, plain rows in fixed order), generic run page (clock, figure, tip with source flag, bottom green ✓, no top buttons), strength set entry (reps and weight boxes, − ✓ + bar, crown 1 rep / 0.5 weight, rest ✓). Strength exercises, last weights and the weight unit come from the iPhone, two weeks ahead, so the Watch works when the phone is away. Logged sets are saved with the session on both and reach the iPhone's Progress.
+**Missing**: boxing and yoga pages, pictures toggle, calendar bottom bars, complications, HealthKit workout session, haptic and tone per activity.
 
 ## The three repos as backbone
 
