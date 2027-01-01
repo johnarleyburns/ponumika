@@ -1,5 +1,6 @@
 import SwiftUI
 import PonumikaCore
+import PonumikaExercisePhotos
 import PonumikaExercises
 import PonumikaYoga
 
@@ -11,7 +12,7 @@ struct MoreView: View {
     @State private var query = ""
     @State private var running: RunPlan?
     @Environment(\.horizontalSizeClass) private var sizeClass
-    private let library = try? ExerciseLibrary.bundled()
+    private let library = StrengthToday.library
     private let yoga = try? YogaLibrary.bundled()
 
     var body: some View {
@@ -193,7 +194,7 @@ private struct ActivitiesHub: View {
 
 private struct LibraryHub: View {
     private let yogaCount = (try? YogaLibrary.bundled())?.poseCount
-    private let exerciseCount = (try? ExerciseLibrary.bundled())?.search("", muscle: nil, limit: 100_000).count
+    private let exerciseCount = StrengthToday.library?.count
 
     var body: some View {
         withTokens { tk in
@@ -258,7 +259,7 @@ private struct SettingsHub: View {
 struct ExerciseBrowserView: View {
     @State private var query = ""
     @State private var muscle: String?
-    private let library = try? ExerciseLibrary.bundled()
+    private let library = StrengthToday.library
 
     var body: some View {
         withTokens { tk in
@@ -267,10 +268,7 @@ struct ExerciseBrowserView: View {
                     NavigationLink {
                         ExerciseDetailView(exercise: e)
                     } label: {
-                        VStack(alignment: .leading, spacing: Space.s1) {
-                            Text(e.name).font(tk.body)
-                            Text(e.primaryMuscles.joined(separator: ", ")).font(tk.caption).foregroundStyle(.secondary)
-                        }
+                        ExerciseRow(exercise: e, tokens: tk)
                     }
                 }
                 .searchable(text: $query)
@@ -279,12 +277,12 @@ struct ExerciseBrowserView: View {
                         Menu("Muscle") {
                             Button("All") { muscle = nil }
                             ForEach(library.muscles, id: \.name) { m in
-                                Button("\(m.name) (\(m.count))") { muscle = m.name }
+                                Button("\(MuscleMap.name(m.name)) (\(m.count))") { muscle = m.name }
                             }
                         }
                     }
                 }
-                .navigationTitle(muscle ?? "Exercises")
+                .navigationTitle(muscle.map(MuscleMap.name) ?? "Exercises")
             } else {
                 ContentUnavailableView("Exercises unavailable", systemImage: "exclamationmark.triangle")
             }
@@ -298,13 +296,17 @@ struct ExerciseDetailView: View {
     var body: some View {
         withTokens { tk in
             List {
-                Section("Works") {
-                    Text(exercise.primaryMuscles.joined(separator: ", ")).font(tk.body)
-                    if !exercise.secondaryMuscles.isEmpty {
-                        Text("Also: " + exercise.secondaryMuscles.joined(separator: ", "))
-                            .font(tk.caption).foregroundStyle(.secondary)
+                Section {
+                    VStack(alignment: .leading, spacing: Space.s3) {
+                        ExercisePhotoView(exerciseID: exercise.id, name: exercise.name, tokens: tk)
+                            .aspectRatio(1.5, contentMode: .fit)
+                        MuscleMapView(map: exercise.muscleMap, labels: true, tokens: tk)
+                            .frame(maxWidth: 360)
+                            .frame(maxWidth: .infinity)
+                        MuscleLegend(map: exercise.muscleMap, tokens: tk)
+                        let facts = [exercise.equipment, exercise.level, exercise.mechanic].compactMap { $0 }
+                        if !facts.isEmpty { Text(facts.joined(separator: " · ")).font(tk.caption).foregroundStyle(.secondary) }
                     }
-                    if let equipment = exercise.equipment { Text(equipment).font(tk.caption).foregroundStyle(.secondary) }
                 }
                 if !exercise.instructions.isEmpty {
                     Section("How") {
@@ -314,8 +316,10 @@ struct ExerciseDetailView: View {
                     }
                 }
                 Section {
-                    Text("Source: Free Exercise DB++")
-                        .font(tk.caption).foregroundStyle(.secondary)
+                    Text("Source: Free Exercise DB++").font(tk.caption).foregroundStyle(.secondary)
+                    if let photo = ExercisePhoto.photo(forExerciseID: exercise.id) {
+                        Text(photo.credit).font(tk.caption).foregroundStyle(.secondary)
+                    }
                 }
             }
             .navigationTitle(exercise.name)
@@ -332,7 +336,19 @@ struct CreditsView: View {
                     NavigationLink("Where each tip comes from") { SourcesView() }.font(tk.body)
                 }
                 Section("Exercises") {
-                    Text("Free Exercise DB++ (GPL-3.0).").font(tk.body)
+                    Text("Free Exercise DB++, public domain (Unlicense).").font(tk.body)
+                    Text("Photos: yuhonas/free-exercise-db, public domain (Unlicense).").font(tk.body)
+                    DisclosureGroup("Other pictures") {
+                        ForEach(ExercisePhoto.otherCredits(), id: \.self) { Text($0).font(tk.caption) }
+                    }
+                    .font(tk.body)
+                }
+                Section("Muscle map") {
+                    Text("“Muscles front and back” by Patrick J. Lynch, CC BY-SA 4.0. Changed: split into front and back, made grey, one colour layer per muscle.")
+                        .font(tk.body)
+                    if let link = URL(string: "https://creativecommons.org/licenses/by-sa/4.0/") {
+                        Link("CC BY-SA 4.0", destination: link).font(tk.body)
+                    }
                 }
                 Section("Yoga") {
                     Text(YogaLibrary.credit).font(tk.body)

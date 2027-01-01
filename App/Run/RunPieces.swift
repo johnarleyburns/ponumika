@@ -87,12 +87,17 @@ struct PlainAction: View {
 struct NextRow: View {
     let title: String
     var detail: String?
+    /// Shows the exercise's photo.
+    var exerciseID: String?
     let tokens: Tokens
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(tokens.body).lineLimit(1)
-            if let detail { Text(detail).font(tokens.caption).foregroundStyle(.secondary) }
+        HStack(spacing: Space.s3) {
+            if let exerciseID { ExerciseThumb(exerciseID: exerciseID, tokens: tokens) }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).font(tokens.body).lineLimit(1)
+                if let detail { Text(detail).font(tokens.caption).foregroundStyle(.secondary) }
+            }
         }
         .padding(Space.s3)
         .frame(maxWidth: .infinity, alignment: .leading)

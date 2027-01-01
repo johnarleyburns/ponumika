@@ -12,10 +12,10 @@ public enum WeightUnit: String, Sendable, CaseIterable, Equatable {
     /// One tap of the stepper: 5 lb or 2.5 kg.
     public var step: Double { self == .lb ? 5 : 2.5 }
 
-    /// Pounds as shown: whole pounds, or kilograms to the nearest half.
+    /// Pounds as shown: to the nearest half pound or half kilogram.
     public func display(pounds: Double) -> Double {
         switch self {
-        case .lb: return pounds.rounded()
+        case .lb: return (pounds * 2).rounded() / 2
         case .kg: return (pounds / Self.poundsPerKilogram * 2).rounded() / 2
         }
     }

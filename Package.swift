@@ -10,12 +10,14 @@ let package = Package(
         .library(name: "PonumikaCore", targets: ["PonumikaCore"]),
         .library(name: "PonumikaExercises", targets: ["PonumikaExercises"]),
         .library(name: "PonumikaYoga", targets: ["PonumikaYoga"]),
+        // Phone-only exercise photographs (about 30 MB). Never linked into the Watch.
+        .library(name: "PonumikaExercisePhotos", targets: ["PonumikaExercisePhotos"]),
         // Phone-only yoga photographs (about 21 MB). Never linked into the Watch.
         .library(name: "PonumikaYogaPhotos", targets: ["PonumikaYogaPhotos"])
     ],
     dependencies: [
         // Exercise data, training engine and (v1.23.0+) attributed exercise photos
-        // as a separate product (GPL-3.0, same owner).
+        // as a separate product (public domain data; each photo has its own credit).
         .package(url: "https://github.com/johnarleyburns/free-exercise-db-plusplus.git", from: "1.23.0"),
         // Yoga database (CC BY-SA 4.0) and 340 attributed photos as separate products.
         .package(url: "https://github.com/johnarleyburns/free-yoga-db-plusplus.git", from: "0.2.0")
@@ -30,6 +32,18 @@ let package = Package(
             dependencies: [
                 .product(name: "FreeExerciseDBPlusPlus", package: "free-exercise-db-plusplus")
             ],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .target(
+            name: "PonumikaExercisePhotos",
+            dependencies: [
+                .product(name: "FreeExerciseDBPlusPlusImages", package: "free-exercise-db-plusplus")
+            ],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
+            name: "PonumikaExercisePhotosTests",
+            dependencies: ["PonumikaExercisePhotos", "PonumikaExercises"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .target(

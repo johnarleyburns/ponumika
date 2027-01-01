@@ -9,7 +9,7 @@ struct PreferencesView: View {
     @AppStorage("hr.max") private var maxHR = HeartZones.defaultMax
     @AppStorage("med.guided") private var medGuided = true
     @AppStorage("med.interval") private var medInterval = 0
-    private let library = try? ExerciseLibrary.bundled()
+    private let library = StrengthToday.library
 
     private var selected: Set<String> { Set(equipment.split(separator: ",").map(String.init)) }
 

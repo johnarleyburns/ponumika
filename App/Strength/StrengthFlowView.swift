@@ -17,6 +17,8 @@ struct StrengthFlowView: View {
     /// How hard the next set felt (RPE). Nothing is logged unless it is chosen.
     @State private var effort: Double?
     @State private var summary: Int?
+    @FocusState private var typing: SetField?
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("units.weight") private var unitRaw = WeightUnit.lb.rawValue
@@ -89,7 +91,8 @@ struct StrengthFlowView: View {
             }
             List {
                 ForEach(Array(workout.items.enumerated()), id: \.offset) { i, item in
-                    HStack {
+                    HStack(spacing: Space.s3) {
+                        ExerciseThumb(exerciseID: item.exerciseID, tokens: tk)
                         Text(name(item.exerciseID)).font(tk.body)
                         Spacer()
                         Text("\(item.sets) × \(item.reps.lowerBound)–\(item.reps.upperBound)")
@@ -132,9 +135,9 @@ struct StrengthFlowView: View {
                 }
             }
             TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 1.0 / 15)) { ctx in
-                SceneCard(entry: plan.entry, seconds: session.elapsedExact(at: ctx.date), height: 170, tokens: tk)
+                SceneCard(entry: plan.entry, seconds: session.elapsedExact(at: ctx.date), height: 130, tokens: tk)
             }
-            .frame(maxHeight: 170)
+            .frame(maxHeight: 130)
             if workout.isComplete {
                 Spacer()
                 Text("All sets done.").font(tk.title)
@@ -148,44 +151,88 @@ struct StrengthFlowView: View {
         }
     }
 
+    /// As in the prototype: one card with the photo, the muscles, the two boxes and Effort.
+    /// The card scrolls on small screens and with large text; Log set stays in reach.
     @ViewBuilder private func working(_ tk: Tokens) -> some View {
         let item = workout.current
-        Button { showHow = true } label: {
-            HStack {
-                Text(name(item?.exerciseID ?? "")).font(tk.bodyStrong).multilineTextAlignment(.leading)
-                Spacer()
-                Image(systemName: "info.circle").font(tk.body).foregroundStyle(tk.accent).accessibilityHidden(true)
+        let exercise = item.flatMap { library?.exercise(id: $0.exerciseID) }
+        ScrollView {
+            VStack(spacing: Space.s3) {
+                VStack(alignment: .leading, spacing: Space.s3) {
+                    if let exercise {
+                        HStack(spacing: Space.s2) {
+                            ExercisePhotoView(exerciseID: exercise.id, name: exercise.name, tokens: tk)
+                            MuscleMapView(map: exercise.muscleMap, tokens: tk).frame(width: 132)
+                        }
+                        .frame(height: 130)
+                    }
+                    Button { showHow = true } label: {
+                        HStack {
+                            Text(name(item?.exerciseID ?? "")).font(tk.bodyStrong).multilineTextAlignment(.leading)
+                            Spacer()
+                            Image(systemName: "info.circle").font(tk.body).foregroundStyle(tk.accent).accessibilityHidden(true)
+                        }
+                        .frame(minHeight: tk.tapTarget)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("How to do it")
+                    Text("Exercise \(workout.currentIndex + 1) of \(workout.items.count) · set \(min((item?.done.count ?? 0) + 1, item?.sets ?? 1)) of \(item?.sets ?? 1) · \(repsText(item))")
+                        .font(tk.caption).foregroundStyle(.secondary)
+                    boxes(tk, timed: item?.isTimed == true)
+                    effortRow(tk)
+                    if let id = item?.exerciseID, let last = HistorySummary(records: history.records).lastSet(exerciseID: id) {
+                        Text("Last time: \(last.text(unit: unit, timed: item?.isTimed == true))")
+                            .font(tk.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .padding(Space.s3)
+                .background(Color(.secondarySystemGroupedBackground),
+                            in: RoundedRectangle(cornerRadius: tk.cardRadius, style: .continuous))
+                if let i = workout.nextUnfinished(after: workout.currentIndex), i != workout.currentIndex {
+                    let next = workout.items[i]
+                    NextRow(title: name(next.exerciseID), detail: "\(next.sets) × \(repsText(next))",
+                            exerciseID: next.exerciseID, tokens: tk)
+                }
             }
-            .frame(minHeight: tk.tapTarget)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityHint("How to do it")
-        Text("Exercise \(workout.currentIndex + 1) of \(workout.items.count) · set \(min((item?.done.count ?? 0) + 1, item?.sets ?? 1)) of \(item?.sets ?? 1) · \(item?.reps.lowerBound ?? 0)–\(item?.reps.upperBound ?? 0)\(item?.isTimed == true ? " s" : " reps")")
-            .font(tk.caption).foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        ValueStepper(title: "Weight", unit: unit.longName,
-                     value: Binding(get: { unit.display(pounds: entry.weight) },
-                                    set: { entry.weight = max(0, unit.pounds(fromDisplay: $0)) }),
-                     step: unit.step, tokens: tk)
-        ValueStepper(title: "Reps", unit: "reps",
-                     value: Binding(get: { Double(entry.reps) }, set: { entry.reps = max(0, Int($0)) }),
-                     step: 1, tokens: tk)
-        effortRow(tk)
-        if let id = item?.exerciseID, let last = HistorySummary(records: history.records).lastSet(exerciseID: id) {
-            Text("Last time: \(last.text(unit: unit, timed: item?.isTimed == true))")
-                .font(tk.caption).foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { typing = nil }
+            }
         }
-        if let i = workout.nextUnfinished(after: workout.currentIndex), i != workout.currentIndex {
-            NextRow(title: name(workout.items[i].exerciseID), tokens: tk)
-        }
-        Spacer(minLength: 0)
         AccentButton(title: "Log set", tokens: tk) {
+            typing = nil
             workout.logSet(reps: entry.reps, weight: entry.weight, effort: effort, at: Date())
             prefill()
         }
         PlainAction(title: "End", tokens: tk, action: finish)
+    }
+
+    private func repsText(_ item: PlannedExercise?) -> String {
+        guard let item else { return "" }
+        let low = item.reps.lowerBound, high = item.reps.upperBound
+        return (low == high ? "\(low)" : "\(low)–\(high)") + (item.isTimed ? " s" : " reps")
+    }
+
+    private func boxes(_ tk: Tokens, timed: Bool) -> some View {
+        // Side by side, or one above the other when the text is large.
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Space.s3)) : AnyLayout(HStackLayout(spacing: Space.s3))
+        return layout {
+            if !timed {
+                NumberBox(title: "Weight (\(unit.title))", spoken: "weight in \(unit.longName)",
+                          value: Binding(get: { unit.display(pounds: entry.weight) },
+                                         set: { entry.weight = max(0, unit.pounds(fromDisplay: $0)) }),
+                          step: unit.step, field: .weight, focus: $typing, tokens: tk)
+            }
+            NumberBox(title: timed ? "Seconds" : "Reps", spoken: timed ? "seconds" : "reps",
+                      value: Binding(get: { Double(entry.reps) }, set: { entry.reps = max(0, Int($0)) }),
+                      step: timed ? 5 : 1, field: .reps, focus: $typing, tokens: tk)
+        }
     }
 
     /// Optional, as in the prototype: 10 is nothing left, 7 is three more reps in hand.
@@ -223,7 +270,8 @@ struct StrengthFlowView: View {
             .accessibilityValue(ClockText.spoken(seconds: seconds))
             .accessibilityAddTraits(.updatesFrequently)
         if let next = workout.current {
-            NextRow(title: name(next.exerciseID), detail: "Set \(next.done.count + 1) of \(next.sets)", tokens: tk)
+            NextRow(title: name(next.exerciseID), detail: "Set \(next.done.count + 1) of \(next.sets)",
+                    exerciseID: next.exerciseID, tokens: tk)
         }
         Spacer(minLength: 0)
         AccentButton(title: "Skip rest", tokens: tk) {
@@ -264,11 +312,9 @@ struct ExercisePickerView: View {
         NavigationStack {
             List(library.search(query, equipment: Set(equipment.split(separator: ",").map(String.init)), limit: 100)) { e in
                 Button { onPick(e) } label: {
-                    VStack(alignment: .leading) {
-                        Text(e.name)
-                        Text(e.primaryMuscles.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
-                    }
+                    withTokens { ExerciseRow(exercise: e, tokens: $0) }
                 }
+                .buttonStyle(.plain)
             }
             .searchable(text: $query)
             .navigationTitle("Add")
