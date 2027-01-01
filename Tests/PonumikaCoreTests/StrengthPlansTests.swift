@@ -101,4 +101,19 @@ import Testing
         #expect(LoggedSet(reps: 12, weight: 0).text(unit: .lb) == "12 reps")
         #expect(LoggedSet(reps: 30, weight: 0).text(unit: .lb, timed: true) == "30 s")
     }
+
+    @Test func aPauseHoldsTheRest() {
+        var w = StrengthWorkout(items: [item("a")])
+        w.start()
+        w.logSet(reps: 8, weight: 45, at: t0)
+        let paused = t0.addingTimeInterval(20)
+        #expect(w.restRemaining(at: paused) == 40)
+        let back = paused.addingTimeInterval(300)
+        w.resumeRest(pausedAt: paused, now: back)
+        #expect(w.restRemaining(at: back) == 40)
+        // A rest that was already over stays over.
+        let later = back.addingTimeInterval(100)
+        w.resumeRest(pausedAt: later, now: later.addingTimeInterval(50))
+        #expect(w.restRemaining(at: later.addingTimeInterval(50)) == nil)
+    }
 }

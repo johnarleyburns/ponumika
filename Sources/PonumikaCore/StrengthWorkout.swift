@@ -158,6 +158,12 @@ public struct StrengthWorkout: Sendable, Equatable, Codable {
         return true
     }
 
+    /// After a pause: the rest goes on from where it was when the pause began.
+    public mutating func resumeRest(pausedAt: Date, now: Date) {
+        guard let end = restEndsAt, end > pausedAt, now > pausedAt else { return }
+        restEndsAt = end.addingTimeInterval(now.timeIntervalSince(pausedAt))
+    }
+
     public mutating func skipRest() { restEndsAt = nil }
 
     public mutating func go(to index: Int) {
