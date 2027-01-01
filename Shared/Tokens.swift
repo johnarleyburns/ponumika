@@ -42,6 +42,9 @@ struct Tokens {
 
     // Colour roles (docs/DESIGN_SYSTEM.md). Contrast is verified in PaletteTests.
     var accent: Color { Color(hex: Palette.hex(.accent, dark: dark, highContrast: highContrast)) }
+    /// The prototype's muscle map colours.
+    var musclePrimary: Color { Color(hex: "#ff5a36") }
+    var muscleSecondary: Color { Color(hex: "#ffc247") }
     var good: Color { Color(hex: Palette.hex(.good, dark: dark, highContrast: highContrast)) }
     var caution: Color { Color(hex: Palette.hex(.caution, dark: dark, highContrast: highContrast)) }
     /// Text on an activity background.

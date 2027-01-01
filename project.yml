@@ -44,6 +44,8 @@ targets:
       - package: PonumikaCore
         product: PonumikaExercises
       - package: PonumikaCore
+        product: PonumikaExercisePhotos
+      - package: PonumikaCore
         product: PonumikaYoga
       - package: PonumikaCore
         product: PonumikaYogaPhotos

@@ -9,7 +9,7 @@ Nothing here has run on a device yet; CI proves compile and `swift test` only.
 |---|---|---|---|
 | Today: greeting, hero, 21 tiles, fixed order, 4 groups | yes | **Done** (static pose tiles) | none needed |
 | Run: clock, figure at beat, sourced tips, ✓ | yes | **Partial**: generic run only | none |
-| Run: strength planner, sets (reps and weight), rests, add/remove/swap rules | yes | **Done** (PRs 7, 11); photos and muscle-group coverage **Missing** | free-exercise-db-plusplus (public, v1.22.0) |
+| Run: strength planner, sets (reps and weight), rests, add/remove/swap rules | yes | **Done** (PRs 7, 11); photos, muscle map, effort and last time **Done** (weekly muscle coverage **Missing**) | free-exercise-db-plusplus (public, v1.22.0) |
 | Run: yoga routines from Free Yoga DB++, hold timer, skip with ✓ | yes | **Done** (PR 8); pose photos on tap **Done** (PR 16) | free-yoga-db-plusplus (public, v0.2.0 content) |
 | Run: boxing rounds and routines (amateur/pro/custom, round and rest configurable) | yes | **Done** (PR 8) | none (port `boxr.js`) |
 | Run: meditation timer, bell, guidance | yes | **Missing** | parso-audio-engine for the bell |

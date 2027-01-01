@@ -36,6 +36,11 @@ struct RootTabs: View {
         #if DEBUG
         // scripts/screenshots.sh opens a page by launch argument. Not in release builds.
         .onAppear { if let t = UserDefaults.standard.string(forKey: "shot.tab") { tab = t } }
+        .sheet(isPresented: .constant(UserDefaults.standard.string(forKey: "shot.exercise") != nil)) {
+            if let id = UserDefaults.standard.string(forKey: "shot.exercise"), let e = StrengthToday.library?.exercise(id: id) {
+                NavigationStack { ExerciseDetailView(exercise: e) }
+            }
+        }
         #endif
         .task { PlanSync.shared.attach(history) }
         // The Watch's strength exercises: renewed when the app opens, after a session

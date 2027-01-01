@@ -44,6 +44,7 @@ shot progress-empty -shot.tab progress
 shot calendar -shot.tab calendar
 shot more -shot.tab more
 for a in walk med drive yoga box str; do shot "run-$a" -shot.run $a; done
+shot exercise -shot.exercise Barbell_Squat
 data=$(xcrun simctl get_app_container "$udid" $id data)
 xcrun simctl terminate "$udid" $id 2>/dev/null || true
 python3 - "$data/Library/Application Support/history.json" <<'PY'
@@ -72,6 +73,12 @@ for a in walk str yoga; do shot "ipad-run-$a" -shot.run $a; done
 watch)
 wait=12
 shot watch-warmup
+shot watch-run-str-free -shot.run str
+# What the iPhone sends: today's strength exercises.
+data=$(xcrun simctl get_app_container "$udid" $id data)
+xcrun simctl terminate "$udid" $id 2>/dev/null || true
+echo '{"days":[{"day":20000,"items":[{"exerciseID":"Dumbbell_Step_Ups","name":"Dumbbell Step Ups","sets":3,"reps":[8,12],"restSeconds":90,"isTimed":false,"done":[],"note":""}],"last":{"Dumbbell_Step_Ups":{"reps":9,"weight":45}}}]}' \
+  > "$data/Library/Application Support/synced-strength.json"
 n=0; for p in today calendar activities progress more; do shot "watch-$p" -shot.page $n; n=$((n+1)); done
 for a in med box yoga str walk; do shot "watch-run-$a" -shot.run $a; done
 ;;
