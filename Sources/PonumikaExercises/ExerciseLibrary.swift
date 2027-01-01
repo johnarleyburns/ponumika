@@ -15,6 +15,8 @@ public struct ExerciseSummary: Sendable, Equatable, Identifiable {
     /// The database category, e.g. "strength" or "stretching".
     public let category: String?
     public let instructions: [String]
+    /// Movement patterns, e.g. "squat" or "horizontal_pull".
+    public let patterns: [String]
 }
 
 /// The exercise database (free-exercise-db-plusplus), seen through the few
@@ -49,7 +51,8 @@ public struct ExerciseLibrary: Sendable {
             level: text("level"),
             mechanic: text("mechanic"),
             category: text("category"),
-            instructions: e.instructions(for: locale))
+            instructions: e.instructions(for: locale),
+            patterns: e.annotation.patterns)
     }
 
     public func exercise(id: String) -> ExerciseSummary? {
@@ -79,6 +82,24 @@ public struct ExerciseLibrary: Sendable {
             .sorted { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
             .prefix(max(0, limit))
             .map { $0 }
+    }
+
+    /// Three moves to start with, so Strength never opens on an empty list: one for the
+    /// legs, one press, one pull. Only beginner compound lifts for the equipment listed
+    /// (dumbbells when nothing is listed) or none. `day` rotates them; the same day always
+    /// gives the same three. A starting point to edit, not a programme.
+    public func starter(equipment: Set<String> = [], day: Int) -> [ExerciseSummary] {
+        let gear = equipment.isEmpty ? ["dumbbell"] : equipment
+        let pool = search("", equipment: gear, limit: .max).filter {
+            $0.category == "strength" && $0.mechanic == "compound" && $0.level == "beginner" && $0.equipment != nil
+        }
+        let slots: [Set<String>] = [["squat", "lunge", "step_up", "conventional_deadlift", "hip_hinge"],
+                                    ["horizontal_press", "incline_press", "vertical_press"],
+                                    ["horizontal_pull", "vertical_pull"]]
+        return slots.compactMap { slot in
+            let fits = pool.filter { !slot.isDisjoint(with: $0.patterns) }
+            return fits.isEmpty ? nil : fits[abs(day) % fits.count]
+        }
     }
 
     /// Muscles any exercise works directly, with how many exercises each has.

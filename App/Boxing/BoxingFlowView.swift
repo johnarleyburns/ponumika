@@ -1,30 +1,62 @@
 import SwiftUI
 import PonumikaCore
 
-/// Boxing: choose Amateur, Pro or Custom, set round and rest, then follow the
-/// rounds. Round time and rest are always yours to change.
+/// The rounds chosen last time.
+enum BoxingStore {
+    private static let key = "boxing.settings"
+
+    static func load() -> BoxingSettings {
+        UserDefaults.standard.data(forKey: key)
+            .flatMap { try? JSONDecoder().decode(BoxingSettings.self, from: $0) }?.clamped() ?? BoxingSettings()
+    }
+
+    static func save(_ s: BoxingSettings) {
+        if let data = try? JSONEncoder().encode(s) { UserDefaults.standard.set(data, forKey: key) }
+    }
+}
+
+/// Boxing, as in the prototype: starts at once with your rounds. Figure, round, clock,
+/// what to do, what is next, Pause and End. The setup page is behind "More options".
 struct BoxingFlowView: View {
     let plan: RunPlan
     let history: HistoryStore
-    @State private var settings = BoxingSettings()
+    @State private var settings: BoxingSettings
     @State private var session: RunSession?
+    @State private var summary: Int?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(plan: RunPlan, history: HistoryStore, skipSetup: Bool = false) {
+        self.plan = plan
+        self.history = history
+        let saved = BoxingStore.load()
+        _settings = State(initialValue: saved)
+        _session = State(initialValue: skipSetup && BoxingPlan.totalRounds(saved) > 0
+            ? Self.newSession(plan.entry.id, saved) : nil)
+    }
+
+    private static func newSession(_ id: String, _ s: BoxingSettings) -> RunSession {
+        RunSession(activityID: id, duration: .fixed(seconds: BoxingPlan.totalSeconds(s)), startedAt: Date())
+    }
+
+    private func begin() {
+        settings = settings.clamped()
+        BoxingStore.save(settings)
+        session = Self.newSession(plan.entry.id, settings)
+    }
 
     var body: some View {
         withTokens { tk in
             Group {
-                if let session {
-                    run(session, tk)
+                if let summary {
+                    RunSummary(entry: plan.entry, seconds: summary, tokens: tk) { dismiss() }
+                } else if let session {
+                    run(session, tk).onAppear { SoundPlayer.shared.play(.start, activityID: plan.entry.id) }
                 } else {
                     setup(tk)
                 }
             }
-            .padding(.horizontal, Space.s4)
-            .padding(.vertical, Space.s4)
-            .frame(maxWidth: tk.contentWidth)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(ActivityBackground(entry: plan.entry, tokens: tk))
+            .runPage(tk)
         }
     }
 
@@ -32,14 +64,14 @@ struct BoxingFlowView: View {
 
     private func setup(_ tk: Tokens) -> some View {
         VStack(spacing: Space.s3) {
-            Text("Boxing").font(tk.title).foregroundStyle(tk.onGradient)
+            Text("Boxing").font(tk.title).padding(.top, Space.s4)
             Picker("Routine", selection: $settings.kind) {
                 ForEach(BoxingRoutineKind.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             Text("\(BoxingPlan.totalRounds(settings)) rounds · \(BoxingPlan.totalSeconds(settings) / 60) min · "
                  + settings.rounds.map(String.init).joined(separator: "/"))
-                .font(tk.caption).foregroundStyle(tk.onGradientSecondary)
+                .font(tk.caption).foregroundStyle(.secondary)
             List {
                 Section("Rounds") {
                     Picker("Round time", selection: $settings.roundSeconds) {
@@ -68,14 +100,8 @@ struct BoxingFlowView: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            PrimaryButton(title: "Start", tokens: tk, enabled: BoxingPlan.totalRounds(settings) > 0) {
-                let s = settings.clamped()
-                settings = s
-                SoundPlayer.shared.play(.start, activityID: plan.entry.id)
-                session = RunSession(activityID: plan.entry.id,
-                                     duration: .fixed(seconds: BoxingPlan.totalSeconds(s)), startedAt: Date())
-            }
-            QuietButton(title: "Close", tokens: tk) { dismiss() }
+            AccentButton(title: "Start", tokens: tk, enabled: BoxingPlan.totalRounds(settings) > 0) { begin() }
+            PlainAction(title: "Close", tokens: tk) { dismiss() }
         }
     }
 
@@ -87,37 +113,33 @@ struct BoxingFlowView: View {
 
     private func run(_ session: RunSession, _ tk: Tokens) -> some View {
         let steps = BoxingPlan.steps(settings)
+        let total = max(1, BoxingPlan.totalSeconds(settings))
         return TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 15)) { ctx in
             let elapsed = session.elapsed(at: ctx.date)
             let step = BoxingPlan.step(at: elapsed, in: steps)
             let over = session.isComplete(at: ctx.date)
             let left = max(0, (step?.endSecond ?? 0) - elapsed)
-            VStack(spacing: Space.s4) {
-                Text(heading(step)).font(tk.captionStrong).foregroundStyle(tk.onGradientSecondary)
+            let next = step.flatMap { s in steps.first { $0.startSecond >= s.endSecond } }
+            VStack(spacing: Space.s3) {
+                RunTopBar(progress: Double(elapsed) / Double(total), tokens: tk, back: finish) {
+                    Text(ClockText.text(seconds: max(0, total - elapsed))).accessibilityLabel("Time left in all")
+                }
+                SceneCard(entry: plan.entry, seconds: session.elapsedExact(at: ctx.date), tokens: tk)
+                Text(heading(step)).font(tk.captionStrong).foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
                 Text(ClockText.text(seconds: over ? 0 : left)).font(tk.clock).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.4).foregroundStyle(tk.onGradient)
+                    .lineLimit(1).minimumScaleFactor(0.4)
+                    .opacity(session.state == .paused ? 0.5 : 1)
                     .accessibilityLabel("Time left")
                     .accessibilityValue(ClockText.spoken(seconds: over ? 0 : left))
                     .accessibilityAddTraits(.updatesFrequently)
-                SceneFigure(entry: plan.entry, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date), tokens: tk)
-                    .frame(maxWidth: .infinity, maxHeight: 180 * tk.scale)
-                    .accessibilityHidden(true)
-                if let step, step.kind == .work || step.kind == .rest {
-                    Text("Round \(step.overall) of \(step.totalRounds)").font(tk.caption).foregroundStyle(tk.onGradientSecondary)
-                }
-                Text(over ? "Done. Nice work." : step?.focus ?? "").font(tk.body).foregroundStyle(tk.onGradient)
-                    .multilineTextAlignment(.center)
-                if let next = step?.next {
-                    Text("Next: \(next)").font(tk.caption).foregroundStyle(tk.onGradientSecondary)
-                }
+                Text(over ? "Done." : step?.focus ?? "").font(tk.body).multilineTextAlignment(.center)
+                if let next, !over { NextRow(title: name(next), detail: ClockText.text(seconds: next.seconds), tokens: tk) }
                 Spacer(minLength: 0)
-                CheckButton(label: "Finish", tokens: tk) {
-                    var s = session
-                    s.finish(at: Date())
-                    history.record(s, at: Date())
-                    dismiss()
+                AccentButton(title: over ? "Done" : session.state == .paused ? "Resume" : "Pause", tokens: tk) {
+                    over ? finish() : toggle()
                 }
+                PlainAction(title: "End", tokens: tk, action: finish)
             }
             .sensoryFeedback(.impact, trigger: step?.startSecond)
             .sensoryFeedback(.success, trigger: over)
@@ -126,13 +148,26 @@ struct BoxingFlowView: View {
         }
     }
 
-    private func heading(_ step: BoxingStep?) -> String {
-        guard let step else { return "" }
+    private func toggle() {
+        if session?.state == .paused { session?.resume(at: Date()) } else { session?.pause(at: Date()) }
+    }
+
+    private func finish() {
+        guard var s = session else { return dismiss() }
+        let now = Date()
+        s.finish(at: now)
+        session = s
+        if history.record(s, at: now) { summary = s.elapsed(at: now) } else { dismiss() }
+    }
+
+    private func name(_ step: BoxingStep) -> String {
         switch step.kind {
-        case .warmUp: return "WARM-UP"
-        case .coolDown: return "COOL-DOWN"
-        case .rest: return "REST"
-        case .work: return "\(step.section?.title.uppercased() ?? "") · ROUND \(step.round) OF \(step.roundsInSection)"
+        case .warmUp: "Warm-up"
+        case .coolDown: "Cool-down"
+        case .rest: "Rest"
+        case .work: "\(step.section?.title ?? "Round"), round \(step.round) of \(step.roundsInSection)"
         }
     }
+
+    private func heading(_ step: BoxingStep?) -> String { step.map { name($0).uppercased() } ?? "" }
 }

@@ -15,11 +15,11 @@ struct RunDestination: View {
 
     var body: some View {
         if plan.entry.id == "str" {
-            StrengthFlowView(plan: plan, history: history)
+            StrengthFlowView(plan: plan, history: history, skipSetup: skipSetup)
         } else if plan.entry.id == "box" {
-            BoxingFlowView(plan: plan, history: history)
+            BoxingFlowView(plan: plan, history: history, skipSetup: skipSetup)
         } else if plan.entry.id == "yoga" {
-            YogaFlowView(plan: plan, history: history)
+            YogaFlowView(plan: plan, history: history, skipSetup: skipSetup)
         } else if skipSetup || RunSetup.choices(for: plan.entry.id).isEmpty {
             RunView(plan: plan, history: history)
         } else if let chosen {

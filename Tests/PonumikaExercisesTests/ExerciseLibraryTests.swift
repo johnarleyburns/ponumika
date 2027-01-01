@@ -58,3 +58,18 @@ import Testing
         #expect(lib.search(equipment: [], limit: 100_000).count == all)
     }
 }
+
+@Suite struct StarterTests {
+    @Test func aStarterIsLegsPressAndPullWithYourGear() throws {
+        let library = try ExerciseLibrary.bundled()
+        for day in 0..<30 {
+            let three = library.starter(day: day)
+            #expect(three.count == 3)
+            #expect(Set(three.map(\.id)).count == 3)
+            #expect(three.allSatisfy { $0.equipment == "body only" || $0.equipment == "dumbbell" })
+        }
+        #expect(library.starter(day: 4) == library.starter(day: 4))
+        #expect(library.starter(day: 4) != library.starter(day: 5))
+        #expect(library.starter(equipment: ["barbell"], day: 1).allSatisfy { $0.equipment == "body only" || $0.equipment == "barbell" })
+    }
+}
