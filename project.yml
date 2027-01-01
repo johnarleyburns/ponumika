@@ -56,13 +56,14 @@ targets:
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: Config/PonumikaPhone.entitlements
+        # Merged into the generated Info.plist: Xcode has no build setting for this key.
+        INFOPLIST_FILE: Config/PhoneAudio.plist
         PRODUCT_BUNDLE_IDENTIFIER: guru.parso.ponumika
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_NAME: Ponumika
         INFOPLIST_KEY_CFBundleDisplayName: Ponumika
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: "NO"
-        INFOPLIST_KEY_UIBackgroundModes: audio
         INFOPLIST_KEY_NSHealthShareUsageDescription: "Ponumika shows your heart rate while you exercise. It stays on your own devices."
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Ponumika saves the exercise you record, with its route, to Apple Health."
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Ponumika reads your heart rate from a Bluetooth strap while you exercise."
