@@ -120,6 +120,7 @@ Earlier rows were checked against pictures from 2026-12-18, before the calm pass
 | Summary | Missing | Figure, "Nice.", time, Done |
 | Progress | Group donut, every activity listed | Ring per activity with the total, rows only for what you did, a page per activity |
 | More | Long list | Find and six doors |
+| Yoga, boxing, strength | Opened on a setup page; strength opened empty; older run layout | Start at once (closest routine, your last rounds, a legs/press/pull starter for your gear); same run layout, next item, Pause and End; setup behind More options |
 | Calendar | Text only when empty, oversized plus | Figure and "Nothing planned", small plus |
 
-Differences kept on purpose: system background colours, darker colours only where white words sit (contrast), no rows for features that do not exist yet (Awards, Tests, Listening, Readiness, Goals, Race plan, Audiobooks, Podcasts, Radio, Language). Strength, yoga and boxing still open on their own setup page and keep the older run layout.
+Differences kept on purpose: system background colours, darker colours only where white words sit (contrast), no rows for features that do not exist yet (Awards, Tests, Listening, Readiness, Goals, Race plan, Audiobooks, Podcasts, Radio, Language). The run screens have no heart rate on the iPhone yet, and strength has no exercise photos or muscle map.

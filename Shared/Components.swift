@@ -82,7 +82,7 @@ struct ChoiceChip: View {
     }
 }
 
-/// − value + on a gradient. Two real buttons, so VoiceOver, Voice Control and
+/// − value + in a row. Two real buttons, so VoiceOver, Voice Control and
 /// Switch Control can all press them.
 struct ValueStepper: View {
     let title: String
@@ -102,9 +102,8 @@ struct ValueStepper: View {
                 .accessibilityLabel("\(title) \(value.formatted()) \(unit)")
             stepButton("plus", delta: step, label: "More \(title.lowercased())")
         }
-        .foregroundStyle(tokens.onGradient)
         .padding(Space.s3)
-        .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: tokens.controlRadius, style: .continuous))
+        .background(Color.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: tokens.controlRadius, style: .continuous))
     }
 
     private func stepButton(_ symbol: String, delta: Double, label: String) -> some View {

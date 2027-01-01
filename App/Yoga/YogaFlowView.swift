@@ -3,35 +3,69 @@ import PonumikaCore
 import PonumikaYoga
 import PonumikaYogaPhotos
 
-/// Yoga: pick a routine, then hold each pose in turn. The check moves on early.
+/// Which routine a tap on Start begins: the one you chose, or the closest in length.
+enum YogaPick {
+    static let library = try? YogaLibrary.bundled()
+    static let key = "yoga.routine"
+
+    static func routine(minutes: Int) -> YogaRoutine? {
+        guard let library else { return nil }
+        if let id = UserDefaults.standard.string(forKey: key), let r = library.routines.first(where: { $0.id == id }) { return r }
+        return library.routines.min { abs($0.minutes - minutes) < abs($1.minutes - minutes) }
+    }
+}
+
+/// Yoga, as in the prototype: starts at once. Figure, pose, clock, one line, the next
+/// pose, Pause, Next pose and End. Tap the pose name for its photo. The list of routines
+/// is behind "More options".
 struct YogaFlowView: View {
     let plan: RunPlan
     let history: HistoryStore
-    @State private var routineID: String?
     @State private var steps: [YogaStep] = []
     @State private var session: RunSession?
     @State private var skipped = 0
     @State private var photoPoseID: String?
+    @State private var summary: Int?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let library = try? YogaLibrary.bundled()
+    private let library = YogaPick.library
+
+    init(plan: RunPlan, history: HistoryStore, skipSetup: Bool = false) {
+        self.plan = plan
+        self.history = history
+        var minutes = 15
+        if case .fixed(let seconds) = plan.duration { minutes = seconds / 60 }
+        if skipSetup, let library = YogaPick.library, let r = YogaPick.routine(minutes: minutes) {
+            let s = library.steps(forRoutine: r.id)
+            if !s.isEmpty {
+                _steps = State(initialValue: s)
+                _session = State(initialValue: Self.newSession(plan.entry.id, s))
+            }
+        }
+    }
+
+    private static func newSession(_ id: String, _ s: [YogaStep]) -> RunSession {
+        RunSession(activityID: id, duration: .fixed(seconds: YogaLibrary.totalSeconds(s)), startedAt: Date())
+    }
 
     var body: some View {
         withTokens { tk in
             Group {
-                if let session { run(session, tk) } else { picker(tk) }
+                if let summary {
+                    RunSummary(entry: plan.entry, seconds: summary, tokens: tk) { dismiss() }
+                } else if let session {
+                    run(session, tk).onAppear { SoundPlayer.shared.play(.start, activityID: plan.entry.id) }
+                } else {
+                    picker(tk)
+                }
             }
-            .padding(.horizontal, Space.s4)
-            .padding(.vertical, Space.s4)
-            .frame(maxWidth: tk.contentWidth)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(ActivityBackground(entry: plan.entry, tokens: tk))
+            .runPage(tk)
         }
     }
 
     private func picker(_ tk: Tokens) -> some View {
         VStack(spacing: Space.s3) {
-            Text("Yoga").font(tk.title).foregroundStyle(tk.onGradient)
+            Text("Yoga").font(tk.title).padding(.top, Space.s4)
             if let library {
                 List(library.routines) { r in
                     Button { begin(r, library) } label: {
@@ -40,14 +74,14 @@ struct YogaFlowView: View {
                             Text("\(r.minutes) min · \(r.level)").font(tk.caption).foregroundStyle(.secondary)
                         }
                     }
+                    .foregroundStyle(.primary)
                 }
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
-                Text(YogaLibrary.credit).font(tk.caption).foregroundStyle(tk.onGradientSecondary)
             } else {
-                Text("Yoga routines are unavailable.").font(tk.body).foregroundStyle(tk.onGradient)
+                Text("Yoga routines are unavailable.").font(tk.body)
             }
-            QuietButton(title: "Close", tokens: tk) { dismiss() }
+            PlainAction(title: "Close", tokens: tk) { dismiss() }
         }
     }
 
@@ -55,54 +89,52 @@ struct YogaFlowView: View {
         let s = library.steps(forRoutine: r.id)
         guard !s.isEmpty else { return }
         steps = s
-        SoundPlayer.shared.play(.start, activityID: plan.entry.id)
-        session = RunSession(activityID: plan.entry.id, duration: .fixed(seconds: YogaLibrary.totalSeconds(s)),
-                             startedAt: Date())
+        session = Self.newSession(plan.entry.id, s)
     }
 
     private func run(_ session: RunSession, _ tk: Tokens) -> some View {
-        TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 15)) { ctx in
+        let total = max(1, YogaLibrary.totalSeconds(steps))
+        return TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 15)) { ctx in
             // Skipping a pose moves the clock forward to the start of the next one.
             let elapsed = session.elapsed(at: ctx.date) + skipped
             let step = YogaLibrary.step(at: elapsed, in: steps)
-            let over = elapsed >= YogaLibrary.totalSeconds(steps)
+            let over = elapsed >= total
             let left = max(0, (step?.endSecond ?? 0) - elapsed)
-            VStack(spacing: Space.s4) {
-                Text(step?.section.uppercased() ?? "").font(tk.captionStrong).foregroundStyle(tk.onGradientSecondary)
-                    .accessibilityAddTraits(.isHeader)
+            let next = step.flatMap { s in steps.first { $0.startSecond >= s.endSecond } }
+            VStack(spacing: Space.s3) {
+                RunTopBar(progress: Double(elapsed) / Double(total), tokens: tk, back: finish) {
+                    Text(ClockText.text(seconds: max(0, total - elapsed))).accessibilityLabel("Time left in all")
+                }
+                SceneCard(entry: plan.entry, seconds: session.elapsedExact(at: ctx.date), tokens: tk)
                 // Pictures are optional: tap the pose name to see the photo.
                 Button { if !over { photoPoseID = step?.pose.id } } label: {
-                    Text(over ? "Done" : step?.pose.name ?? "").font(tk.title).foregroundStyle(tk.onGradient)
+                    Text(over ? "Done" : step?.pose.name ?? "").font(tk.title)
                         .multilineTextAlignment(.center)
+                        .lineLimit(2).minimumScaleFactor(0.7)
                         .frame(minHeight: tk.tapTarget)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(over ? "" : "Shows the pose photo")
-                if let sanskrit = step?.pose.sanskrit, !sanskrit.isEmpty, !over {
-                    Text(sanskrit).font(tk.caption).foregroundStyle(tk.onGradientSecondary)
-                }
-                if let side = step?.side, side != "none", !over {
-                    Text(side.capitalized + " side").font(tk.captionStrong).foregroundStyle(tk.onGradient)
-                }
                 Text(ClockText.text(seconds: over ? 0 : left)).font(tk.clock).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.4).foregroundStyle(tk.onGradient)
+                    .lineLimit(1).minimumScaleFactor(0.4)
+                    .opacity(session.state == .paused ? 0.5 : 1)
                     .accessibilityLabel("Time left")
                     .accessibilityValue(ClockText.spoken(seconds: over ? 0 : left))
                     .accessibilityAddTraits(.updatesFrequently)
-                SceneFigure(entry: plan.entry, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date), tokens: tk)
-                    .frame(maxWidth: .infinity, maxHeight: 180 * tk.scale)
-                    .accessibilityHidden(true)
-                Text(over ? "Nice work." : cue(step)).font(tk.body).foregroundStyle(tk.onGradient).multilineTextAlignment(.center)
+                if let side = step?.side, side != "none", !over {
+                    Text(side.capitalized + " side").font(tk.captionStrong).foregroundStyle(.secondary)
+                }
+                Text(over ? "" : cue(step)).font(tk.body).multilineTextAlignment(.center).lineLimit(3)
+                if let next, !over { NextRow(title: next.pose.name, detail: "\(next.holdSeconds) s", tokens: tk) }
                 Spacer(minLength: 0)
-                CheckButton(label: over ? "Finish" : "Next pose", tokens: tk) {
-                    if over {
-                        var s = session
-                        s.finish(at: Date())
-                        history.record(s, at: Date())
-                        dismiss()
-                    } else if let step {
-                        skipped += max(0, step.endSecond - elapsed)
+                AccentButton(title: over ? "Done" : session.state == .paused ? "Resume" : "Pause", tokens: tk) {
+                    over ? finish() : toggle()
+                }
+                HStack {
+                    if let step, !over {
+                        PlainAction(title: "Next pose", tokens: tk) { skipped += max(0, step.endSecond - elapsed) }
                     }
+                    PlainAction(title: "End", tokens: tk, action: finish)
                 }
             }
             .sheet(isPresented: Binding(get: { photoPoseID != nil }, set: { if !$0 { photoPoseID = nil } })) {
@@ -112,6 +144,18 @@ struct YogaFlowView: View {
             .onChange(of: step?.startSecond) { _, _ in SoundPlayer.shared.play(.change, activityID: plan.entry.id) }
             .onChange(of: over) { _, done in if done { SoundPlayer.shared.play(.finish, activityID: plan.entry.id) } }
         }
+    }
+
+    private func toggle() {
+        if session?.state == .paused { session?.resume(at: Date()) } else { session?.pause(at: Date()) }
+    }
+
+    private func finish() {
+        guard var s = session else { return dismiss() }
+        let now = Date()
+        s.finish(at: now)
+        session = s
+        if history.record(s, at: now) { summary = s.elapsed(at: now) } else { dismiss() }
     }
 
     private func cue(_ step: YogaStep?) -> String {

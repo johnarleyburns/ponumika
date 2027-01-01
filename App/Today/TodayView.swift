@@ -1,5 +1,6 @@
 import SwiftUI
 import PonumikaCore
+import PonumikaYoga
 
 /// Today, as in the web prototype's calm design (prototype/src/calm.js): the date and a
 /// greeting, one card with the figure, a name, a length and one Start, two more ideas,
@@ -106,7 +107,7 @@ struct TodayView: View {
                     .background(tk.onGradient, in: Capsule())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Start \(pick.title)")
+            .accessibilityLabel("Start \(entry.name)")
             .padding(.top, Space.s3)
         }
         .overlay(alignment: .topTrailing) {
@@ -121,6 +122,9 @@ struct TodayView: View {
 
     private func length(_ entry: CatalogEntry, _ pick: Suggestion) -> String? {
         if entry.id == "str" { return nil }
+        // These two have their own length: say what Start will really do.
+        if entry.id == "yoga" { return YogaPick.routine(minutes: pick.minutes).map { "\($0.minutes) min" } }
+        if entry.id == "box" { return "\(BoxingPlan.totalSeconds(BoxingStore.load()) / 60) min" }
         return RememberedLength.stored(entry.id) == -1 ? "Until you end" : "\(pick.minutes) min"
     }
 
@@ -194,7 +198,9 @@ struct OptionsSheet: View {
     let entry: CatalogEntry
     let open: (TodayView.Launch) -> Void
     @State private var length: Int
+    @State private var boxing = BoxingStore.load()
     @AppStorage("run.music") private var music = false
+    @AppStorage(YogaPick.key) private var routine = ""
     @Environment(\.dismiss) private var dismiss
 
     init(entry: CatalogEntry, open: @escaping (TodayView.Launch) -> Void) {
@@ -230,7 +236,18 @@ struct OptionsSheet: View {
                             UserDefaults.standard.set(new, forKey: RememberedLength.key(entry.id))
                         }
                     }
-                    if entry.mode != .voice {
+                    if entry.id == "box" { boxingRows(tk) }
+                    if entry.id == "yoga", let library = YogaPick.library {
+                        HStack {
+                            Text("Routine").font(tk.body)
+                            Spacer()
+                            Picker("Routine", selection: $routine) {
+                                Text("Automatic").tag("")
+                                ForEach(library.routines) { Text("\($0.title), \($0.minutes) min").tag($0.id) }
+                            }
+                        }
+                    }
+                    if !["str", "yoga", "box"].contains(entry.id), entry.mode != .voice {
                         Text("With").font(tk.captionStrong).foregroundStyle(.secondary)
                         Picker("With", selection: $music) {
                             Text("Music").tag(true)
@@ -238,7 +255,7 @@ struct OptionsSheet: View {
                         }
                         .pickerStyle(.segmented)
                     }
-                    if !RunSetup.choices(for: entry.id).isEmpty {
+                    if entry.mode != .voice {
                         Button("More options") { leave(skipSetup: false) }
                             .font(tk.bodyStrong).foregroundStyle(tk.accent)
                             .frame(maxWidth: .infinity, minHeight: tk.tapTarget)
@@ -255,6 +272,27 @@ struct OptionsSheet: View {
                 .padding(Space.s4)
             }
         }
+    }
+
+    @ViewBuilder private func boxingRows(_ tk: Tokens) -> some View {
+        Text("Routine").font(tk.captionStrong).foregroundStyle(.secondary)
+        Picker("Routine", selection: $boxing.kind) {
+            ForEach(BoxingRoutineKind.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        Text("Round").font(tk.captionStrong).foregroundStyle(.secondary)
+        Picker("Round", selection: $boxing.roundSeconds) {
+            Text("2 min").tag(120)
+            Text("3 min").tag(180)
+        }
+        .pickerStyle(.segmented)
+        Text("Rest").font(tk.captionStrong).foregroundStyle(.secondary)
+        Picker("Rest", selection: $boxing.restSeconds) {
+            Text("30 s").tag(30)
+            Text("1 min").tag(60)
+        }
+        .pickerStyle(.segmented)
+        .onChange(of: boxing) { _, new in BoxingStore.save(new) }
     }
 
     private func leave(skipSetup: Bool) {
