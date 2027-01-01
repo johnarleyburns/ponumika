@@ -1,4 +1,5 @@
 import SwiftUI
+import PonumikaCore
 import ImageIO
 
 /// The prototype's stick figures, exactly. `design/figures-src/render_figures.py`
@@ -66,7 +67,7 @@ final class FigureSprites {
 }
 
 /// A prototype scene: `tile` is the light-ink still for gradients, otherwise the
-/// animated scene (dark ink, for the cream scene card).
+/// animated scene (dark ink with a face; it needs the activity's colour behind it, see `SceneFigure`).
 struct ActivityFigure: View {
     let id: String
     var seconds: Double?
@@ -83,5 +84,70 @@ struct ActivityFigure: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// The moving figure on its activity's colour, as on the prototype's run screen.
+struct SceneFigure: View {
+    let entry: CatalogEntry
+    let seconds: Double
+    let tokens: Tokens
+
+    var body: some View {
+        ActivityFigure(id: entry.figureID, seconds: seconds)
+            .padding(.horizontal, Space.s1)
+            .background(tokens.scene(for: entry),
+                        in: RoundedRectangle(cornerRadius: tokens.controlRadius, style: .continuous))
+    }
+}
+
+/// A card with the figure, a name and one line under it (Today, summary, options, About).
+struct FigureCard<Actions: View>: View {
+    let entry: CatalogEntry
+    let title: String
+    var line: String?
+    var figureWidth: CGFloat = 230
+    let tokens: Tokens
+    @ViewBuilder let actions: Actions
+
+    var body: some View {
+        VStack(spacing: Space.s1) {
+            ActivityFigure(id: entry.figureID)
+                .frame(maxWidth: figureWidth)
+                .padding(.top, Space.s2)
+            Text(title).font(tokens.title).foregroundStyle(tokens.onGradient)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            if let line {
+                Text(line).font(tokens.body).foregroundStyle(tokens.onGradientSecondary)
+                    .multilineTextAlignment(.center)
+            }
+            actions
+        }
+        .padding(Space.s4)
+        .frame(maxWidth: .infinity)
+        .background(tokens.hero(for: entry),
+                    in: RoundedRectangle(cornerRadius: tokens.cardRadius, style: .continuous))
+    }
+}
+
+extension FigureCard where Actions == EmptyView {
+    init(entry: CatalogEntry, title: String, line: String? = nil, figureWidth: CGFloat = 230, tokens: Tokens) {
+        self.init(entry: entry, title: title, line: line, figureWidth: figureWidth, tokens: tokens) { EmptyView() }
+    }
+}
+
+/// The small square picture of an activity in a list.
+struct ActivityThumb: View {
+    let entry: CatalogEntry
+    let tokens: Tokens
+    var size: CGFloat = 48
+
+    var body: some View {
+        ActivityFigure(id: entry.figureID)
+            .frame(width: size, height: size)
+            .background(tokens.scene(for: entry),
+                        in: RoundedRectangle(cornerRadius: tokens.controlRadius, style: .continuous))
+            .accessibilityHidden(true)
     }
 }

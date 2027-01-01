@@ -7,7 +7,7 @@ import PonumikaYoga
 struct ActivityDefaultsView: View {
     @State private var tick = 0
 
-    private static func key(_ id: String) -> String { "setup.length.\(id)" }
+    private static func key(_ id: String) -> String { RememberedLength.key(id) }
 
     static func rememberedCount() -> Int {
         ActivityCatalog.all.filter { UserDefaults.standard.integer(forKey: key($0.id)) != 0 }.count
@@ -20,7 +20,7 @@ struct ActivityDefaultsView: View {
             let remembered = ActivityCatalog.all.filter { UserDefaults.standard.integer(forKey: Self.key($0.id)) != 0 }
             List {
                 if remembered.isEmpty {
-                    Text("Nothing remembered yet. Turn on \"Use these settings next time\" when you start an activity.")
+                    Text("Nothing saved yet. Press and hold an activity on Today to choose its length.")
                         .font(tk.body).foregroundStyle(.secondary)
                 } else {
                     Section("Skips the length question next time") {
@@ -40,7 +40,7 @@ struct ActivityDefaultsView: View {
                 }
             }
             .id(tick)
-            .navigationTitle("Activity defaults")
+            .navigationTitle("Saved settings")
         }
     }
 
@@ -150,7 +150,7 @@ struct DataView: View {
                     Text("Adds the sessions from a file exported here. Nothing you already have is changed. Route maps are not part of the file.")
                 }
             }
-            .navigationTitle("Data and export")
+            .navigationTitle("Data")
             .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { read($0) }
             .confirmationDialog(found.map { "Add \($0.new.count) session\($0.new.count == 1 ? "" : "s") to your history?" } ?? "",
                                 isPresented: Binding(get: { found != nil }, set: { if !$0 { found = nil } }),
@@ -221,28 +221,74 @@ struct SourcesView: View {
                     }
                 }
             }
-            .navigationTitle("Sources and citations")
+            .navigationTitle("Research")
         }
     }
 }
 
+/// About: a figure, the name, four rows.
 struct AboutView: View {
+    let supporter: SupporterStore
+
+    private var version: String {
+        let info = Bundle.main.infoDictionary
+        return "\(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
+    }
+
     var body: some View {
         withTokens { tk in
             List {
+                if let yoga = ActivityCatalog.entry(id: "yoga") {
+                    Section {
+                        FigureCard(entry: yoga, title: "Ponumika", line: "by Parso", figureWidth: 200, tokens: tk)
+                            .listRowInsets(EdgeInsets())
+                    }
+                }
                 Section {
-                    Text("Ponumika by Parso").font(tk.bodyStrong)
-                    Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))")
-                        .font(tk.body).foregroundStyle(.secondary)
-                }
-                Section("Licence") {
-                    Text("GPL-3.0-or-later, with an App Store exception. The source is public.").font(tk.body)
-                }
-                Section("Privacy") {
-                    Text("No account, no tracking, no ads. Everything stays on this device. Two things use the internet. Music, which you turn on yourself, streams from archive.org: public domain, CC0 and CC BY only. Route maps are drawn by Apple Maps, which fetches the map for the area shown; your recorded route stays on your own devices. If you allow it, exercise on the Watch shows your heart rate and is saved, with its route, to Apple Health.").font(tk.body)
+                    NavigationLink { SupporterView(store: supporter) } label: {
+                        DoorLabel(symbol: "heart", title: "Supporter badge",
+                                  detail: supporter.isSupporter ? "Thank you" : nil, tokens: tk)
+                    }
+                    NavigationLink { PrinciplesView() } label: { DoorLabel(symbol: "lock", title: "Principles", tokens: tk) }
+                    NavigationLink { CreditsView() } label: {
+                        DoorLabel(symbol: "books.vertical", title: "Evidence and credits", tokens: tk)
+                    }
+                    NavigationLink { PleaseNoteView() } label: { DoorLabel(symbol: "cross.case", title: "Please note", tokens: tk) }
+                } footer: {
+                    Text("Version \(version)")
                 }
             }
-            .navigationTitle("About Ponumika")
+            .navigationTitle("About")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+private struct PrinciplesView: View {
+    var body: some View {
+        withTokens { tk in
+            List {
+                Section("Privacy") {
+                    Text("No account, no tracking, no ads. Everything stays on this device. Two things use the internet. Music, which you turn on yourself, streams from archive.org: public domain, CC0 and CC BY only. Route maps are drawn by Apple Maps, which fetches the map for the area shown; your recorded route stays on your own devices. If you allow it, exercise on the Watch shows your heart rate and is saved, with its route, to Apple Health.")
+                }
+                Section("Licence") {
+                    Text("GPL-3.0-or-later, with an App Store exception. The source is public.")
+                }
+            }
+            .font(tk.body)
+            .navigationTitle("Principles")
+        }
+    }
+}
+
+private struct PleaseNoteView: View {
+    var body: some View {
+        withTokens { tk in
+            List {
+                Text("Guidance is general information, not medical advice. Check with a clinician before starting a new exercise program, especially intense intervals, inversions, backbends or hot yoga. Stop if something hurts.")
+                    .font(tk.body)
+            }
+            .navigationTitle("Please note")
         }
     }
 }

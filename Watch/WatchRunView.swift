@@ -35,7 +35,7 @@ struct WatchRunView: View {
                     .accessibilityLabel(session.state == .paused ? "Paused. Tap to resume" : "Tap to pause")
                     .accessibilityValue(ClockText.spoken(seconds: session.displaySeconds(at: ctx.date)))
                     .accessibilityAddTraits(.updatesFrequently)
-                    ActivityFigure(id: plan.entry.figureID, seconds: reduceMotion ? 0 : exact)
+                    SceneFigure(entry: plan.entry, seconds: reduceMotion ? 0 : exact, tokens: tk)
                         .frame(height: 56)
                     HeartRateLine(now: ctx.date, tokens: tk)
                     Text(over ? "Done" : tip?.tip.text ?? "")

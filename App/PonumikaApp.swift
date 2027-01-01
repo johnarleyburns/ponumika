@@ -16,17 +16,22 @@ struct RootTabs: View {
     @State private var history = HistoryStore()
     @State private var customs = CustomActivityStore()
     @State private var request = LaunchRequest.shared
+    @State private var tab = "today"
 
     var body: some View {
         // iPhone: tab bar. iPad: the same four places in a sidebar (the prototype's iPad layout).
-        TabView {
-            Tab("Today", systemImage: "sun.max") { TodayView(history: history, customs: customs) }
-            Tab("Calendar", systemImage: "calendar") { CalendarView(history: history, customs: customs) }
-            Tab("Progress", systemImage: "chart.bar") { ProgressTab(customs: customs, history: history) }
-            Tab("More", systemImage: "ellipsis") { MoreView(customs: customs, history: history) }
+        TabView(selection: $tab) {
+            Tab("Today", systemImage: "sun.max", value: "today") { TodayView(history: history, customs: customs) { tab = "progress" } }
+            Tab("Calendar", systemImage: "calendar", value: "calendar") { CalendarView(history: history, customs: customs) }
+            Tab("Progress", systemImage: "chart.bar", value: "progress") { ProgressTab(customs: customs, history: history) }
+            Tab("More", systemImage: "ellipsis", value: "more") { MoreView(customs: customs, history: history) }
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
+        #if DEBUG
+        // scripts/screenshots.sh opens a page by launch argument. Not in release builds.
+        .onAppear { if let t = UserDefaults.standard.string(forKey: "shot.tab") { tab = t } }
+        #endif
         .task { PlanSync.shared.attach(history) }
         // Siri and Shortcuts: start the activity that was asked for.
         .fullScreenCover(item: Binding(get: { request.plan }, set: { if $0 == nil { request.activityID = nil } })) { plan in

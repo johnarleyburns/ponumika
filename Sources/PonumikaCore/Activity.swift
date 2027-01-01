@@ -24,7 +24,8 @@ public struct TipSource: Sendable, Equatable, Codable {
     }
 }
 
-public struct Tip: Sendable, Equatable, Codable {
+public struct Tip: Sendable, Equatable, Codable, Identifiable {
+    public var id: String { text }
     public let text: String
     public let source: TipSource?
 

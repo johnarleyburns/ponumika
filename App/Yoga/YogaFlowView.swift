@@ -89,7 +89,7 @@ struct YogaFlowView: View {
                     .accessibilityLabel("Time left")
                     .accessibilityValue(ClockText.spoken(seconds: over ? 0 : left))
                     .accessibilityAddTraits(.updatesFrequently)
-                ActivityFigure(id: plan.entry.figureID, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date))
+                SceneFigure(entry: plan.entry, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date), tokens: tk)
                     .frame(maxWidth: .infinity, maxHeight: 180 * tk.scale)
                     .accessibilityHidden(true)
                 Text(over ? "Nice work." : cue(step)).font(tk.body).foregroundStyle(tk.onGradient).multilineTextAlignment(.center)

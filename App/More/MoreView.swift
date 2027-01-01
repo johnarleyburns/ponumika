@@ -3,103 +3,251 @@ import PonumikaCore
 import PonumikaExercises
 import PonumikaYoga
 
-/// More, as in the prototype: grouped rows with an icon, a title and a line of what is inside.
+/// More, as in the prototype's calm design: Find, then six doors with one or two words each.
 struct MoreView: View {
     let customs: CustomActivityStore
     let history: HistoryStore
-    @State private var adding = false
     @State private var supporter = SupporterStore()
-    private let yogaCount = (try? YogaLibrary.bundled())?.poseCount
-    private let exerciseCount = (try? ExerciseLibrary.bundled())?.search("", muscle: nil, limit: 100_000).count
+    @State private var query = ""
+    @State private var running: RunPlan?
+    private let library = try? ExerciseLibrary.bundled()
+    private let yoga = try? YogaLibrary.bundled()
 
     var body: some View {
         NavigationStack {
             withTokens { tk in
                 List {
-                    Section("Your activities") {
-                        Button { adding = true } label: {
-                            row(tk, icon: "plus", title: "New activity", detail: "Judo, tai chi, a painting class",
-                                count: customs.items.count)
-                        }
-                        .foregroundStyle(.primary)
-                        ForEach(customs.items) { a in
-                            Text(a.name).font(tk.body)
-                                .swipeActions { Button("Remove", role: .destructive) { customs.remove(id: a.id) } }
-                        }
-                    }
-                    Section {
-                        NavigationLink { SettingsView() } label: {
-                            row(tk, icon: "gearshape", title: "Settings", detail: "Units, coaching, equipment, sounds", count: nil)
-                        }
-                    }
-                    Section {
-                        NavigationLink { SupporterView(store: supporter) } label: {
-                            row(tk, icon: "heart", title: supporter.isSupporter ? "Supporter" : "Support Ponumika",
-                                detail: supporter.isSupporter ? "Thank you" : "Optional, once, unlocks nothing", count: nil)
-                        }
-                    }
-                    Section("Activities") {
-                        NavigationLink { ActivityDefaultsView() } label: {
-                            row(tk, icon: "arrow.counterclockwise", title: "Activity defaults",
-                                detail: "Lengths remembered for next time", count: ActivityDefaultsView.rememberedCount())
-                        }
-                    }
-                    Section("Your libraries") {
-                        NavigationLink { ExerciseBrowserView() } label: {
-                            row(tk, icon: "dumbbell", title: "Strength library",
-                                detail: "Exercises, how to do them", count: exerciseCount)
-                        }
-                    }
-                    Section {
-                        NavigationLink { YogaBrowserView() } label: {
-                            row(tk, icon: "figure.yoga", title: "Yoga library",
-                                detail: "Poses and routines", count: yogaCount)
-                        }
-                    }
-                    Section("Your data") {
-                        NavigationLink { DataView(history: history) } label: {
-                            row(tk, icon: "tray.full", title: "Data and export",
-                                detail: "Your history, as a file you keep", count: history.records.count)
-                        }
-                        NavigationLink { SourcesView() } label: {
-                            row(tk, icon: "books.vertical", title: "Sources and citations",
-                                detail: "Where each tip comes from", count: SourcesView.items.count)
-                        }
-                    }
-                    Section("About") {
-                        NavigationLink { AboutView() } label: {
-                            row(tk, icon: "info.circle", title: "About Ponumika", detail: "Version and licence", count: nil)
-                        }
-                        NavigationLink { CreditsView() } label: {
-                            row(tk, icon: "heart", title: "Credits", detail: "Where the data comes from, and its licences", count: nil)
-                        }
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Private by design").font(tk.body)
-                                Text("No account, no tracking, no ads. Everything stays on this device.")
-                                    .font(tk.caption).foregroundStyle(.secondary)
-                            }
-                        } icon: { Image(systemName: "lock").foregroundStyle(tk.accent) }
+                    if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                        door("figure.run", "Activities", tk) { ActivitiesHub(customs: customs) }
+                        door("books.vertical", "Library", tk) { LibraryHub() }
+                        door("graduationcap", "Coach", tk) { CoachHub() }
+                        door("slider.horizontal.3", "Sound", tk) { SoundSettingsView() }
+                        door("tray.full", "Data", tk) { DataView(history: history) }
+                        door("gearshape", "Settings", tk) { SettingsHub(supporter: supporter) }
+                    } else {
+                        results(tk)
                     }
                 }
-                .navigationTitle("More")
-                .sheet(isPresented: $adding) { NewActivityView(store: customs) }
+                .navigationTitle(supporter.isSupporter ? "More ♥" : "More")
+                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find")
+                .fullScreenCover(item: $running) { RunDestination(plan: $0, history: history, skipSetup: true) }
             }
         }
     }
 
-    private func row(_ tk: Tokens, icon: String, title: String, detail: String, count: Int?) -> some View {
+    private func door<Page: View>(_ symbol: String, _ title: String, _ tk: Tokens,
+                                  @ViewBuilder to destination: @escaping () -> Page) -> some View {
+        NavigationLink { destination() } label: { DoorLabel(symbol: symbol, title: title, tokens: tk) }
+    }
+
+    /// Find looks through pages, activities, exercises and poses.
+    @ViewBuilder private func results(_ tk: Tokens) -> some View {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        let activities = (ActivityCatalog.all + customs.items.map(\.entry)).filter { $0.name.localizedCaseInsensitiveContains(q) }
+        let exercises = library?.search(q, limit: 15) ?? []
+        let poses = (yoga?.allPoses ?? []).filter {
+            $0.name.localizedCaseInsensitiveContains(q) || $0.sanskrit.localizedCaseInsensitiveContains(q)
+        }.prefix(15)
+        let pages = MorePage.allCases.filter { $0.matches(q) }
+        if !pages.isEmpty {
+            Section("Pages") {
+                ForEach(pages, id: \.self) { page in
+                    NavigationLink(page.title) { destination(page) }.font(tk.body)
+                }
+            }
+        }
+        if !activities.isEmpty {
+            Section("Activities") {
+                ForEach(activities) { e in
+                    Button { running = RememberedLength.plan(for: e) } label: {
+                        HStack(spacing: Space.s3) {
+                            ActivityThumb(entry: e, tokens: tk)
+                            Text(e.name).font(tk.body)
+                        }
+                    }
+                    .foregroundStyle(.primary)
+                    .accessibilityLabel("Start \(e.name)")
+                }
+            }
+        }
+        if !exercises.isEmpty {
+            Section("Exercises") {
+                ForEach(exercises) { e in NavigationLink(e.name) { ExerciseDetailView(exercise: e) }.font(tk.body) }
+            }
+        }
+        if !poses.isEmpty {
+            Section("Poses") {
+                ForEach(Array(poses)) { p in NavigationLink(p.name) { YogaPoseView(pose: p) }.font(tk.body) }
+            }
+        }
+        if pages.isEmpty, activities.isEmpty, exercises.isEmpty, poses.isEmpty {
+            Text("Nothing found").font(tk.body).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private func destination(_ page: MorePage) -> some View {
+        switch page {
+        case .activities: ActivitiesHub(customs: customs)
+        case .library: LibraryHub()
+        case .coaching: CoachingSettingsView()
+        case .research: SourcesView()
+        case .sound: SoundSettingsView()
+        case .data: DataView(history: history)
+        case .preferences: PreferencesView()
+        case .about: AboutView(supporter: supporter)
+        }
+    }
+}
+
+/// The pages Find can open, and the words that lead to them.
+private enum MorePage: CaseIterable {
+    case activities, library, coaching, research, sound, data, preferences, about
+
+    var title: String {
+        switch self {
+        case .activities: "Activities"
+        case .library: "Library"
+        case .coaching: "Tips and voice"
+        case .research: "Research and bibliography"
+        case .sound: "Sound"
+        case .data: "Data"
+        case .preferences: "Preferences"
+        case .about: "About and support"
+        }
+    }
+
+    private var words: String {
+        switch self {
+        case .activities: "new activity custom saved settings defaults length"
+        case .library: "strength exercises yoga poses routines"
+        case .coaching: "coach coaching tips safety voice speed"
+        case .research: "sources citations studies evidence"
+        case .sound: "music bell cue sounds volume"
+        case .data: "export import backup history json"
+        case .preferences: "settings units pounds kilograms weight equipment meditation"
+        case .about: "supporter privacy licence credits version medical"
+        }
+    }
+
+    func matches(_ q: String) -> Bool {
+        title.localizedCaseInsensitiveContains(q) || words.localizedCaseInsensitiveContains(q)
+    }
+}
+
+/// A symbol and a title, nothing else.
+struct DoorLabel: View {
+    let symbol: String
+    let title: String
+    var detail: String?
+    let tokens: Tokens
+
+    var body: some View {
         HStack {
             Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(tk.body)
-                    Text(detail).font(tk.caption).foregroundStyle(.secondary)
-                }
-            } icon: { Image(systemName: icon).foregroundStyle(tk.accent) }
-            if let count {
-                Spacer()
-                Text("\(count)").font(tk.body).foregroundStyle(.secondary)
+                Text(title).font(tokens.body)
+            } icon: {
+                Image(systemName: symbol).foregroundStyle(tokens.accent)
             }
+            if let detail {
+                Spacer()
+                Text(detail).font(tokens.body).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// Your own activities, and the lengths kept for each.
+private struct ActivitiesHub: View {
+    let customs: CustomActivityStore
+    @State private var adding = false
+
+    var body: some View {
+        withTokens { tk in
+            List {
+                Section {
+                    Button { adding = true } label: { DoorLabel(symbol: "plus", title: "New activity", tokens: tk) }
+                        .foregroundStyle(.primary)
+                    NavigationLink { ActivityDefaultsView() } label: {
+                        DoorLabel(symbol: "arrow.counterclockwise", title: "Saved settings", tokens: tk)
+                    }
+                }
+                if !customs.items.isEmpty {
+                    Section("Yours") {
+                        ForEach(customs.items) { a in
+                            HStack(spacing: Space.s3) {
+                                ActivityThumb(entry: a.entry, tokens: tk)
+                                Text(a.name).font(tk.body)
+                            }
+                            .swipeActions { Button("Remove", role: .destructive) { customs.remove(id: a.id) } }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Activities")
+            .sheet(isPresented: $adding) { NewActivityView(store: customs) }
+        }
+    }
+}
+
+private struct LibraryHub: View {
+    private let yogaCount = (try? YogaLibrary.bundled())?.poseCount
+    private let exerciseCount = (try? ExerciseLibrary.bundled())?.search("", muscle: nil, limit: 100_000).count
+
+    var body: some View {
+        withTokens { tk in
+            List {
+                Section("Train") {
+                    NavigationLink { ExerciseBrowserView() } label: {
+                        DoorLabel(symbol: "dumbbell", title: "Strength", detail: exerciseCount.map(String.init), tokens: tk)
+                    }
+                    NavigationLink { YogaBrowserView() } label: {
+                        DoorLabel(symbol: "figure.yoga", title: "Yoga", detail: yogaCount.map(String.init), tokens: tk)
+                    }
+                }
+            }
+            .navigationTitle("Library")
+        }
+    }
+}
+
+private struct CoachHub: View {
+    var body: some View {
+        withTokens { tk in
+            List {
+                Section {
+                    NavigationLink { CoachingSettingsView() } label: {
+                        DoorLabel(symbol: "text.bubble", title: "Tips and voice", tokens: tk)
+                    }
+                }
+                Section {
+                    NavigationLink { SourcesView() } label: {
+                        DoorLabel(symbol: "books.vertical", title: "Research and bibliography",
+                                  detail: "\(SourcesView.items.count)", tokens: tk)
+                    }
+                } header: {
+                    Text("Why you can trust it")
+                } footer: {
+                    Text("The coach suggests; it never prescribes.")
+                }
+            }
+            .navigationTitle("Coach")
+        }
+    }
+}
+
+private struct SettingsHub: View {
+    let supporter: SupporterStore
+
+    var body: some View {
+        withTokens { tk in
+            List {
+                NavigationLink { PreferencesView() } label: { DoorLabel(symbol: "gearshape", title: "Preferences", tokens: tk) }
+                NavigationLink { AboutView(supporter: supporter) } label: {
+                    DoorLabel(symbol: "heart", title: "About and support",
+                              detail: supporter.isSupporter ? "Supporter" : nil, tokens: tk)
+                }
+            }
+            .navigationTitle("Settings")
         }
     }
 }
@@ -178,6 +326,9 @@ struct CreditsView: View {
     var body: some View {
         withTokens { tk in
             List {
+                Section {
+                    NavigationLink("Where each tip comes from") { SourcesView() }.font(tk.body)
+                }
                 Section("Exercises") {
                     Text("Free Exercise DB++ (GPL-3.0).").font(tk.body)
                 }
@@ -185,7 +336,7 @@ struct CreditsView: View {
                     Text(YogaLibrary.credit).font(tk.body)
                 }
             }
-            .navigationTitle("Credits")
+            .navigationTitle("Evidence and credits")
         }
     }
 }

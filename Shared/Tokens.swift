@@ -32,10 +32,12 @@ struct Tokens {
     // Shape and size. Heights are minimums and grow with the text.
     var cardRadius: CGFloat { t.cardRadius }
     var controlRadius: CGFloat { t.controlRadius }
-    var ctaHeight: CGFloat { max(CGFloat(t.ctaHeight), scaled(t.ctaHeight)) }
-    var compactHeight: CGFloat { max(CGFloat(t.compactHeight), scaled(t.compactHeight)) }
+    // They grow only as far as one line of the larger text needs, so large text does
+    // not blow up the gaps between things.
+    var ctaHeight: CGFloat { max(CGFloat(t.ctaHeight), scaled(t.body) * 1.3 + 20) }
+    var compactHeight: CGFloat { max(CGFloat(t.compactHeight), scaled(t.caption) * 1.3 + 14) }
     /// Smallest touch target (44 pt on phone and iPad, the control height on the Watch).
-    var tapTarget: CGFloat { scaled(t.controlHeight) }
+    var tapTarget: CGFloat { max(CGFloat(t.controlHeight), scaled(t.body) * 1.3 + 10) }
     var contentWidth: CGFloat? { t.contentWidth.map { CGFloat($0) } }
 
     // Colour roles (docs/DESIGN_SYSTEM.md). Contrast is verified in PaletteTests.
@@ -46,6 +48,22 @@ struct Tokens {
     var onGradient: Color { .white }
     var onGradientSecondary: Color { Color.white.opacity(Legibility.secondaryAlpha) }
     var cautionOnGradient: Color { Color(hex: Palette.cautionOnGradient) }
+
+    /// The activity's own colours, untouched: only behind a figure, never behind words.
+    func scene(for entry: CatalogEntry) -> LinearGradient {
+        LinearGradient(colors: [Color(hex: entry.gradient.top), Color(hex: entry.gradient.bottom)],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    /// A card with the figure above and words below.
+    func hero(for entry: CatalogEntry) -> LinearGradient {
+        let stops = Legibility.heroStops(top: entry.gradient.top, bottom: entry.gradient.bottom)
+        return LinearGradient(stops: stops.map { .init(color: Color(hex: $0.hex), location: $0.location) },
+                              startPoint: .top, endPoint: .bottom)
+    }
+
+    /// The activity's colour as a word on a white button.
+    func inkOnWhite(for entry: CatalogEntry) -> Color { Color(hex: Legibility.readable(entry.gradient.top)) }
 
     /// The activity's own gradient, darkened only where white text would not be readable.
     func gradient(for entry: CatalogEntry) -> LinearGradient {

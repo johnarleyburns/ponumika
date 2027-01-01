@@ -36,7 +36,7 @@ struct WatchBoxingView: View {
                         .accessibilityLabel("Time left")
                         .accessibilityValue(ClockText.spoken(seconds: over ? 0 : left))
                         .accessibilityAddTraits(.updatesFrequently)
-                    ActivityFigure(id: plan.entry.figureID, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date))
+                    SceneFigure(entry: plan.entry, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date), tokens: tk)
                         .frame(height: 56)
                     HeartRateLine(now: ctx.date, tokens: tk)
                     Text(over ? "Done" : step?.focus ?? "").font(tk.caption).lineLimit(2)

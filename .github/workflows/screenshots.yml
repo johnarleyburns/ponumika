@@ -1,0 +1,32 @@
+name: App screenshots
+# Pictures of the app for comparing with the prototype. Runs only by hand or when a
+# shots/* branch is pushed. It tests nothing and gates nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["shots/**"]
+permissions:
+  contents: read
+concurrency:
+  group: screenshots
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select stable Xcode
+        run: |
+          XCODE=$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' ! -iname '*beta*' ! -iname '*rc*' -print | sort -V | tail -1)
+          test -n "$XCODE"
+          sudo xcode-select -s "$XCODE"
+      - run: bash scripts/screenshots.sh build/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: build/shots
+          retention-days: 7

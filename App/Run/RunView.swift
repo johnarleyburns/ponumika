@@ -1,14 +1,17 @@
 import SwiftUI
 import PonumikaCore
 
-/// The run screen, as in the web prototype: back and settings on top, the big
-/// warm clock, a thin progress bar, the activity's scene card with its figure,
-/// one line of guidance, one Pause button and a quiet End. Tap the clock to pause too.
+/// The run screen, as in the web prototype: back and settings on top, the big clock,
+/// a thin progress bar, the moving figure on its activity's colour, one line of guidance
+/// with its source behind ⓘ, one Pause button and a quiet End. Then "Nice." and Done.
 struct RunView: View {
     let plan: RunPlan
     let history: HistoryStore
     @State private var session: RunSession
     @State private var showSettings = false
+    @State private var source: Tip?
+    /// Set when the run is over and was long enough to keep.
+    @State private var summary: Int?
     @AppStorage("run.cartoon") private var cartoon = true
     @AppStorage("run.voice") private var voice = true
     @AppStorage("run.music") private var music = false
@@ -28,8 +31,14 @@ struct RunView: View {
     var body: some View {
         withTokens { tk in
             // Reduce Motion: the clock still ticks each second, the figure holds still.
-            TimelineView(.animation(minimumInterval: reduceMotion ? 1.0 : 1.0 / 30)) { context in
-                content(tk, now: context.date)
+            Group {
+                if let summary {
+                    RunSummary(entry: plan.entry, seconds: summary, tokens: tk) { dismiss() }
+                } else {
+                    TimelineView(.animation(minimumInterval: reduceMotion ? 1.0 : 1.0 / 30)) { context in
+                        content(tk, now: context.date)
+                    }
+                }
             }
             .background(Color(.systemGroupedBackground).ignoresSafeArea())
         }
@@ -47,6 +56,9 @@ struct RunView: View {
             setScreenStaysOn(false)
             Speaker.shared.stop()
             MusicPlayer.shared.stop()
+        }
+        .sheet(item: $source) { tip in
+            withTokens { TipSourceSheet(tip: tip, tokens: $0) }.presentationDetents([.medium])
         }
         .sheet(isPresented: $showSettings) {
             RunSettingsSheet(entry: plan.entry)
@@ -85,8 +97,6 @@ struct RunView: View {
                 }
                 .accessibilityLabel("Back")
                 Spacer()
-                Text(plan.entry.name).font(tk.bodyStrong).accessibilityAddTraits(.isHeader)
-                Spacer()
                 Button { showSettings = true } label: {
                     Image(systemName: "gearshape").frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget)
                 }
@@ -100,7 +110,7 @@ struct RunView: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
-                    .foregroundStyle(tk.caution)
+                    .foregroundStyle(.primary)
                     .opacity(paused ? 0.5 : 1)
                     .frame(minHeight: tk.tapTarget)
             }
@@ -113,43 +123,23 @@ struct RunView: View {
                 .tint(tk.accent)
                 .accessibilityHidden(true)
 
-            if plan.entry.mode == .voice {
-                Text("Voice guidance is on. Eyes on the road.")
-                    .font(tk.body).multilineTextAlignment(.center)
-                    .padding(Space.s4)
-                    .frame(maxWidth: .infinity, minHeight: 200)
-                    .background(tk.gradient(for: plan.entry).opacity(0.25),
-                                in: RoundedRectangle(cornerRadius: tk.cardRadius, style: .continuous))
-            } else {
-                ActivityFigure(id: plan.entry.figureID, seconds: (reduceMotion || !cartoon) ? 0 : exact)
-                    .padding(Space.s3)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 200, maxHeight: 340)
-                    .background(tk.gradient(for: plan.entry),
-                                in: RoundedRectangle(cornerRadius: tk.cardRadius, style: .continuous))
-                    .overlay(alignment: .topTrailing) {
-                        HStack(spacing: Space.s2) {
-                            Button { voice.toggle() } label: {
-                                Image(systemName: voice ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                                    .frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget)
-                            }
-                            .accessibilityLabel("Voice guidance")
-                            .accessibilityValue(voice ? "On" : "Off")
-                            Button { cartoon.toggle() } label: {
-                                Image(systemName: cartoon ? "figure.run" : "figure.stand")
-                                    .frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget)
-                            }
-                            .accessibilityLabel("Cartoon animation")
-                            .accessibilityValue(cartoon ? "On" : "Off")
+            ActivityFigure(id: plan.entry.figureID, seconds: (reduceMotion || !cartoon) ? 0 : exact)
+                .padding(.horizontal, Space.s1)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 180, maxHeight: 340)
+                .background(tk.scene(for: plan.entry),
+                            in: RoundedRectangle(cornerRadius: tk.cardRadius, style: .continuous))
+                .overlay(alignment: .topTrailing) {
+                    HStack(spacing: 0) {
+                        sceneButton(cartoon ? "figure.run" : "figure.stand", "Cartoon animation", on: cartoon, tk) { cartoon.toggle() }
+                        if plan.entry.mode != .voice {
+                            sceneButton(voice ? "speaker.wave.2.fill" : "speaker.slash.fill", "Voice guidance", on: voice, tk) { voice.toggle() }
                         }
-                        .buttonStyle(.glass)
-                        .foregroundStyle(tk.onGradient)
-                        .padding(Space.s2)
                     }
-            }
+                }
 
-            TipCard(tip: tip, finished: finished, tokens: tk)
-                .frame(minHeight: 96, alignment: .top)
+            TipCard(tip: tip, finished: finished, tokens: tk) { source = $0 }
+                .frame(minHeight: 72, alignment: .center)
                 .sensoryFeedback(.impact, trigger: tip?.tip.text)
                 .sensoryFeedback(.success, trigger: finished)
                 .onChange(of: tip?.tip.text) { _, new in
@@ -170,10 +160,11 @@ struct RunView: View {
             Button { finished ? finish(at: Date()) : toggle(at: Date()) } label: {
                 Text(finished ? "Done" : (paused ? "Resume" : "Pause"))
                     .font(tk.bodyStrong)
+                    .foregroundStyle(Color(.systemBackground))
                     .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
+                    .background(tk.accent, in: Capsule())
             }
-            .buttonStyle(.glassProminent)
-            .tint(tk.accent)
+            .buttonStyle(.plain)
 
             Button { finish(at: Date()) } label: {
                 Text("End").font(tk.body).frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget)
@@ -194,6 +185,21 @@ struct RunView: View {
         }
     }
 
+    private func sceneButton(_ symbol: String, _ label: String, on: Bool, _ tk: Tokens,
+                             action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(tk.body)
+                .foregroundStyle(tk.onGradient)
+                .frame(width: 36, height: 36)
+                .background(.black.opacity(0.35), in: Circle())
+                .frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityValue(on ? "On" : "Off")
+    }
+
     private func toggle(at now: Date) {
         switch session.state {
         case .running: session.pause(at: now)
@@ -202,12 +208,16 @@ struct RunView: View {
         }
     }
 
-    /// The check ends the run, keeps it in history if it lasted a minute or
-    /// more, and leaves.
+    /// Ends the run. A minute or more is kept in history and gets its summary;
+    /// less was a tap by accident, and the screen just closes.
     private func finish(at now: Date) {
         session.finish(at: now)
+        let seconds = session.elapsed(at: now)
+        guard seconds >= RunRecord.minimumSeconds else { return dismiss() }
         history.record(session, at: now)
-        dismiss()
+        Speaker.shared.stop()
+        MusicPlayer.shared.stop()
+        summary = seconds
     }
 
     private func setScreenStaysOn(_ on: Bool) {
@@ -217,45 +227,88 @@ struct RunView: View {
     }
 }
 
-/// One tip and where it comes from. A tip without a source says so, in warm
-/// colour: tips are never presented as fact without one.
+/// One line of guidance. ⓘ shows where it comes from, or that it has no source yet.
 private struct TipCard: View {
     let tip: TimedTip?
     let finished: Bool
     let tokens: Tokens
+    let showSource: (Tip) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: Space.s2) {
+        HStack(spacing: Space.s1) {
             if finished {
-                Text("Done. Nice work.").font(tokens.bodyStrong)
+                Text("Done.").font(tokens.bodyStrong)
             } else if let tip {
                 Text(tip.tip.text)
                     .font(tokens.body)
                     .multilineTextAlignment(.center)
-                sourceLine(tip.tip)
+                    .frame(maxWidth: .infinity)
+                Button { showSource(tip.tip) } label: {
+                    Image(systemName: tip.tip.source == nil ? "exclamationmark.triangle" : "info.circle")
+                        .font(tokens.body)
+                        .foregroundStyle(tip.tip.source == nil ? tokens.caution : Color.secondary)
+                        .frame(minWidth: tokens.tapTarget, minHeight: tokens.tapTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tip.tip.source == nil ? "No source yet" : "Source")
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: Motion.duration), value: tip?.tip.text)
     }
+}
 
-    @ViewBuilder
-    private func sourceLine(_ tip: Tip) -> some View {
-        if let source = tip.source {
-            if let url = source.url {
-                Link("Source: \(source.title)", destination: url)
-                    .font(tokens.caption)
-                    .foregroundStyle(tokens.accent)
-                    .underline()
-                    .frame(minHeight: tokens.tapTarget)
-            } else {
-                Text("Source: \(source.title)")
-                    .font(tokens.caption)
-                    .foregroundStyle(.secondary)
+private struct TipSourceSheet: View {
+    let tip: Tip
+    let tokens: Tokens
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section { Text(tip.text).font(tokens.body) }
+                Section {
+                    if let source = tip.source {
+                        if let url = source.url {
+                            Link(source.title, destination: url).font(tokens.body)
+                        } else {
+                            Text(source.title).font(tokens.body)
+                        }
+                    } else {
+                        CautionLine(text: "No source yet: general guidance", tokens: tokens)
+                    }
+                }
             }
-        } else {
-            CautionLine(text: "No source yet: general guidance", tokens: tokens)
+            .navigationTitle("Source")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+    }
+}
+
+/// After a run: the figure, "Nice.", how long it was, Done.
+struct RunSummary: View {
+    let entry: CatalogEntry
+    let seconds: Int
+    let tokens: Tokens
+    let done: () -> Void
+
+    var body: some View {
+        VStack(spacing: Space.s4) {
+            FigureCard(entry: entry, title: "Nice.", line: DurationText.short(seconds: seconds), tokens: tokens)
+            Button(action: done) {
+                Text("Done").font(tokens.bodyStrong)
+                    .foregroundStyle(Color(.systemBackground))
+                    .frame(maxWidth: .infinity, minHeight: tokens.ctaHeight)
+                    .background(tokens.accent, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            Spacer(minLength: 0)
+        }
+        .padding(Space.s4)
+        .frame(maxWidth: tokens.contentWidth)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

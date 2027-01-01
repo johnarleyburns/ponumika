@@ -78,7 +78,7 @@ struct WatchYogaView: View {
                     .accessibilityValue(ClockText.spoken(seconds: over ? 0 : left))
                     .accessibilityAddTraits(.updatesFrequently)
                 HeartRateLine(now: ctx.date, tokens: tk)
-                ActivityFigure(id: plan.entry.figureID, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date))
+                SceneFigure(entry: plan.entry, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date), tokens: tk)
                     .frame(height: 56)
                 Spacer(minLength: 0)
             }
