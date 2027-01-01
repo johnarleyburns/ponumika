@@ -136,3 +136,7 @@ Differences kept on purpose: system background colours, darker colours only wher
 | Moving figure | The iPhone's dark ink | The Watch prototype's white ink |
 
 Differences kept on purpose: a tap on an activity starts it (the prototype opens a start page first; the owner asked for one tap); the check stays green; no scheduling, logging or new activities on the Watch yet; no spoken tips, no now-playing page.
+
+### iPad (2026-12-31)
+
+Today uses the prototype's wide card; tiles fit to the width. Opening with the sidebar was tried and taken out: upright, iPadOS lays it over the page. The tabs sit at the top with a button for the sidebar.

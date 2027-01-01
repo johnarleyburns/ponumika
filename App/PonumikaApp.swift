@@ -28,8 +28,6 @@ struct RootTabs: View {
             Tab("More", systemImage: "ellipsis", value: "more") { MoreView(customs: customs, history: history) }
         }
         .tabViewStyle(.sidebarAdaptable)
-        // iPad opens with the sidebar, as in the prototype; iPhone keeps its tab bar.
-        .defaultAdaptableTabBarPlacement(.sidebar)
         .tabBarMinimizeBehavior(.onScrollDown)
         .tint(tk.accent)
         #if DEBUG
