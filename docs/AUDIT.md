@@ -143,3 +143,7 @@ Today uses the prototype's wide card; tiles fit to the width. Opening with the s
 
 ## Heart rate on the iPhone
 **Built**, unverified on devices: every exercise on the iPhone shows live heart rate and its zone, and keeps average, highest and zone times in history. Source: a paired Bluetooth strap (Preferences, Heart rate), otherwise the Apple Watch, which the iPhone opens (`startWatchApp`) and which stops when the exercise ends. Not yet: strap battery warning.
+
+## Planning on the Watch
+**Built**: schedule, edit, skip a day, delete; new, edit and delete your own activities; log one you already did; month calendar. The iPhone keeps the plan. Each Watch edit is queued on disk, shows at once, and is merged on the iPhone field by field and only once (`PlanChange`, tested), so edits on both sides survive. Not yet: open-ended calendar events, choosing a strength or yoga routine for an event.
+The iPhone calendar gained notes, "Skip this day" beside "Delete every day", and times as the device writes them.

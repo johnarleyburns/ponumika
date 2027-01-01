@@ -7,11 +7,14 @@ import PonumikaCore
 /// tells the person; nothing is deleted.
 @MainActor @Observable
 final class CalendarStore {
+    /// One store for the calendar page and for edits that arrive from the Watch.
+    static let shared = CalendarStore()
+
     private(set) var events: [CalendarEvent] = []
     private(set) var recoveredNotice: String?
     private let storage: CalendarStorage
 
-    init() {
+    private init() {
         let dir = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                 appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
         storage = CalendarStorage(url: dir.appendingPathComponent("schedule.json"))
@@ -42,11 +45,31 @@ final class CalendarStore {
         persist()
     }
 
-    private func persist() {
+    /// Every day of a repeating event.
+    func removeAll(eventID: String) {
+        events.removeAll { $0.id == eventID }
+        persist()
+    }
+
+    /// The schedule after an edit made on the Watch. Returns whether it is on disk.
+    func replace(with new: [CalendarEvent]) -> Bool {
+        guard new != events else { return true }
+        events = new
+        return persist()
+    }
+
+    @discardableResult
+    private func persist() -> Bool {
         let snapshot = events
         PlanSync.shared.push(events: snapshot)
         Task { await ReminderScheduler.sync(events: snapshot) }
         WidgetSnapshotWriter.refresh(events: snapshot)
-        do { try storage.save(events) } catch { recoveredNotice = "Could not save your schedule: \(error.localizedDescription)" }
+        do {
+            try storage.save(events)
+            return true
+        } catch {
+            recoveredNotice = "Could not save your schedule: \(error.localizedDescription)"
+            return false
+        }
     }
 }

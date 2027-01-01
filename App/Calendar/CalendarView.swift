@@ -6,7 +6,8 @@ struct CalendarView: View {
     let history: HistoryStore
     let customs: CustomActivityStore
     @State private var editing: CalendarEvent?
-    @State private var store = CalendarStore()
+    @State private var store = CalendarStore.shared
+    @State private var deleting: CalendarEvent?
     @State private var selected = CalendarView.today()
     @State private var adding = false
     @State private var running: RunPlan?
@@ -89,6 +90,12 @@ struct CalendarView: View {
             .sheet(isPresented: $adding) {
                 AddEventView(day: selected, customs: customs) { store.add($0) }
             }
+            .confirmationDialog("Delete every day of this?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                                titleVisibility: .visible, presenting: deleting) { e in
+                Button("Delete every day", role: .destructive) { store.removeAll(eventID: e.id) }
+            } message: { _ in
+                Text("What you already did stays in Progress.")
+            }
             .sheet(item: $editing) { e in
                 AddEventView(day: selected, customs: customs, existing: e) { store.update($0) }
             }
@@ -161,10 +168,12 @@ struct CalendarView: View {
     private func row(_ e: CalendarEvent, _ tk: Tokens) -> some View {
         let name = e.title.isEmpty ? (ActivityCatalog.entry(id: e.activityID)?.name ?? customs.entry(id: e.activityID)?.name ?? "Activity") : e.title
         return HStack(spacing: Space.s3) {
-            Text(e.time).font(tk.captionStrong).monospacedDigit().frame(minWidth: 52 * tk.scale, alignment: .leading)
+            Text(e.clockText).font(tk.captionStrong).monospacedDigit().frame(minWidth: 68 * tk.scale, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(tk.body)
-                Text("\(e.minutes) min").font(tk.caption).foregroundStyle(.secondary)
+                Text(e.repeatRule == .once ? "\(e.minutes) min" : "\(e.minutes) min · \(e.repeatText)")
+                    .font(tk.caption).foregroundStyle(.secondary)
+                if !e.note.isEmpty { Text(e.note).font(tk.caption).foregroundStyle(.secondary) }
             }
             Spacer()
             Button("Start") { start(e) }
@@ -174,7 +183,12 @@ struct CalendarView: View {
                 .accessibilityLabel("Start \(name)")
             Menu {
                 Button("Edit") { editing = e }
-                Button("Remove", role: .destructive) { store.remove(eventID: e.id, on: selected) }
+                if e.repeatRule == .once {
+                    Button("Remove", role: .destructive) { store.remove(eventID: e.id, on: selected) }
+                } else {
+                    Button("Skip this day") { store.remove(eventID: e.id, on: selected) }
+                    Button("Delete every day", role: .destructive) { deleting = e }
+                }
             } label: {
                 Image(systemName: "ellipsis").frame(minWidth: tk.tapTarget, minHeight: tk.tapTarget)
             }
@@ -197,6 +211,7 @@ struct AddEventView: View {
     @State private var minutes: Int
     @State private var repeatRule: Repeat
     @State private var weekdays: Set<Int>
+    @State private var note: String
 
     init(day: ISODay, customs: CustomActivityStore, existing: CalendarEvent? = nil,
          onSave: @escaping (CalendarEvent) -> Void) {
@@ -213,6 +228,7 @@ struct AddEventView: View {
         _minutes = State(initialValue: existing?.minutes ?? 30)
         _repeatRule = State(initialValue: existing?.repeatRule ?? .once)
         _weekdays = State(initialValue: Set(existing?.weekdays ?? [day.weekday]))
+        _note = State(initialValue: existing?.note ?? "")
     }
 
     var body: some View {
@@ -241,6 +257,7 @@ struct AddEventView: View {
                         }
                     }
                 }
+                TextField("Note", text: $note)
             }
             .navigationTitle(existing == nil ? "Add" : "Edit")
             .toolbar {
@@ -261,9 +278,9 @@ struct AddEventView: View {
                               date: repeatRule == .once ? (existing?.date ?? day) : nil,
                               weekdays: repeatRule == .weekly ? weekdays.sorted() : [],
                               from: repeatRule == .once ? nil : (existing?.from ?? day))
+        e.note = String(note.trimmingCharacters(in: .whitespacesAndNewlines).prefix(EventDraft.maxNoteLength))
         if let existing {
             e.title = existing.activityID == activityID ? existing.title : ""
-            e.note = existing.note
             e.skipped = existing.skipped
         }
         onSave(e)

@@ -6,15 +6,20 @@ import PonumikaCore
 /// cannot be read is kept under another name, never overwritten or deleted.
 @MainActor @Observable
 final class CustomActivityStore {
+    static let shared = CustomActivityStore()
+
     private(set) var items: [CustomActivity] = []
     private(set) var notice: String?
     private let url: URL
 
-    init() {
+    private init() {
         let dir = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                 appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
         url = dir.appendingPathComponent("custom-activities.json")
-        guard let data = try? Data(contentsOf: url) else { return }
+        guard let data = try? Data(contentsOf: url) else {
+            PlanSync.shared.push(customs: [])
+            return
+        }
         if let loaded = try? JSONDecoder().decode([CustomActivity].self, from: data) {
             items = loaded
             PlanSync.shared.push(customs: loaded)
@@ -39,9 +44,22 @@ final class CustomActivityStore {
         save()
     }
 
-    private func save() {
+    /// The list after an edit made on the Watch. Returns whether it is on disk.
+    func replace(with new: [CustomActivity]) -> Bool {
+        guard new != items else { return true }
+        items = new
+        return save()
+    }
+
+    @discardableResult
+    private func save() -> Bool {
         PlanSync.shared.push(customs: items)
-        do { try JSONEncoder().encode(items).write(to: url, options: .atomic) }
-        catch { notice = "Could not save your activities: \(error.localizedDescription)" }
+        do {
+            try JSONEncoder().encode(items).write(to: url, options: .atomic)
+            return true
+        } catch {
+            notice = "Could not save your activities: \(error.localizedDescription)"
+            return false
+        }
     }
 }

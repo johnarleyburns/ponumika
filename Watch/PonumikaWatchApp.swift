@@ -21,10 +21,16 @@ struct WatchRoot: View {
     @State private var running: RunPlan?
     @State private var sync = PlanSync.shared
     @State private var page = 0
+    @State private var planning: WatchPlanPage?
 
     var body: some View {
         NavigationStack {
-            WatchHome(history: history, sync: sync, page: $page) { running = $0 }
+            WatchHome(history: history, sync: sync, page: $page, open: { planning = $0 }) { running = $0 }
+                .navigationDestination(item: $planning) { first in
+                    WatchPlanDestination(page: first, history: history, sync: sync,
+                                         start: startPlanned,
+                                         home: { planning = nil; if let p = $0 { page = p } })
+                }
                 .navigationDestination(item: $running) { plan in
                     if plan.entry.id == "str" {
                         WatchStrengthView(plan: sync.strength?.plan(for: StrengthPlans.day(of: Date())), runPlan: plan, history: history)
@@ -44,6 +50,7 @@ struct WatchRoot: View {
         .onAppear {
             let d = UserDefaults.standard
             page = d.integer(forKey: "shot.page")
+            if let p = d.string(forKey: "shot.plan") { planning = WatchPlanPage.shot(p, sync) }
             if let id = d.string(forKey: "shot.run"), running == nil, let e = ActivityCatalog.entry(id: id) { running = RunPlan(entry: e) }
         }
         #endif
@@ -55,6 +62,15 @@ struct WatchRoot: View {
         .fullScreenCover(isPresented: Binding(get: { WatchWorkout.shared.isForPhone },
                                               set: { if !$0 { WatchWorkout.shared.stopForPhone() } })) {
             WatchPhoneHeartView()
+        }
+    }
+
+    /// Leaves the planning pages first, then starts: two page changes at once get lost.
+    private func startPlanned(_ plan: RunPlan) {
+        planning = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            running = plan
         }
     }
 }
