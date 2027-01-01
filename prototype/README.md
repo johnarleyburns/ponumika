@@ -10,4 +10,4 @@ Static prototype; the UI/behaviour spec for the native app.
 
 iPad preview: the iPad tab (or `index.html?d=ipad`). Design audit: `NODE_PATH=<playwright> node tests/ds_audit.js phone|ipad`.
 
-**Which pictures to copy:** `shots/calm/` is the current design (the calm pass, 2026-12-20, captured from the live prototype on 2026-12-31). The other files in `shots/` are older and must not be used as a reference. When in doubt, run the prototype. `scripts/screenshots.sh` takes the same pages from the real app.
+**Which pictures to copy:** `shots/calm/` is the current design (the calm pass, 2026-12-20, captured from the live prototype on 2026-12-31). `shots/watch/` is the same for the Watch. The other files in `shots/` are older and must not be used as a reference. When in doubt, run the prototype. `scripts/screenshots.sh` takes the same pages from the real app.

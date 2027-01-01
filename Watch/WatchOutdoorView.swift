@@ -43,14 +43,15 @@ struct WatchOutdoorFlow: View {
     }
 }
 
-/// An outdoor activity: the numbers, then the live map one swipe away. The clock
-/// counts up until you press the check. Tap the clock to pause.
+/// An outdoor activity: controls, the numbers, the live map, the coach. The clock counts
+/// up until you end it.
 struct WatchOutdoorView: View {
     let plan: RunPlan
     let history: HistoryStore
     @State private var session: RunSession
     @State private var recorder: OutdoorRecorder
-    @State private var page = 0
+    @State private var flash = TipFlash()
+    @State private var tip: TimedTip?
     @State private var finished = false
     @State private var kept = true
     @State private var healthAsked = false
@@ -69,19 +70,26 @@ struct WatchOutdoorView: View {
     var body: some View {
         withTokens { tk in
             if finished {
-                WatchOutdoorSummary(name: plan.entry.name, seconds: session.elapsed(at: Date()),
-                                    track: recorder.track, elevation: recorder.elevation, kept: kept,
-                                    heart: WatchWorkout.shared.heart, unit: unit, tokens: tk) { dismiss() }
+                WatchSummary(name: plan.entry.name, seconds: session.elapsed(at: Date()), kept: kept, tokens: tk,
+                             done: { dismiss() }) { totals(tk) }
             } else {
-                TabView(selection: $page) {
-                    numbers(tk).tag(0)
-                    RouteMap(points: recorder.track.points, live: page == 1, tokens: tk)
+                // Only the numbers redraw quickly; the map redraws when the route grows.
+                WatchRunPages(name: plan.entry.name, paused: session.state == .paused, tokens: tk,
+                              toggle: toggle, save: finish, discard: discard) {
+                    TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 1.0 / 10)) { ctx in
+                        numbers(tk, now: ctx.date)
+                    }
+                } extra: {
+                    RouteMap(points: recorder.track.points, live: true, tokens: tk)
                         .overlay(alignment: .bottom) { signalLine(tk) }
                         .accessibilityLabel("Route map")
                         .accessibilityValue(unit.distance(recorder.track.distanceMeters))
-                        .tag(1)
+                        .tag(2)
+                    WatchCoachPage(tip: tip, tokens: tk).tag(3)
                 }
-                .tabViewStyle(.page)
+                .sensoryFeedback(.impact, trigger: tip?.tip.text)
+                // One firm tap for each finished mile or kilometer.
+                .sensoryFeedback(.success, trigger: Int(recorder.track.distanceMeters / unit.meters))
             }
         }
         .navigationBarBackButtonHidden(true)
@@ -90,6 +98,11 @@ struct WatchOutdoorView: View {
             recorder.start()
             while !Task.isCancelled {
                 recorder.checkpoint(session)
+                let current = plan.schedule.current(elapsed: session.elapsed(at: Date()))
+                if current != tip {
+                    tip = current
+                    flash.show(current?.tip.text, at: Date())
+                }
                 // One question at a time: location first, then Health.
                 if !healthAsked, recorder.locationAnswered {
                     healthAsked = true
@@ -101,49 +114,58 @@ struct WatchOutdoorView: View {
         }
     }
 
-    private func numbers(_ tk: Tokens) -> some View {
-        TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 1.0 / 15)) { ctx in
-            let seconds = session.displaySeconds(at: ctx.date)
-            let tip = plan.schedule.current(elapsed: session.elapsed(at: ctx.date))
-            VStack(spacing: 0) {
-                Button { toggle() } label: {
-                    Text(ClockText.text(seconds: seconds))
-                        .font(tk.clock).monospacedDigit()
-                        .lineLimit(1).minimumScaleFactor(0.5)
-                        .opacity(session.state == .paused ? 0.5 : 1)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(session.state == .paused ? "Paused. Tap to resume" : "Tap to pause")
-                .accessibilityValue(ClockText.spoken(seconds: seconds))
-                .accessibilityAddTraits(.updatesFrequently)
-                HStack(spacing: Space.s2) {
-                    SceneFigure(entry: plan.entry, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date), tokens: tk)
-                        .frame(height: 44)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(unit.distance(recorder.track.distanceMeters)).font(tk.bodyStrong).monospacedDigit()
-                        Text(unit.pace(secondsPerKilometer: recorder.currentPace(at: ctx.date)))
-                            .font(tk.caption).monospacedDigit()
-                        if let e = recorder.elevation { climb(e, tk) }
-                        HeartRateLine(now: ctx.date, tokens: tk)
-                    }
-                }
-                if recorder.signal == .good {
-                    Text(tip?.tip.text ?? "")
-                        .font(tk.caption)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                    if let tip, tip.tip.needsSourceFlag { CautionLine(text: "No source yet", tokens: tk) }
-                } else {
-                    signalLine(tk)
-                }
+    private func numbers(_ tk: Tokens, now: Date) -> some View {
+        let seconds = session.elapsed(at: now)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top) {
+                Text(ClockText.text(seconds: seconds))
+                    .font(tk.clock).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .opacity(session.state == .paused ? 0.5 : 1)
+                    .accessibilityLabel("Time")
+                    .accessibilityValue(ClockText.spoken(seconds: seconds))
+                    .accessibilityAddTraits(.updatesFrequently)
                 Spacer(minLength: 0)
+                SceneFigure(entry: plan.entry, seconds: reduceMotion ? 0 : session.elapsedExact(at: now), tokens: tk)
+                    .frame(height: 44)
             }
-            .sensoryFeedback(.impact, trigger: tip?.tip.text)
+            Text(unit.distance(recorder.track.distanceMeters)).font(tk.title).monospacedDigit()
+            Text(unit.pace(secondsPerKilometer: recorder.currentPace(at: now))).font(tk.body).monospacedDigit()
+            if let e = recorder.elevation { climb(e, tk) }
+            HStack {
+                HeartRateLine(now: now, tokens: tk)
+                Spacer(minLength: 0)
+                if let energy = WatchWorkout.shared.energy { Text("\(energy) kcal").font(tk.caption).monospacedDigit() }
+            }
+            if session.state == .paused {
+                Text("Paused").font(tk.captionStrong)
+            } else if recorder.signal != .good {
+                signalLine(tk)
+            } else if let tip = flash.visible(at: now) {
+                Text(tip).font(tk.caption).lineLimit(3).minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
         }
-        // One firm tap for each finished mile or kilometer.
-        .sensoryFeedback(.success, trigger: Int(recorder.track.distanceMeters / unit.meters))
-        .safeAreaInset(edge: .bottom) {
-            CheckButton(label: "Finish", tokens: tk, fullWidth: true) { finish() }
+        .padding(.horizontal, Space.s1)
+    }
+
+    @ViewBuilder private func totals(_ tk: Tokens) -> some View {
+        let track = recorder.track
+        if track.points.count > 1 {
+            RouteMap(points: track.points, live: false, tokens: tk)
+                .frame(height: 110)
+                .clipShape(RoundedRectangle(cornerRadius: tk.cardRadius, style: .continuous))
+                .allowsHitTesting(false)
+                .accessibilityLabel("Route map")
+            WatchFact("Distance", unit.distance(track.distanceMeters), tk)
+            WatchFact("Average pace", unit.pace(secondsPerKilometer:
+                OutdoorSummary(track: track).averagePace(seconds: session.elapsed(at: Date()))), tk)
+        } else {
+            Text("No GPS position was found.").font(tk.caption).foregroundStyle(.secondary)
+        }
+        if let e = recorder.elevation {
+            WatchFact("Climb", unit.height(e.gain), tk)
+            WatchFact("Descent", unit.height(e.loss), tk)
         }
     }
 
@@ -179,68 +201,17 @@ struct WatchOutdoorView: View {
     }
 
     private func finish() {
+        guard !finished else { return }
         session.finish(at: Date())
         kept = recorder.finish(session, history: history, heart: WatchWorkout.shared.heart)
         WatchWorkout.shared.finish(save: kept, route: WatchWorkout.locations(recorder.track.points,
                                                                             startedAt: session.startedAt))
         finished = true
     }
-}
 
-/// After the check: the route, then the totals. Done sits at the end.
-private struct WatchOutdoorSummary: View {
-    let name: String
-    let seconds: Int
-    let track: RouteTrack
-    let elevation: ElevationChange?
-    let kept: Bool
-    let heart: HeartSummary?
-    let unit: DistanceUnit
-    let tokens: Tokens
-    let done: () -> Void
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Space.s2) {
-                Text(name).font(tokens.title).accessibilityAddTraits(.isHeader)
-                if !kept {
-                    Text("Under a minute, so it was not saved.").font(tokens.caption).foregroundStyle(.secondary)
-                }
-                if track.points.count > 1 {
-                    RouteMap(points: track.points, live: false, tokens: tokens)
-                        .frame(height: 110)
-                        .clipShape(RoundedRectangle(cornerRadius: tokens.cardRadius, style: .continuous))
-                        .allowsHitTesting(false)
-                        .accessibilityLabel("Route map")
-                }
-                line("Time", ClockText.text(seconds: seconds))
-                if track.points.count > 1 {
-                    line("Distance", unit.distance(track.distanceMeters))
-                    line("Average pace", unit.pace(secondsPerKilometer:
-                        OutdoorSummary(track: track).averagePace(seconds: seconds)))
-                } else {
-                    Text("No GPS position was found.").font(tokens.caption).foregroundStyle(.secondary)
-                }
-                if let elevation {
-                    line("Climb", unit.height(elevation.gain))
-                    line("Descent", unit.height(elevation.loss))
-                }
-                if let heart {
-                    line("Average heart rate", "\(heart.average)")
-                    line("Highest", "\(heart.highest)")
-                }
-                PrimaryButton(title: "Done", tokens: tokens, action: done)
-            }
-            .padding(.horizontal, Space.s2)
-        }
-    }
-
-    private func line(_ title: String, _ value: String) -> some View {
-        HStack {
-            Text(title).font(tokens.caption).foregroundStyle(.secondary)
-            Spacer()
-            Text(value).font(tokens.bodyStrong).monospacedDigit()
-        }
-        .accessibilityElement(children: .combine)
+    private func discard() {
+        recorder.discard()
+        WatchWorkout.shared.finish(save: false)
+        dismiss()
     }
 }

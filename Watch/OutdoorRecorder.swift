@@ -85,6 +85,14 @@ final class OutdoorRecorder: NSObject {
         return true
     }
 
+    /// The person chose to throw this one away.
+    func discard() {
+        recording = false
+        manager.stopUpdatingLocation()
+        if Self.mayRunInBackground { manager.allowsBackgroundLocationUpdates = false }
+        RouteStorage.app.clearJournal()
+    }
+
     /// A walk that was running when the app was stopped becomes a history record.
     static func recover(into history: HistoryStore) {
         let journal = RouteStorage.app.journal()

@@ -124,3 +124,19 @@ Earlier rows were checked against pictures from 2026-12-18, before the calm pass
 | Calendar | Text only when empty, oversized plus | Figure and "Nothing planned", small plus |
 
 Differences kept on purpose: system background colours, darker colours only where white words sit (contrast), no rows for features that do not exist yet (Awards, Tests, Listening, Readiness, Goals, Race plan, Audiobooks, Podcasts, Radio, Language). The run screens have no heart rate on the iPhone yet, and strength has no exercise photos or muscle map.
+
+### Watch (2026-12-31)
+
+| Page | Was | Now |
+|---|---|---|
+| Home | One long text list | Five pages to swipe: Today, Calendar, Activities (picture tiles), Progress, More |
+| Run | Tip always on screen, a check that ended the run at once | Figure on its colour, clock, bar, heart rate and kcal. Controls one swipe right (End asks: Save, Discard, Keep going), coach one swipe left; a new tip shows for seven seconds |
+| Summary | Outdoors only | Every run: time, kcal, heart rate, zones, Done |
+| Rest and poses | Plain clock | Ring |
+| Moving figure | The iPhone's dark ink | The Watch prototype's white ink |
+
+Differences kept on purpose: a tap on an activity starts it (the prototype opens a start page first; the owner asked for one tap); the check stays green; no scheduling, logging or new activities on the Watch yet; no spoken tips, no now-playing page.
+
+### iPad (2026-12-31)
+
+Today uses the prototype's wide card; tiles fit to the width. Opening with the sidebar was tried and taken out: upright, iPadOS lays it over the page. The tabs sit at the top with a button for the sidebar.

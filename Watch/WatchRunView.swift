@@ -1,13 +1,14 @@
-import SwiftUI
 import PonumikaCore
+import SwiftUI
 
-/// The Watch run page: clock, figure, one tip, and a large green check pinned
-/// to the bottom. Tap the clock to pause. There is no Back button: the check
-/// already ends the run, and the top bar has nothing to press.
+/// A run with the plain timer: the run page, the controls and the coach.
 struct WatchRunView: View {
     let plan: RunPlan
     let history: HistoryStore
     @State private var session: RunSession
+    @State private var flash = TipFlash()
+    /// Set at the end: whether it was long enough to keep.
+    @State private var kept: Bool?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -19,54 +20,62 @@ struct WatchRunView: View {
 
     var body: some View {
         withTokens { tk in
-            TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 1.0 / 15)) { ctx in
-                let exact = session.elapsedExact(at: ctx.date)
-                let elapsed = session.elapsed(at: ctx.date)
-                let tip = plan.schedule.current(elapsed: elapsed)
-                let over = session.isComplete(at: ctx.date)
-                VStack(spacing: Space.s1) {
-                    Button { toggle() } label: {
-                        Text(ClockText.text(seconds: session.displaySeconds(at: ctx.date)))
-                            .font(tk.clock).monospacedDigit()
-                            .lineLimit(1).minimumScaleFactor(0.5)
-                            .opacity(session.state == .paused ? 0.5 : 1)
+            if let kept {
+                WatchSummary(name: plan.entry.name, seconds: session.elapsed(at: Date()), kept: kept, tokens: tk,
+                             done: { dismiss() }) { EmptyView() }
+            } else {
+                TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 1.0 / 10)) { ctx in
+                    let elapsed = session.elapsed(at: ctx.date)
+                    let tip = plan.schedule.current(elapsed: elapsed)
+                    let over = session.isComplete(at: ctx.date)
+                    WatchRunPages(name: plan.entry.name, paused: session.state == .paused, tokens: tk,
+                                  toggle: toggle, save: finish, discard: discard) {
+                        WatchMetrics(entry: plan.entry, label: plan.entry.name, clock: ClockText.text(seconds: elapsed),
+                                     spoken: ClockText.spoken(seconds: elapsed), progress: progress(elapsed),
+                                     line: remaining(elapsed), seconds: session.elapsedExact(at: ctx.date),
+                                     paused: session.state == .paused, now: ctx.date, tokens: tk,
+                                     tip: flash.visible(at: ctx.date))
+                    } extra: {
+                        WatchCoachPage(tip: tip, tokens: tk).tag(2)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(session.state == .paused ? "Paused. Tap to resume" : "Tap to pause")
-                    .accessibilityValue(ClockText.spoken(seconds: session.displaySeconds(at: ctx.date)))
-                    .accessibilityAddTraits(.updatesFrequently)
-                    SceneFigure(entry: plan.entry, seconds: reduceMotion ? 0 : exact, tokens: tk)
-                        .frame(height: 56)
-                    HeartRateLine(now: ctx.date, tokens: tk)
-                    Text(over ? "Done" : tip?.tip.text ?? "")
-                        .font(tk.caption)
-                        .lineLimit(3)
-                        .multilineTextAlignment(.center)
-                    if let tip, !over, tip.tip.needsSourceFlag {
-                        CautionLine(text: "No source yet", tokens: tk)
-                    }
-                    Spacer(minLength: 0)
+                    .sensoryFeedback(.impact, trigger: tip?.tip.text)
+                    .onChange(of: tip?.tip.text, initial: true) { _, new in flash.show(new, at: Date()) }
+                    .onChange(of: over) { _, done in if done { finish() } }
                 }
-                .sensoryFeedback(.impact, trigger: tip?.tip.text)
-                .sensoryFeedback(.success, trigger: over)
+                .healthWorkout(plan.entry, paused: session.state == .paused) { session.isComplete(at: Date()) }
             }
-            .safeAreaInset(edge: .bottom) {
-                CheckButton(label: "Finish", tokens: tk, fullWidth: true) {
-                    session.finish(at: Date())
-                    history.record(session, at: Date(), heart: WatchWorkout.shared.heart)
-                    dismiss()
-                }
-            }
-            .navigationBarBackButtonHidden(true)
-            .healthWorkout(plan.entry, paused: session.state == .paused) { session.isComplete(at: Date()) }
         }
+        .navigationBarBackButtonHidden(true)
+        .sensoryFeedback(.success, trigger: kept)
+    }
+
+    private func progress(_ elapsed: Int) -> Double? {
+        guard case .fixed(let total) = plan.duration, total > 0 else { return nil }
+        return Double(elapsed) / Double(total)
+    }
+
+    private func remaining(_ elapsed: Int) -> String {
+        guard case .fixed(let total) = plan.duration else { return "Until you end it" }
+        return "\(ClockText.text(seconds: max(0, total - elapsed))) left"
     }
 
     private func toggle() {
-        switch session.state {
-        case .running: session.pause(at: Date())
-        case .paused: session.resume(at: Date())
-        case .finished: break
-        }
+        if session.state == .paused { session.resume(at: Date()) } else { session.pause(at: Date()) }
+    }
+
+    private func finish() {
+        guard kept == nil else { return }
+        let now = Date()
+        session.finish(at: now)
+        history.record(session, at: now, heart: WatchWorkout.shared.heart)
+        let long = session.elapsed(at: now) >= RunRecord.minimumSeconds
+        WatchWorkout.shared.finish(save: long)
+        kept = long
+    }
+
+    private func discard() {
+        session.finish(at: Date())
+        WatchWorkout.shared.finish(save: false)
+        dismiss()
     }
 }

@@ -17,6 +17,8 @@ final class WatchWorkout: NSObject {
 
     /// Average and highest so far; kept after the end for the summary.
     private(set) var heart: HeartSummary?
+    /// Active kilocalories so far, as Health counts them.
+    private(set) var energy: Int?
     private var latest: (bpm: Int, at: Date)?
     @ObservationIgnored private var zones = ZoneClock()
 
@@ -54,6 +56,7 @@ final class WatchWorkout: NSObject {
     func begin(_ entry: CatalogEntry, outdoor: Bool) {
         guard entry.group == .exercise, session == nil, HKHealthStore.isHealthDataAvailable() else { return }
         heart = nil
+        energy = nil
         latest = nil
         zones = ZoneClock()
         wantsPause = false
@@ -185,6 +188,11 @@ final class WatchWorkout: NSObject {
         heart = HeartSummary(average: average, highest: highest, zones: zones.whole)
     }
 
+    fileprivate func apply(energy burned: Int, from id: ObjectIdentifier) {
+        guard builder.map(ObjectIdentifier.init) == id else { return }
+        energy = burned
+    }
+
     fileprivate func ended(_ id: ObjectIdentifier) {
         // Another app took over the workout, or the system stopped it.
         guard session.map(ObjectIdentifier.init) == id else { return }
@@ -209,6 +217,12 @@ extension WatchWorkout: HKWorkoutSessionDelegate {
 extension WatchWorkout: HKLiveWorkoutBuilderDelegate {
     nonisolated func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder,
                                     didCollectDataOf collectedTypes: Set<HKSampleType>) {
+        let energyType = HKQuantityType(.activeEnergyBurned)
+        if collectedTypes.contains(energyType),
+           let burned = workoutBuilder.statistics(for: energyType)?.sumQuantity()?.doubleValue(for: .kilocalorie()) {
+            let id = ObjectIdentifier(workoutBuilder)
+            Task { @MainActor [weak self] in self?.apply(energy: Int(burned.rounded()), from: id) }
+        }
         let type = HKQuantityType(.heartRate)
         let perMinute = HKUnit.count().unitDivided(by: .minute())
         guard collectedTypes.contains(type), let stats = workoutBuilder.statistics(for: type),

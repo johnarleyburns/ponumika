@@ -12,6 +12,8 @@ struct WatchStrengthView: View {
     @State private var crown = 0.0
     @State private var lastCrown = 0.0
     @State private var session: RunSession
+    @State private var kept: Bool?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
 
     /// `plan` comes from the phone when it has one; otherwise the Watch runs free sets.
@@ -25,22 +27,42 @@ struct WatchStrengthView: View {
 
     var body: some View {
         withTokens { tk in
+            if let kept {
+                WatchSummary(name: "Strength", seconds: session.elapsed(at: Date()), kept: kept, tokens: tk,
+                             done: { dismiss() }) {
+                    WatchFact("Sets", "\(workout.items.reduce(0) { $0 + $1.done.count })", tk)
+                }
+            } else {
             TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
-                Group {
-                    if workout.isComplete {
-                        finished(tk)
-                    } else if let rest = workout.restRemaining(at: ctx.date) {
-                        resting(rest, tk, now: ctx.date)
-                    } else {
-                        working(tk, now: ctx.date)
+                let elapsed = session.elapsed(at: ctx.date)
+                WatchRunPages(name: "Strength", paused: session.state == .paused, tokens: tk,
+                              toggle: toggle, save: finish, discard: discard) {
+                    Group {
+                        if workout.isComplete {
+                            finished(tk)
+                        } else if let rest = workout.restRemaining(at: ctx.date) {
+                            resting(rest, tk, now: ctx.date)
+                        } else {
+                            working(tk, now: ctx.date)
+                        }
                     }
+                } extra: {
+                    TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 1.0 / 10)) { inner in
+                        WatchMetrics(entry: entryPlan.entry, label: "Strength", clock: ClockText.text(seconds: elapsed),
+                                     spoken: ClockText.spoken(seconds: elapsed), progress: nil,
+                                     line: "\(workout.items.reduce(0) { $0 + $1.done.count }) sets done",
+                                     seconds: session.elapsedExact(at: inner.date), paused: session.state == .paused,
+                                     now: ctx.date, tokens: tk)
+                    }
+                    .tag(2)
                 }
             }
-            .navigationBarBackButtonHidden(true)
-            .healthWorkout(entryPlan.entry, paused: false) { workout.isComplete }
+            .healthWorkout(entryPlan.entry, paused: session.state == .paused) { workout.isComplete }
             .onAppear {
+                guard !workout.isRunning else { return }
                 workout.start()
                 resetEntry()
+            }
             }
         }
     }
@@ -79,7 +101,8 @@ struct WatchStrengthView: View {
 
     private func resting(_ seconds: Int, _ tk: Tokens, now: Date) -> some View {
         VStack(spacing: Space.s1) {
-            Text(ClockText.text(seconds: seconds)).font(tk.title).monospacedDigit()
+            Text("Rest").font(tk.caption).foregroundStyle(.secondary)
+            CountdownRing(left: seconds, total: max(seconds, workout.current?.restSeconds ?? seconds), color: tk.caution, tokens: tk)
             HeartRateLine(now: now, tokens: tk)
             if let next = workout.current {
                 Text("Next: \(next.name.isEmpty ? next.exerciseID : next.name)").font(tk.caption).lineLimit(1)
@@ -142,10 +165,22 @@ struct WatchStrengthView: View {
         entry = SetEntry.next(after: item.done.last, rangeLow: item.reps.lowerBound, carriedWeight: entry.weight)
     }
 
-    /// The Watch has its own history until it syncs with the phone.
+    private func toggle() {
+        if session.state == .paused { session.resume(at: Date()) } else { session.pause(at: Date()) }
+    }
+
     private func finish() {
-        session.finish(at: Date())
-        history.record(session, at: Date(), heart: WatchWorkout.shared.heart)
+        guard kept == nil else { return }
+        let now = Date()
+        session.finish(at: now)
+        history.record(session, at: now, heart: WatchWorkout.shared.heart)
+        let long = session.elapsed(at: now) >= RunRecord.minimumSeconds
+        WatchWorkout.shared.finish(save: long)
+        kept = long
+    }
+
+    private func discard() {
+        WatchWorkout.shared.finish(save: false)
         dismiss()
     }
 }
