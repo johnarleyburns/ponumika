@@ -141,6 +141,7 @@ private struct WatchCalendarPage: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Space.s1)
         }
     }

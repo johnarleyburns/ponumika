@@ -43,8 +43,12 @@ struct WatchYogaView: View {
                                 Text(r.title).font(tk.body)
                                 Text("\(r.minutes) min").font(tk.caption).foregroundStyle(.secondary)
                             }
+                            .padding(.horizontal, Space.s3)
                             .frame(maxWidth: .infinity, minHeight: tk.tapTarget, alignment: .leading)
+                            .background(Color.secondary.opacity(0.2),
+                                        in: RoundedRectangle(cornerRadius: tk.controlRadius, style: .continuous))
                         }
+                        .buttonStyle(.plain)
                     }
                 } else {
                     Text("Yoga routines are unavailable.").font(tk.caption)

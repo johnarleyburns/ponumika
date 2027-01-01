@@ -87,7 +87,14 @@ struct WatchMetrics: View {
                 .accessibilityValue(spoken)
                 .accessibilityAddTraits(.updatesFrequently)
             if let progress {
-                ProgressView(value: min(1, max(0, progress))).tint(tokens.accent).accessibilityHidden(true)
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.secondary.opacity(0.25))
+                        Capsule().fill(tokens.accent).frame(width: max(5, g.size.width * min(1, max(0, progress))))
+                    }
+                }
+                .frame(height: 5)
+                .accessibilityHidden(true)
             }
             Text(paused ? "Paused" : line).font(tokens.caption).foregroundStyle(.secondary)
                 .lineLimit(1).minimumScaleFactor(0.7)
@@ -98,14 +105,14 @@ struct WatchMetrics: View {
                     Text("\(energy) kcal").font(tokens.caption).monospacedDigit()
                 }
             }
-            Spacer(minLength: 0)
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .padding(.horizontal, Space.s1)
     }
 
     private var scene: some View {
         ActivityFigure(id: entry.figureID, seconds: reduceMotion || !cartoon || paused ? 0 : seconds)
-            .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 88)
+            .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 120)
             .background(tokens.scene(for: entry))
             .overlay(alignment: .topLeading) {
                 Text(label.uppercased()).font(tokens.captionStrong)
