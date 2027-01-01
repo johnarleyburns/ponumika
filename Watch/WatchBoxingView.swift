@@ -38,6 +38,7 @@ struct WatchBoxingView: View {
                         .accessibilityAddTraits(.updatesFrequently)
                     ActivityFigure(id: plan.entry.figureID, seconds: reduceMotion ? 0 : session.elapsedExact(at: ctx.date))
                         .frame(height: 56)
+                    HeartRateLine(now: ctx.date, tokens: tk)
                     Text(over ? "Done" : step?.focus ?? "").font(tk.caption).lineLimit(2)
                         .multilineTextAlignment(.center)
                     Spacer(minLength: 0)
@@ -48,11 +49,12 @@ struct WatchBoxingView: View {
             .safeAreaInset(edge: .bottom) {
                 CheckButton(label: "Finish", tokens: tk, fullWidth: true) {
                     session.finish(at: Date())
-                    history.record(session, at: Date())
+                    history.record(session, at: Date(), heart: WatchWorkout.shared.heart)
                     dismiss()
                 }
             }
             .navigationBarBackButtonHidden(true)
+            .healthWorkout(plan.entry, paused: false) { session.isComplete(at: Date()) }
         }
     }
 

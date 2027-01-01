@@ -2,11 +2,19 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Ponumika shows your heart rate while you exercise. It stays on your own devices.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Ponumika saves the exercise you record, with its route, to Apple Health.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Ponumika maps and measures your outdoor walks, runs and rides while you record them. The route stays on your own devices.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
+	</array>
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>workout-processing</string>
 	</array>
 </dict>
 </plist>

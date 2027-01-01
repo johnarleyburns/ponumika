@@ -71,6 +71,10 @@ struct OutdoorDetailView: View {
                             LabeledContent("Descent", value: unit.height(e.loss))
                         }
                     }
+                    if let h = record.heart {
+                        LabeledContent("Average heart rate", value: "\(h.average)")
+                        LabeledContent("Highest heart rate", value: "\(h.highest)")
+                    }
                 }
                 .font(tk.body)
             }

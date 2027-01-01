@@ -4,7 +4,7 @@ import Observation
 import PonumikaCore
 
 /// Records where an outdoor activity goes, on the Watch alone. Location runs only
-/// between start and finish, and the route never leaves the person's own devices.
+/// between start and finish, and the route stays on the person's own devices and in their Apple Health.
 @MainActor @Observable
 final class OutdoorRecorder: NSObject {
     enum Signal { case waiting, good, denied }
@@ -55,6 +55,9 @@ final class OutdoorRecorder: NSObject {
         }
     }
 
+    /// The location question has been answered, so the Health question can come next.
+    var locationAnswered: Bool { manager.authorizationStatus != .notDetermined }
+
     func pause() { track.pause() }
     func resume(at now: Date) { track.resume(at: now.timeIntervalSince(startedAt)) }
 
@@ -64,7 +67,7 @@ final class OutdoorRecorder: NSObject {
 
     /// Stops GPS, then writes the route, then history, and only then lets go of the
     /// safety copy. Returns false when the activity was too short to keep.
-    func finish(_ session: RunSession, history: HistoryStore) -> Bool {
+    func finish(_ session: RunSession, history: HistoryStore, heart: HeartSummary?) -> Bool {
         recording = false
         manager.stopUpdatingLocation()
         if Self.mayRunInBackground { manager.allowsBackgroundLocationUpdates = false }
@@ -78,13 +81,15 @@ final class OutdoorRecorder: NSObject {
         // Without any position this is still a walk with a time.
         let outdoor = track.points.count > 1
             ? OutdoorSummary(distanceMeters: track.distanceMeters, elevation: elevation) : nil
-        if history.record(session, at: now, id: id, outdoor: outdoor) { RouteStorage.app.clearJournal() }
+        if history.record(session, at: now, id: id, outdoor: outdoor, heart: heart) { RouteStorage.app.clearJournal() }
         return true
     }
 
     /// A walk that was running when the app was stopped becomes a history record.
     static func recover(into history: HistoryStore) {
-        guard let journal = RouteStorage.app.journal() else { return }
+        let journal = RouteStorage.app.journal()
+        WatchWorkout.shared.closeLeftover(journal: journal)
+        guard let journal else { return }
         guard let record = journal.record else {
             RouteStorage.app.clearJournal()
             return
@@ -101,7 +106,8 @@ final class OutdoorRecorder: NSObject {
         lastSaved = now
         elevation = track.elevation
         let journal = OutdoorJournal(id: id, activityID: activityID, startedAt: startedAt,
-                                     seconds: session.elapsed(at: now), track: track)
+                                     seconds: session.elapsed(at: now), track: track,
+                                     savedAt: now, heart: WatchWorkout.shared.heart)
         try? RouteStorage.app.save(journal: journal)
     }
 

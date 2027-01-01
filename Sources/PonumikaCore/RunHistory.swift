@@ -9,6 +9,14 @@ public extension ISODay {
     }
 }
 
+/// Heart rate over an activity, in beats per minute.
+public struct HeartSummary: Codable, Equatable, Sendable {
+    public let average: Int
+    public let highest: Int
+
+    public init(average: Int, highest: Int) { self.average = average; self.highest = highest }
+}
+
 /// One finished (or ended) run, as kept in history.
 public struct RunRecord: Sendable, Equatable, Codable, Identifiable {
     public let id: String
@@ -19,11 +27,14 @@ public struct RunRecord: Sendable, Equatable, Codable, Identifiable {
     public let completed: Bool
     /// Distance and climb, for activities recorded outdoors. Absent in older history.
     public let outdoor: OutdoorSummary?
+    /// Heart rate, when the Watch measured it. Absent in older history.
+    public let heart: HeartSummary?
 
     public init(id: String, activityID: String, startedAt: Date, seconds: Int, completed: Bool,
-                outdoor: OutdoorSummary? = nil) {
+                outdoor: OutdoorSummary? = nil, heart: HeartSummary? = nil) {
         self.id = id; self.activityID = activityID; self.startedAt = startedAt
         self.seconds = seconds; self.completed = completed; self.outdoor = outdoor
+        self.heart = heart
     }
 
     /// Runs shorter than this are taps by accident and are not kept.
@@ -31,11 +42,12 @@ public struct RunRecord: Sendable, Equatable, Codable, Identifiable {
 
     /// The record for a session ended at `now`, or nil when it was too short.
     public static func make(from session: RunSession, now: Date, id: String,
-                            outdoor: OutdoorSummary? = nil) -> RunRecord? {
+                            outdoor: OutdoorSummary? = nil, heart: HeartSummary? = nil) -> RunRecord? {
         let seconds = session.elapsed(at: now)
         guard seconds >= minimumSeconds else { return nil }
         return RunRecord(id: id, activityID: session.activityID, startedAt: session.startedAt,
-                         seconds: seconds, completed: session.isComplete(at: now), outdoor: outdoor)
+                         seconds: seconds, completed: session.isComplete(at: now), outdoor: outdoor,
+                         heart: heart)
     }
 }
 

@@ -53,6 +53,7 @@ struct WatchOutdoorView: View {
     @State private var page = 0
     @State private var finished = false
     @State private var kept = true
+    @State private var healthAsked = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let unit = DistanceUnit(locale: .current)
@@ -70,7 +71,7 @@ struct WatchOutdoorView: View {
             if finished {
                 WatchOutdoorSummary(name: plan.entry.name, seconds: session.elapsed(at: Date()),
                                     track: recorder.track, elevation: recorder.elevation, kept: kept,
-                                    unit: unit, tokens: tk) { dismiss() }
+                                    heart: WatchWorkout.shared.heart, unit: unit, tokens: tk) { dismiss() }
             } else {
                 TabView(selection: $page) {
                     numbers(tk).tag(0)
@@ -89,6 +90,12 @@ struct WatchOutdoorView: View {
             recorder.start()
             while !Task.isCancelled {
                 recorder.checkpoint(session)
+                // One question at a time: location first, then Health.
+                if !healthAsked, recorder.locationAnswered {
+                    healthAsked = true
+                    WatchWorkout.shared.begin(plan.entry, outdoor: true)
+                    if session.state == .paused { WatchWorkout.shared.pause() }
+                }
                 try? await Task.sleep(for: .seconds(2))
             }
         }
@@ -117,6 +124,7 @@ struct WatchOutdoorView: View {
                         Text(unit.pace(secondsPerKilometer: recorder.currentPace(at: ctx.date)))
                             .font(tk.caption).monospacedDigit()
                         if let e = recorder.elevation { climb(e, tk) }
+                        HeartRateLine(now: ctx.date, tokens: tk)
                     }
                 }
                 if recorder.signal == .good {
@@ -160,9 +168,11 @@ struct WatchOutdoorView: View {
         case .running:
             session.pause(at: now)
             recorder.pause()
+            WatchWorkout.shared.pause()
         case .paused:
             session.resume(at: now)
             recorder.resume(at: now)
+            WatchWorkout.shared.resume()
         case .finished:
             break
         }
@@ -170,7 +180,9 @@ struct WatchOutdoorView: View {
 
     private func finish() {
         session.finish(at: Date())
-        kept = recorder.finish(session, history: history)
+        kept = recorder.finish(session, history: history, heart: WatchWorkout.shared.heart)
+        WatchWorkout.shared.finish(save: kept, route: WatchWorkout.locations(recorder.track.points,
+                                                                            startedAt: session.startedAt))
         finished = true
     }
 }
@@ -182,6 +194,7 @@ private struct WatchOutdoorSummary: View {
     let track: RouteTrack
     let elevation: ElevationChange?
     let kept: Bool
+    let heart: HeartSummary?
     let unit: DistanceUnit
     let tokens: Tokens
     let done: () -> Void
@@ -211,6 +224,10 @@ private struct WatchOutdoorSummary: View {
                 if let elevation {
                     line("Climb", unit.height(elevation.gain))
                     line("Descent", unit.height(elevation.loss))
+                }
+                if let heart {
+                    line("Average heart rate", "\(heart.average)")
+                    line("Highest", "\(heart.highest)")
                 }
                 PrimaryButton(title: "Done", tokens: tokens, action: done)
             }

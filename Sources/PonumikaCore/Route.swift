@@ -251,17 +251,21 @@ public struct OutdoorJournal: Codable, Equatable, Sendable {
     public let startedAt: Date
     public let seconds: Int
     public let track: RouteTrack
+    /// When this copy was written. Absent in journals from build 60.
+    public let savedAt: Date?
+    public let heart: HeartSummary?
 
-    public init(id: String, activityID: String, startedAt: Date, seconds: Int, track: RouteTrack) {
+    public init(id: String, activityID: String, startedAt: Date, seconds: Int, track: RouteTrack,
+                savedAt: Date? = nil, heart: HeartSummary? = nil) {
         self.id = id; self.activityID = activityID; self.startedAt = startedAt
-        self.seconds = seconds; self.track = track
+        self.seconds = seconds; self.track = track; self.savedAt = savedAt; self.heart = heart
     }
 
     /// The history record this becomes when the app was stopped mid-walk.
     public var record: RunRecord? {
         guard seconds >= RunRecord.minimumSeconds else { return nil }
         return RunRecord(id: id, activityID: activityID, startedAt: startedAt, seconds: seconds,
-                         completed: false, outdoor: OutdoorSummary(track: track))
+                         completed: false, outdoor: OutdoorSummary(track: track), heart: heart)
     }
 }
 
