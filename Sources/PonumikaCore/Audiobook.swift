@@ -1,15 +1,29 @@
 import Foundation
 
-/// A LibriVox audiobook on archive.org. LibriVox recordings are in the public domain.
-public struct Audiobook: Codable, Equatable, Sendable, Identifiable {
+/// Something spoken with a place in it: a LibriVox audiobook on archive.org (public
+/// domain), or a podcast episode.
+public struct Audiobook: Codable, Equatable, Hashable, Sendable, Identifiable {
+    public enum Kind: String, Codable, Sendable { case book, podcast }
+
     public let id: String
     public let title: String
     public let author: String
 
-    public init(id: String, title: String, author: String) { self.id = id; self.title = title; self.author = author }
+    /// Nil in build 76 and earlier, which had books only.
+    private let type: Kind?
+    private let page: URL?
+    private let cover: URL?
 
-    public var pageURL: URL { URL(string: "https://archive.org/details/\(id)")! }
-    public var coverURL: URL { URL(string: "https://archive.org/services/img/\(id)")! }
+    public init(id: String, title: String, author: String, kind: Kind = .book, page: URL? = nil, cover: URL? = nil) {
+        self.id = id; self.title = title; self.author = author
+        type = kind == .book ? nil : kind
+        self.page = page
+        self.cover = cover
+    }
+
+    public var kind: Kind { type ?? .book }
+    public var pageURL: URL? { kind == .book ? URL(string: "https://archive.org/details/\(id)") : page }
+    public var coverURL: URL? { kind == .book ? URL(string: "https://archive.org/services/img/\(id)") : cover }
 }
 
 public struct BookChapter: Codable, Equatable, Sendable {
@@ -23,10 +37,14 @@ public struct BookChapter: Codable, Equatable, Sendable {
 
 /// Finding books and their chapters. Nothing is fetched until the Audiobooks page is opened.
 public enum LibriVox {
-    public static func searchURL(_ text: String, rows: Int = 40) -> URL {
-        // Words only: the search language's own signs and words are left out.
-        let words = text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
+    /// Words only: the search language's own signs and words are left out.
+    static func words(_ text: String) -> [String] {
+        text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
             .filter { !["and", "or", "not", "to"].contains($0) }
+    }
+
+    public static func searchURL(_ text: String, rows: Int = 40) -> URL {
+        let words = words(text)
         var q = "collection:librivoxaudio AND mediatype:audio"
         if !words.isEmpty {
             let w = words.joined(separator: " AND ")
@@ -71,21 +89,40 @@ public enum LibriVox {
         let files: [File]?
     }
 
-    /// The chapters in order, one file each: the small MP3s when there are any.
-    public static func chapters(fromMetadata data: Data, id: String) -> [BookChapter] {
+    /// One sound file of an archive.org item.
+    struct SoundFile {
+        let name: String
+        let title: String?
+        let url: URL
+        let seconds: Int
+
+        /// The file's name without its ending, for files that have no title.
+        var plainName: String {
+            let base = name.split(separator: "/").last.map(String.init) ?? name
+            return String(base.dropLast(4)).replacingOccurrences(of: "_", with: " ")
+        }
+    }
+
+    /// The MP3s of an item in order, in the first of `formats` it has: one file a part.
+    static func files(fromMetadata data: Data, id: String, formats: [String]) -> [SoundFile] {
         guard let files = (try? JSONDecoder().decode(Metadata.self, from: data))?.files else { return [] }
         let mp3 = files.filter { $0.name.lowercased().hasSuffix(".mp3") }
-        let chosen = ["64Kbps MP3", "128Kbps MP3", "VBR MP3"].lazy
-            .map { format in mp3.filter { $0.format == format } }
-            .first { !$0.isEmpty } ?? mp3
+        let chosen = formats.lazy.map { format in mp3.filter { $0.format == format } }.first { !$0.isEmpty } ?? mp3
         return chosen.sorted { $0.name.compare($1.name, options: [.numeric, .caseInsensitive]) == .orderedAscending }
-            .enumerated().compactMap { i, f in
+            .compactMap { f in
                 var c = URLComponents(string: "https://archive.org/download/\(id)/")
                 c?.path += f.name
                 guard let url = c?.url else { return nil }
                 let title = f.title?.value.trimmingCharacters(in: .whitespaces) ?? ""
-                return BookChapter(title: title.isEmpty ? "Part \(i + 1)" : title, url: url, seconds: seconds(f.length?.value ?? ""))
+                return SoundFile(name: f.name, title: title.isEmpty ? nil : title, url: url, seconds: seconds(f.length?.value ?? ""))
             }
+    }
+
+    /// The chapters in order, one file each: the small MP3s when there are any.
+    public static func chapters(fromMetadata data: Data, id: String) -> [BookChapter] {
+        files(fromMetadata: data, id: id, formats: ["64Kbps MP3", "128Kbps MP3", "VBR MP3"]).enumerated().map { i, f in
+            BookChapter(title: f.title ?? "Part \(i + 1)", url: f.url, seconds: f.seconds)
+        }
     }
 
     /// "754.21", "12:34" or "1:02:03".
@@ -109,9 +146,16 @@ public struct ShelvedBook: Codable, Equatable, Sendable, Identifiable {
     public var place = BookPlace()
     public var speed = 1.0
     public var heardAt: Date
+    /// Heard to the end. Playing it again clears this.
+    public var finishedAt: Date?
 
     public init(book: Audiobook, chapters: [BookChapter], heardAt: Date) {
         self.book = book; self.chapters = chapters; self.heardAt = heardAt
+    }
+
+    public mutating func finish(at now: Date) {
+        finishedAt = now
+        place = BookPlace()
     }
 
     /// The place after moving by `delta` seconds, across chapters, never before the start.
@@ -142,6 +186,11 @@ public struct BookShelf: Codable, Equatable, Sendable {
     public init(books: [ShelvedBook] = []) { self.books = books }
 
     public var latest: ShelvedBook? { books.max { $0.heardAt < $1.heardAt } }
+
+    /// The one to go on with: the last of its kind that was not heard to the end.
+    public func latest(_ kind: Audiobook.Kind) -> ShelvedBook? {
+        books.filter { $0.book.kind == kind && $0.finishedAt == nil }.max { $0.heardAt < $1.heardAt }
+    }
     public var newestFirst: [ShelvedBook] { books.sorted { $0.heardAt > $1.heardAt } }
     public func book(id: String) -> ShelvedBook? { books.first { $0.id == id } }
 

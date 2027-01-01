@@ -11,7 +11,7 @@ struct SetupView: View {
     @AppStorage("run.voice") private var voice = true
     @AppStorage("run.music") private var music = false
     @AppStorage("run.book") private var book = false
-    @AppStorage("music.style") private var musicStyle = "auto"
+    @AppStorage("run.podcast") private var podcast = false
     @AppStorage("coach.style") private var styleRaw = CoachingStyle.full.rawValue
     @AppStorage("med.guided") private var medGuided = true
     @AppStorage("med.interval") private var medInterval = 0
@@ -111,15 +111,12 @@ struct SetupView: View {
                     }
                     .padding(.horizontal, Space.s4)
                     .frame(minHeight: tk.ctaHeight)
-                    if music, !book {
+                    if music, !book, !podcast {
                         Divider().padding(.leading, Space.s4)
                         HStack {
                             Label("Music style", systemImage: "music.note")
                             Spacer()
-                            Picker("Music style", selection: $musicStyle) {
-                                Text("Automatic").tag("auto")
-                                ForEach(MusicStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
-                            }
+                            MusicStylePicker()
                             .labelsHidden()
                         }
                         .padding(.horizontal, Space.s4)

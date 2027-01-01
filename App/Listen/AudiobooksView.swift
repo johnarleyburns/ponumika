@@ -13,7 +13,7 @@ struct AudiobooksView: View {
     var body: some View {
         withTokens { tk in
             List {
-                let mine = player.shelf.newestFirst
+                let mine = player.shelf.newestFirst.filter { $0.book.kind == .book }
                 if !mine.isEmpty, text.isEmpty {
                     Section("Your books") {
                         ForEach(mine) { b in
@@ -69,12 +69,17 @@ struct AudiobooksView: View {
 
 enum BookText {
     static func place(_ b: ShelvedBook) -> String {
+        if b.finishedAt != nil { return "Heard" }
+        if b.chapters.count == 1 {
+            let at = ClockText.text(seconds: Int(b.place.seconds))
+            return b.secondsLeft.map { "\(at) · \(DurationText.short(seconds: $0)) left" } ?? at
+        }
         let chapter = "Part \(b.place.chapter + 1) of \(b.chapters.count), \(ClockText.text(seconds: Int(b.place.seconds)))"
         return b.secondsLeft.map { "\(chapter) · \(DurationText.short(seconds: $0)) left" } ?? chapter
     }
 }
 
-private struct BookRow: View {
+struct BookRow: View {
     let book: Audiobook
     let detail: String
     let tokens: Tokens
@@ -91,7 +96,7 @@ private struct BookRow: View {
     }
 }
 
-private struct BookCover: View {
+struct BookCover: View {
     let book: Audiobook
     let size: CGFloat
     let tokens: Tokens
@@ -109,6 +114,8 @@ private struct BookCover: View {
 /// One book: play, skip, speed, sleep timer and its parts.
 struct BookView: View {
     let book: Audiobook
+    /// Known already for a podcast episode; a book's parts are fetched.
+    var given: [BookChapter] = []
     @State private var player = BookPlayer.shared
     @State private var fetched: [BookChapter] = []
     @State private var failed = false
@@ -116,7 +123,8 @@ struct BookView: View {
 
     private var mine: ShelvedBook? { player.current?.id == book.id ? player.current : player.shelf.book(id: book.id) }
     private var isCurrent: Bool { player.current?.id == book.id }
-    private var chapters: [BookChapter] { mine?.chapters ?? fetched }
+    private var chapters: [BookChapter] { mine?.chapters ?? (given.isEmpty ? fetched : given) }
+    private var isBook: Bool { book.kind == .book }
 
     var body: some View {
         withTokens { tk in
@@ -145,12 +153,14 @@ struct BookView: View {
                         }
                     }
                 }
-                parts(tk)
+                if isBook { parts(tk) }
                 Section {
-                    Link("LibriVox on archive.org, public domain", destination: book.pageURL)
+                    if let page = book.pageURL {
+                        Link(isBook ? "LibriVox on archive.org, public domain" : "Episode page", destination: page)
+                    }
                     if mine != nil {
-                        Button("Remove from your books", role: .destructive) { removing = true }
-                            .confirmationDialog("Remove this book? Your place in it is forgotten.", isPresented: $removing,
+                        Button(isBook ? "Remove from your books" : "Forget this episode", role: .destructive) { removing = true }
+                            .confirmationDialog("Remove \(book.title)? Your place in it is forgotten.", isPresented: $removing,
                                                 titleVisibility: .visible) {
                                 Button("Remove", role: .destructive) { player.remove(id: book.id) }
                             }
@@ -158,7 +168,7 @@ struct BookView: View {
                 }
             }
             .font(tk.body)
-            .navigationTitle("Audiobook")
+            .navigationTitle(isBook ? "Audiobook" : "Podcast")
             .navigationBarTitleDisplayMode(.inline)
             .task { await load() }
         }
@@ -221,11 +231,14 @@ struct BookView: View {
     }
 
     private func start(at place: BookPlace?) {
-        player.play(mine ?? ShelvedBook(book: book, chapters: chapters, heardAt: Date()), at: place)
+        var b = mine ?? ShelvedBook(book: book, chapters: chapters, heardAt: Date())
+        // A new episode starts at the speed you last used for podcasts.
+        if mine == nil, !isBook, let last = player.shelf.newestFirst.first(where: { $0.book.kind == .podcast }) { b.speed = last.speed }
+        player.play(b, at: place)
     }
 
     private func load() async {
-        guard chapters.isEmpty else { return }
+        guard isBook, chapters.isEmpty else { return }
         failed = false
         if let (data, _) = try? await URLSession.shared.data(from: ArchiveMusic.metadataURL(id: book.id)) {
             fetched = LibriVox.chapters(fromMetadata: data, id: book.id)
@@ -236,24 +249,30 @@ struct BookView: View {
 
 /// What plays during an activity. One choice, kept in the two settings older builds know.
 enum RunAudio: String, CaseIterable {
-    case none, music, book
+    case none, music, book, podcast
 
     static var current: RunAudio {
         let d = UserDefaults.standard
+        if d.bool(forKey: "run.podcast") { return .podcast }
         return d.bool(forKey: "run.book") ? .book : d.bool(forKey: "run.music") ? .music : .none
     }
+
+    /// What the spoken-word player should go on with, or nil.
+    var spoken: Audiobook.Kind? { self == .book ? .book : self == .podcast ? .podcast : nil }
 }
 
 struct RunAudioPicker: View {
     let title: String
     @AppStorage("run.music") private var music = false
     @AppStorage("run.book") private var book = false
+    @AppStorage("run.podcast") private var podcast = false
 
     var body: some View {
-        Picker(title, selection: Binding(get: { book ? RunAudio.book : music ? .music : .none },
-                                         set: { music = $0 == .music; book = $0 == .book })) {
+        Picker(title, selection: Binding(get: { podcast ? RunAudio.podcast : book ? .book : music ? .music : .none },
+                                         set: { music = $0 == .music; book = $0 == .book; podcast = $0 == .podcast })) {
             Text("Music").tag(RunAudio.music)
             Text("Audiobook").tag(RunAudio.book)
+            Text("Podcast").tag(RunAudio.podcast)
             Text("Quiet").tag(RunAudio.none)
         }
     }
@@ -274,10 +293,10 @@ struct MiniBookPlayer: View {
                 .accessibilityElement(children: .combine)
                 Spacer(minLength: Space.s1)
                 button("gobackward.15", "Back 15 seconds") { player.skip(-15) }
-                button(player.isPlaying ? "pause.fill" : "play.fill", player.isPlaying ? "Pause the book" : "Play the book") { player.toggle() }
+                button(player.isPlaying ? "pause.fill" : "play.fill", player.isPlaying ? "Pause" : "Play") { player.toggle() }
                 button("goforward.15", "Forward 15 seconds") { player.skip(15) }
             } else {
-                Text(player.message ?? "Choose a book first: More, Library, Audiobooks.")
+                Text(player.message ?? "Choose something to hear first: More, Library.")
                     .font(tokens.caption).foregroundStyle(.secondary)
             }
         }

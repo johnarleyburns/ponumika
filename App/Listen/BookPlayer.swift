@@ -20,7 +20,6 @@ final class BookPlayer {
     @ObservationIgnored private var player: AVPlayer?
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var lastSaved = Date.distantPast
-    @ObservationIgnored private var hasCommands = false
     @ObservationIgnored private let url: URL
 
     private init() {
@@ -40,18 +39,27 @@ final class BookPlayer {
 
     // MARK: Playing
 
-    func resumeLatest() {
-        if let b = current ?? shelf.latest { play(b) } else { message = "Choose a book first: More, Library, Audiobooks." }
+    /// Goes on with the last book or the last episode. What is already loaded wins when
+    /// it is of that kind.
+    func resumeLatest(_ kind: Audiobook.Kind) {
+        if let b = current, b.book.kind == kind, b.finishedAt == nil { play(b) }
+        else if let b = shelf.latest(kind) { play(b) }
+        else {
+            if isPlaying { pause() }
+            current = nil
+            message = kind == .book ? "Choose a book first: More, Library, Audiobooks." : "Choose an episode first: More, Library, Podcasts."
+        }
     }
 
     func play(_ book: ShelvedBook, at place: BookPlace? = nil) {
-        guard !book.chapters.isEmpty else { message = "This book has no chapters that can be played."; return }
+        guard !book.chapters.isEmpty else { message = "This has no sound that can be played."; return }
         rememberPlace()
         MusicPlayer.shared.stop()
         var b = book
         if let place { b.place = place }
         if !b.chapters.indices.contains(b.place.chapter) { b.place = BookPlace() }
         b.heardAt = Date()
+        b.finishedAt = nil
         current = b
         save()
         message = nil
@@ -73,7 +81,7 @@ final class BookPlayer {
         isPlaying = true
         isLoading = true
         SoundPlayer.shared.leavesSessionAlone = true
-        addCommands()
+        RemoteControls.shared.use(.book)
         startTicker()
         updateNowPlaying()
     }
@@ -81,10 +89,13 @@ final class BookPlayer {
     func toggle() { isPlaying ? pause() : resume() }
 
     func resume() {
-        guard current != nil else { return resumeLatest() }
+        guard let current else { return }
+        if current.finishedAt != nil { return play(current) }
         guard let player, player.currentItem?.status != .failed else { return load() }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
+        MusicPlayer.shared.stop()
+        RemoteControls.shared.use(.book)
         player.play()
         isPlaying = true
         SoundPlayer.shared.leavesSessionAlone = true
@@ -192,7 +203,7 @@ final class BookPlayer {
     private func tick() {
         guard let player, let item = player.currentItem, var b = current else { return }
         if item.status == .failed {
-            message = "This chapter cannot be played now. Check your connection."
+            message = "This cannot be played now. Check your connection."
             return pause()
         }
         if let sleepAt, Date() >= sleepAt { return pause() }
@@ -229,39 +240,14 @@ final class BookPlayer {
             load()
         } else {
             pause()
+            b.finish(at: Date())
+            current = b
+            save()
             message = "The end."
         }
     }
 
     // MARK: Lock screen and headphones
-
-    private func addCommands() {
-        guard !hasCommands else { return }
-        hasCommands = true
-        let c = MPRemoteCommandCenter.shared()
-        c.playCommand.addTarget { @Sendable _ in
-            Task { @MainActor in BookPlayer.shared.resume() }
-            return .success
-        }
-        c.pauseCommand.addTarget { @Sendable _ in
-            Task { @MainActor in BookPlayer.shared.pause() }
-            return .success
-        }
-        c.togglePlayPauseCommand.addTarget { @Sendable _ in
-            Task { @MainActor in BookPlayer.shared.toggle() }
-            return .success
-        }
-        c.skipBackwardCommand.preferredIntervals = [15]
-        c.skipBackwardCommand.addTarget { @Sendable _ in
-            Task { @MainActor in BookPlayer.shared.skip(-15) }
-            return .success
-        }
-        c.skipForwardCommand.preferredIntervals = [15]
-        c.skipForwardCommand.addTarget { @Sendable _ in
-            Task { @MainActor in BookPlayer.shared.skip(15) }
-            return .success
-        }
-    }
 
     private func updateNowPlaying() {
         guard let b = current, b.chapters.indices.contains(b.place.chapter) else { return }

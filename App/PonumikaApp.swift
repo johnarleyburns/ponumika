@@ -45,6 +45,20 @@ struct RootTabs: View {
         .sheet(isPresented: .constant(UserDefaults.standard.bool(forKey: "shot.books"))) {
             NavigationStack { AudiobooksView() }
         }
+        .sheet(isPresented: .constant(UserDefaults.standard.string(forKey: "shot.music") != nil)) {
+            NavigationStack {
+                if let text = UserDefaults.standard.string(forKey: "shot.music"), text != "library" { FreeMusicView(text: text) }
+                else { MusicLibraryView() }
+            }
+        }
+        .sheet(isPresented: .constant(UserDefaults.standard.string(forKey: "shot.pods") != nil)) {
+            NavigationStack { PodcastsView(text: UserDefaults.standard.string(forKey: "shot.pods") ?? "") }
+        }
+        .sheet(isPresented: .constant(UserDefaults.standard.string(forKey: "shot.show") != nil)) {
+            if let feed = UserDefaults.standard.string(forKey: "shot.show").flatMap(URL.init(string:)) {
+                NavigationStack { PodcastShowView(show: PodcastShow(feed: feed, title: "", author: "", artwork: nil)) }
+            }
+        }
         .sheet(isPresented: .constant(UserDefaults.standard.string(forKey: "shot.book") != nil)) {
             if let id = UserDefaults.standard.string(forKey: "shot.book") {
                 NavigationStack { BookView(book: Audiobook(id: id, title: "The Art of War", author: "Sun Tzu")) }
