@@ -45,6 +45,7 @@ final class MusicPlayer {
                let url = ArchiveMusic.mp3URL(fromMetadata: data, id: item.id) {
                 guard mine == generation else { return }
                 #if os(iOS)
+                SoundPlayer.shared.leavesSessionAlone = true
                 try? AVAudioSession.sharedInstance().setCategory(.playback)
                 try? AVAudioSession.sharedInstance().setActive(true)
                 #endif
@@ -77,6 +78,7 @@ final class MusicPlayer {
 
     func stop() {
         generation += 1
+        if player != nil { SoundPlayer.shared.leavesSessionAlone = false }
         player?.pause()
         player = nil
         track = nil

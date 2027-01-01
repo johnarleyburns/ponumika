@@ -13,10 +13,15 @@ final class Speaker {
         return v == 0 ? 0.95 : v
     }
 
+    var isSpeaking: Bool { synth.isSpeaking }
+
     func say(_ text: String) {
         #if os(iOS)
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio,
-                                                         options: [.mixWithOthers, .duckOthers])
+        // A book that is playing keeps its own session, or the lock screen loses it.
+        if !BookPlayer.shared.isPlaying {
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio,
+                                                             options: [.mixWithOthers, .duckOthers])
+        }
         try? AVAudioSession.sharedInstance().setActive(true)
         #endif
         synth.stopSpeaking(at: .immediate)
@@ -30,7 +35,7 @@ final class Speaker {
         synth.stopSpeaking(at: .immediate)
         #if os(iOS)
         // Leave the session alone while music is playing.
-        if !MusicPlayer.shared.isPlaying {
+        if !MusicPlayer.shared.isPlaying, !BookPlayer.shared.isPlaying {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
         #endif

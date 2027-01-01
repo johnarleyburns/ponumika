@@ -138,7 +138,6 @@ struct CoachingSettingsView: View {
 
 /// Music and the sounds that mark a start, a change and the end.
 struct SoundSettingsView: View {
-    @AppStorage("run.music") private var music = false
     @AppStorage("music.style") private var musicStyle = "auto"
     @AppStorage("sfx.off") private var sfxOff = false
 
@@ -146,15 +145,15 @@ struct SoundSettingsView: View {
         withTokens { tk in
             List {
                 Section {
-                    Toggle("Music from archive.org", isOn: $music)
+                    RunAudioPicker(title: "During an activity")
                     Picker("Music style", selection: $musicStyle) {
                         Text("Automatic").tag("auto")
                         ForEach(MusicStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
                     }
                 } header: {
-                    Text("Music")
+                    Text("Music and audiobooks")
                 } footer: {
-                    Text("Public domain, CC0 and CC BY music only, streamed when you start.")
+                    Text("Music: public domain, CC0 and CC BY only, streamed from archive.org when you start. An audiobook goes on where you stopped.")
                 }
                 Section {
                     Toggle("Cue sounds", isOn: Binding(get: { !sfxOff }, set: { sfxOff = !$0 }))

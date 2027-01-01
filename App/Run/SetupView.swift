@@ -10,6 +10,7 @@ struct SetupView: View {
     @AppStorage("run.cartoon") private var cartoon = true
     @AppStorage("run.voice") private var voice = true
     @AppStorage("run.music") private var music = false
+    @AppStorage("run.book") private var book = false
     @AppStorage("music.style") private var musicStyle = "auto"
     @AppStorage("coach.style") private var styleRaw = CoachingStyle.full.rawValue
     @AppStorage("med.guided") private var medGuided = true
@@ -106,15 +107,11 @@ struct SetupView: View {
                     HStack {
                         Label("Audio", systemImage: "headphones")
                         Spacer()
-                        Picker("Audio", selection: $music) {
-                            Text("Tones only").tag(false)
-                            Text("Music").tag(true)
-                        }
-                        .labelsHidden()
+                        RunAudioPicker(title: "Audio").labelsHidden()
                     }
                     .padding(.horizontal, Space.s4)
                     .frame(minHeight: tk.ctaHeight)
-                    if music {
+                    if music, !book {
                         Divider().padding(.leading, Space.s4)
                         HStack {
                             Label("Music style", systemImage: "music.note")
