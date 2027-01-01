@@ -22,11 +22,13 @@ final class HistoryStore {
         }
     }
 
-    /// Saves the run if it lasted long enough to count.
+    /// Saves the run if it lasted long enough to count, or has logged sets.
     @discardableResult
     func record(_ session: RunSession, at now: Date, id: String = UUID().uuidString,
-                outdoor: OutdoorSummary? = nil, heart: HeartSummary? = nil) -> Bool {
-        guard let r = RunRecord.make(from: session, now: now, id: id, outdoor: outdoor, heart: heart) else { return false }
+                outdoor: OutdoorSummary? = nil, heart: HeartSummary? = nil,
+                strength: [LoggedExercise]? = nil) -> Bool {
+        guard let r = RunRecord.make(from: session, now: now, id: id, outdoor: outdoor, heart: heart,
+                                        strength: strength) else { return false }
         return add(r)
     }
 

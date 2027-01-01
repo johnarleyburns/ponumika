@@ -1,12 +1,13 @@
 import PonumikaCore
 import SwiftUI
 
-/// One outdoor activity: its route and its numbers.
+/// One finished activity: its route, its numbers and its sets, whichever it has.
 struct OutdoorDetailView: View {
     let record: RunRecord
     let name: String
     @State private var points: [RoutePoint] = []
     private let unit = DistanceUnit(locale: .current)
+    @AppStorage("units.weight") private var weightRaw = WeightUnit.lb.rawValue
 
     var body: some View {
         withTokens { tk in
@@ -36,6 +37,15 @@ struct OutdoorDetailView: View {
                     }
                 }
                 .font(tk.body)
+                ForEach(record.strength ?? []) { e in
+                    Section(e.name.isEmpty ? e.exerciseID : e.name) {
+                        ForEach(Array(e.sets.enumerated()), id: \.offset) { i, set in
+                            LabeledContent("Set \(i + 1)", value: set.text(unit: WeightUnit(rawValue: weightRaw) ?? .lb,
+                                                                          timed: e.isTimed))
+                        }
+                    }
+                    .font(tk.body)
+                }
                 if let zones = record.heart?.zones, zones.count == 5, zones.reduce(0, +) > 0 {
                     Section("Heart rate zones") {
                         ForEach(1...5, id: \.self) { z in zone(z, seconds: zones[z - 1], of: zones.reduce(0, +), tk) }

@@ -17,6 +17,9 @@ struct RootTabs: View {
     @State private var customs = CustomActivityStore()
     @State private var request = LaunchRequest.shared
     @State private var tab = "today"
+    @Environment(\.scenePhase) private var phase
+    @AppStorage("equip.selected") private var equipment = ""
+    @AppStorage("units.weight") private var weightUnit = WeightUnit.lb.rawValue
 
     var body: some View {
         // iPhone: tab bar. iPad: the same four places in a sidebar (the prototype's iPad layout).
@@ -35,6 +38,12 @@ struct RootTabs: View {
         .onAppear { if let t = UserDefaults.standard.string(forKey: "shot.tab") { tab = t } }
         #endif
         .task { PlanSync.shared.attach(history) }
+        // The Watch's strength exercises: renewed when the app opens, after a session
+        // (it holds the last weights) and when the equipment changes.
+        .task(id: "\(phase == .active)\(equipment)\(history.records.count)") {
+            if phase == .active { await StrengthToday.sendToWatch(history: history) }
+        }
+        .onChange(of: weightUnit) { PlanSync.shared.sendSettings() }
         // Siri and Shortcuts: start the activity that was asked for.
         .fullScreenCover(item: Binding(get: { request.plan }, set: { if $0 == nil { request.activityID = nil } })) { plan in
             RunDestination(plan: plan, history: history, skipSetup: true)

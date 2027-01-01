@@ -14,34 +14,37 @@ struct StrengthFlowView: View {
     @State private var adding = false
     @State private var showHow = false
     @State private var entry = SetEntry()
+    /// How hard the next set felt (RPE). Nothing is logged unless it is chosen.
+    @State private var effort: Double?
     @State private var summary: Int?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("units.weight") private var unitRaw = WeightUnit.lb.rawValue
-    private let library = try? ExerciseLibrary.bundled()
+    private let library = StrengthToday.library
 
     init(plan: RunPlan, history: HistoryStore, skipSetup: Bool = false) {
         self.plan = plan
         self.history = history
         _session = State(initialValue: plan.newSession(at: Date()))
         var w = StrengthWorkout()
-        let gear = Set((UserDefaults.standard.string(forKey: "equip.selected") ?? "").split(separator: ",").map(String.init))
-        let day = Int(Date().timeIntervalSince1970 / 86_400)
-        for e in (try? ExerciseLibrary.bundled())?.starter(equipment: gear, day: day) ?? [] {
-            w.add(Self.item(e, goal: .muscle))
+        if let library = StrengthToday.library {
+            for item in StrengthToday.items(library: library, equipment: StrengthToday.equipment,
+                                            day: StrengthPlans.day(of: Date())) { w.add(item) }
         }
         if skipSetup, !w.items.isEmpty {
             w.start()
             if let first = w.current {
-                _entry = State(initialValue: SetEntry.next(after: nil, rangeLow: first.reps.lowerBound, carriedWeight: 0))
+                _entry = State(initialValue: Self.start(first, history))
             }
         }
         _workout = State(initialValue: w)
     }
 
-    private static func item(_ e: ExerciseSummary, goal: StrengthGoal) -> PlannedExercise {
-        PlannedExercise.make(exerciseID: e.id, name: e.name, compound: e.mechanic == "compound",
-                             stretching: e.category == "stretching", goal: goal)
+    /// The boxes start from this exercise's last set: today's, else from history, else the
+    /// low end of the rep range.
+    private static func start(_ item: PlannedExercise, _ history: HistoryStore) -> SetEntry {
+        let last = item.done.last ?? HistorySummary(records: history.records).lastSet(exerciseID: item.exerciseID)
+        return SetEntry.next(after: last, rangeLow: item.reps.lowerBound, carriedWeight: 0)
     }
 
     var body: some View {
@@ -58,7 +61,7 @@ struct StrengthFlowView: View {
             }
             .runPage(tk)
             .sheet(isPresented: $adding) {
-                if let library { ExercisePickerView(library: library) { workout.add(Self.item($0, goal: goal)) } }
+                if let library { ExercisePickerView(library: library) { workout.add(StrengthToday.item($0, goal: goal)) } }
             }
             .sheet(isPresented: $showHow) {
                 if let id = workout.current?.exerciseID, let e = library?.exercise(id: id) {
@@ -82,7 +85,7 @@ struct StrengthFlowView: View {
             .onChange(of: goal) { _, new in
                 // The same exercises, with the new goal's sets and reps.
                 let chosen = workout.items.compactMap { library?.exercise(id: $0.exerciseID) }
-                workout = StrengthWorkout(items: chosen.map { Self.item($0, goal: new) })
+                workout = StrengthWorkout(items: chosen.map { StrengthToday.item($0, goal: new) })
             }
             List {
                 ForEach(Array(workout.items.enumerated()), id: \.offset) { i, item in
@@ -168,15 +171,48 @@ struct StrengthFlowView: View {
         ValueStepper(title: "Reps", unit: "reps",
                      value: Binding(get: { Double(entry.reps) }, set: { entry.reps = max(0, Int($0)) }),
                      step: 1, tokens: tk)
+        effortRow(tk)
+        if let id = item?.exerciseID, let last = HistorySummary(records: history.records).lastSet(exerciseID: id) {
+            Text("Last time: \(last.text(unit: unit, timed: item?.isTimed == true))")
+                .font(tk.caption).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
         if let i = workout.nextUnfinished(after: workout.currentIndex), i != workout.currentIndex {
             NextRow(title: name(workout.items[i].exerciseID), tokens: tk)
         }
         Spacer(minLength: 0)
         AccentButton(title: "Log set", tokens: tk) {
-            workout.logSet(reps: entry.reps, weight: entry.weight, at: Date())
+            workout.logSet(reps: entry.reps, weight: entry.weight, effort: effort, at: Date())
             prefill()
         }
         PlainAction(title: "End", tokens: tk, action: finish)
+    }
+
+    /// Optional, as in the prototype: 10 is nothing left, 7 is three more reps in hand.
+    private func effortRow(_ tk: Tokens) -> some View {
+        Menu {
+            Picker("Effort", selection: $effort) {
+                Text("Not set").tag(Double?.none)
+                ForEach([10.0, 9, 8, 7, 6, 5], id: \.self) { n in
+                    Text(n == 10 ? "10 · nothing left" : "\(n.formatted()) · \(Int(10 - n)) more in hand").tag(Double?.some(n))
+                }
+            }
+        } label: {
+            HStack {
+                Text("Effort").font(tk.body)
+                Spacer()
+                Text(effort.map { "RPE \($0.formatted())" } ?? "Not set").font(tk.body).foregroundStyle(.secondary)
+                Image(systemName: "chevron.up.chevron.down").font(tk.caption).foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Space.s3)
+            .frame(minHeight: tk.tapTarget)
+            .background(Color.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: tk.controlRadius, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Effort")
+        .accessibilityValue(effort.map { "\($0.formatted()) out of 10" } ?? "Not set")
     }
 
     @ViewBuilder private func resting(_ seconds: Int, _ tk: Tokens) -> some View {
@@ -204,14 +240,15 @@ struct StrengthFlowView: View {
     /// Start the next set from what was just done, or the rep range's low end.
     private func prefill() {
         if let item = workout.current {
-            entry = SetEntry.next(after: item.done.last, rangeLow: item.reps.lowerBound, carriedWeight: entry.weight)
+            entry = Self.start(item, history)
+            effort = nil
         }
     }
 
     private func finish() {
         let now = Date()
         session.finish(at: now)
-        if history.record(session, at: now) { summary = session.elapsed(at: now) } else { dismiss() }
+        if history.record(session, at: now, strength: workout.logged) { summary = session.elapsed(at: now) } else { dismiss() }
     }
 }
 

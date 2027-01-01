@@ -27,3 +27,12 @@ public enum WeightUnit: String, Sendable, CaseIterable, Equatable {
         }
     }
 }
+
+public extension LoggedSet {
+    /// "45 lb × 8 @ RPE 7". No weight: "8 reps". Held for time: "30 s".
+    func text(unit: WeightUnit, timed: Bool = false) -> String {
+        if timed { return "\(reps) s" }
+        let base = weight > 0 ? "\(unit.display(pounds: weight).formatted()) \(unit.title) × \(reps)" : "\(reps) reps"
+        return effort.map { "\(base) @ RPE \($0.formatted())" } ?? base
+    }
+}

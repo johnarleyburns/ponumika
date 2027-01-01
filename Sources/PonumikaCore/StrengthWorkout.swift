@@ -24,8 +24,29 @@ public enum StrengthGoal: String, Sendable, CaseIterable, Codable {
 
 public struct LoggedSet: Sendable, Equatable, Codable {
     public let reps: Int
+    /// In pounds; screens show it in the chosen unit.
     public let weight: Double
-    public init(reps: Int, weight: Double) { self.reps = reps; self.weight = weight }
+    /// How hard it felt, 1 to 10 (RPE). Nil when it was not entered.
+    public let effort: Double?
+
+    public init(reps: Int, weight: Double, effort: Double? = nil) {
+        self.reps = reps; self.weight = weight; self.effort = effort
+    }
+}
+
+/// One exercise as it was done, kept in history.
+public struct LoggedExercise: Sendable, Equatable, Codable, Identifiable {
+    public let exerciseID: String
+    public let name: String
+    public let sets: [LoggedSet]
+    /// `reps` are seconds held.
+    public let isTimed: Bool
+
+    public var id: String { exerciseID }
+
+    public init(exerciseID: String, name: String, sets: [LoggedSet], isTimed: Bool = false) {
+        self.exerciseID = exerciseID; self.name = name; self.sets = sets; self.isTimed = isTimed
+    }
 }
 
 /// One exercise in the plan: how many sets, the rep range, the rest after a set.
@@ -86,6 +107,19 @@ public struct StrengthWorkout: Sendable, Equatable, Codable {
     }
 
     public var current: PlannedExercise? { items.indices.contains(currentIndex) ? items[currentIndex] : nil }
+    /// Everything done so far, for history. The same exercise twice is one entry.
+    public var logged: [LoggedExercise] {
+        var out: [LoggedExercise] = []
+        for item in items where !item.done.isEmpty {
+            if let i = out.firstIndex(where: { $0.exerciseID == item.exerciseID }) {
+                out[i] = LoggedExercise(exerciseID: item.exerciseID, name: out[i].name, sets: out[i].sets + item.done,
+                                        isTimed: item.isTimed)
+            } else {
+                out.append(LoggedExercise(exerciseID: item.exerciseID, name: item.name, sets: item.done, isTimed: item.isTimed))
+            }
+        }
+        return out
+    }
     public var isComplete: Bool { !items.isEmpty && items.allSatisfy(\.isFinished) }
 
     public mutating func start() { isRunning = true; restEndsAt = nil }
@@ -111,9 +145,10 @@ public struct StrengthWorkout: Sendable, Equatable, Codable {
     /// to the next exercise once this one has all its sets. Returns false when
     /// there is nothing to log.
     @discardableResult
-    public mutating func logSet(reps: Int, weight: Double, at now: Date) -> Bool {
+    public mutating func logSet(reps: Int, weight: Double, effort: Double? = nil, at now: Date) -> Bool {
         guard items.indices.contains(currentIndex), !items[currentIndex].isFinished else { return false }
-        items[currentIndex].done.append(LoggedSet(reps: max(0, reps), weight: max(0, weight)))
+        items[currentIndex].done.append(LoggedSet(reps: max(0, reps), weight: max(0, weight),
+                                                   effort: effort.map { min(10, max(1, $0)) }))
         let rest = items[currentIndex].restSeconds
         if items[currentIndex].isFinished {
             guard let next = nextUnfinished(after: currentIndex) else { restEndsAt = nil; return true }
@@ -138,8 +173,15 @@ public struct StrengthWorkout: Sendable, Equatable, Codable {
         if isRunning { items.insert(item, at: min(currentIndex + 1, items.count)) } else { items.append(item) }
     }
 
+    /// Takes an exercise out. Sets already done are never thrown away: that exercise
+    /// stays in the list as finished, with the sets it has.
     public mutating func remove(at index: Int) {
         guard items.indices.contains(index) else { return }
+        if isRunning, !items[index].done.isEmpty {
+            items[index].sets = items[index].done.count
+            if index == currentIndex, let next = nextUnfinished(after: index) { currentIndex = next }
+            return
+        }
         items.remove(at: index)
         if index < currentIndex { currentIndex -= 1 }
         if currentIndex >= items.count { currentIndex = max(0, items.count - 1) }

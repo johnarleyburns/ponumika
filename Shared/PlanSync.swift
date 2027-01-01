@@ -15,21 +15,27 @@ final class PlanSync: NSObject {
     /// What the Watch shows (on the iPhone these stay empty).
     private(set) var events: [CalendarEvent] = []
     private(set) var customs: [CustomActivity] = []
+    /// The strength exercises for the coming days.
+    private(set) var strength: StrengthPlans?
 
     @ObservationIgnored private weak var history: HistoryStore?
     private var eventsData: Data?
     private var customsData: Data?
+    private var strengthData: Data?
     private let eventsURL: URL
     private let customsURL: URL
+    private let strengthURL: URL
 
     private override init() {
         let dir = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                 appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
         eventsURL = dir.appendingPathComponent("synced-events.json")
         customsURL = dir.appendingPathComponent("synced-customs.json")
+        strengthURL = dir.appendingPathComponent("synced-strength.json")
         super.init()
         if let d = try? Data(contentsOf: eventsURL) { events = (try? JSONDecoder().decode([CalendarEvent].self, from: d)) ?? [] }
         if let d = try? Data(contentsOf: customsURL) { customs = (try? JSONDecoder().decode([CustomActivity].self, from: d)) ?? [] }
+        if let d = try? Data(contentsOf: strengthURL) { strength = try? JSONDecoder().decode(StrengthPlans.self, from: d) }
         #if canImport(WatchConnectivity)
         if WCSession.isSupported() {
             WCSession.default.delegate = self
@@ -112,7 +118,12 @@ final class PlanSync: NSObject {
         flush()
     }
 
-    /// The Max heart rate changed: the Watch needs it for its zones.
+    func push(strength: StrengthPlans) {
+        strengthData = try? JSONEncoder().encode(strength)
+        flush()
+    }
+
+    /// The Max heart rate or the weight unit changed: the Watch uses both.
     func sendSettings() { flush() }
 
     private func flush() {
@@ -123,6 +134,8 @@ final class PlanSync: NSObject {
         if let customsData { context["customs"] = customsData }
         let maxHeartRate = UserDefaults.standard.integer(forKey: "hr.max")
         if maxHeartRate > 0 { context["maxHR"] = maxHeartRate }
+        if let strengthData { context["strength"] = strengthData }
+        if let unit = UserDefaults.standard.string(forKey: "units.weight") { context["weightUnit"] = unit }
         guard !context.isEmpty else { return }
         // Fails only when no Watch app is installed; the next change tries again.
         try? WCSession.default.updateApplicationContext(context)
@@ -131,13 +144,33 @@ final class PlanSync: NSObject {
 
     // MARK: Watch side
 
-    fileprivate func receive(events newEvents: Data?, customs newCustoms: Data?, maxHeartRate: Int?) {
-        if let maxHeartRate { UserDefaults.standard.set(maxHeartRate, forKey: "hr.max") }
-        if let newEvents, let decoded = try? JSONDecoder().decode([CalendarEvent].self, from: newEvents) {
+    /// What one message from the iPhone holds. A part that is missing changes nothing.
+    fileprivate struct Incoming: Sendable {
+        let events, customs, strength: Data?
+        let maxHeartRate: Int?
+        let weightUnit: String?
+
+        init(_ context: [String: Any]) {
+            events = context["events"] as? Data
+            customs = context["customs"] as? Data
+            strength = context["strength"] as? Data
+            maxHeartRate = context["maxHR"] as? Int
+            weightUnit = context["weightUnit"] as? String
+        }
+    }
+
+    fileprivate func receive(_ new: Incoming) {
+        if let unit = new.weightUnit, WeightUnit(rawValue: unit) != nil { UserDefaults.standard.set(unit, forKey: "units.weight") }
+        if let data = new.strength, let decoded = try? JSONDecoder().decode(StrengthPlans.self, from: data) {
+            strength = decoded
+            try? data.write(to: strengthURL, options: .atomic)
+        }
+        if let maxHeartRate = new.maxHeartRate { UserDefaults.standard.set(maxHeartRate, forKey: "hr.max") }
+        if let newEvents = new.events, let decoded = try? JSONDecoder().decode([CalendarEvent].self, from: newEvents) {
             events = decoded
             try? newEvents.write(to: eventsURL, options: .atomic)
         }
-        if let newCustoms, let decoded = try? JSONDecoder().decode([CustomActivity].self, from: newCustoms) {
+        if let newCustoms = new.customs, let decoded = try? JSONDecoder().decode([CustomActivity].self, from: newCustoms) {
             customs = decoded
             try? newCustoms.write(to: customsURL, options: .atomic)
         }
@@ -149,14 +182,13 @@ extension PlanSync: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
                              error: Error?) {
         // The Watch may have missed a change while it was off: take the latest one waiting.
-        let waiting = session.receivedApplicationContext
-        let e = waiting["events"] as? Data
-        let m = waiting["maxHR"] as? Int
-        let c = waiting["customs"] as? Data
+        #if os(watchOS)
+        let waiting = PlanSync.Incoming(session.receivedApplicationContext)
+        #endif
         Task { @MainActor in
             PlanSync.shared.flush()
-            PlanSync.shared.receive(events: e, customs: c, maxHeartRate: m)
             #if os(watchOS)
+            PlanSync.shared.receive(waiting)
             PlanSync.shared.sendFinished()
             #endif
         }
@@ -185,10 +217,8 @@ extension PlanSync: WCSessionDelegate {
     #endif
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
-        let e = applicationContext["events"] as? Data
-        let m = applicationContext["maxHR"] as? Int
-        let c = applicationContext["customs"] as? Data
-        Task { @MainActor in PlanSync.shared.receive(events: e, customs: c, maxHeartRate: m) }
+        let new = PlanSync.Incoming(applicationContext)
+        Task { @MainActor in PlanSync.shared.receive(new) }
     }
 
     #if os(iOS)

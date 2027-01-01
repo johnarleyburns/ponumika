@@ -194,7 +194,7 @@ struct ActivityProgressView: View {
 
     @ViewBuilder private func session(_ r: RunRecord, _ tk: Tokens) -> some View {
         let day = r.startedAt.formatted(.dateTime.weekday().month().day().hour().minute())
-        if r.outdoor != nil || r.heart != nil {
+        if r.outdoor != nil || r.heart != nil || r.strength != nil {
             NavigationLink { OutdoorDetailView(record: r, name: entry.name) } label: {
                 ProgressRow(title: day, value: DurationText.short(seconds: r.seconds), tokens: tk)
             }

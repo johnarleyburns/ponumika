@@ -45,7 +45,7 @@ public struct HistoryImport: Equatable, Sendable {
         var routes: [String: [RoutePoint]] = [:]
         for entry in entries {
             guard let r = entry.record, !r.id.isEmpty, !r.activityID.isEmpty,
-                  r.seconds >= RunRecord.minimumSeconds, r.seconds <= 48 * 3600,
+                  r.isWorthKeeping, r.seconds <= 48 * 3600,
                   r.startedAt <= now.addingTimeInterval(24 * 3600) else {
                 rejected += 1
                 continue

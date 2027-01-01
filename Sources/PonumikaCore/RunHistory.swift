@@ -33,25 +33,36 @@ public struct RunRecord: Sendable, Equatable, Codable, Identifiable {
     public let outdoor: OutdoorSummary?
     /// Heart rate, when the Watch measured it. Absent in older history.
     public let heart: HeartSummary?
+    /// The sets done in a strength session. Absent in build 68 and earlier.
+    public let strength: [LoggedExercise]?
 
     public init(id: String, activityID: String, startedAt: Date, seconds: Int, completed: Bool,
-                outdoor: OutdoorSummary? = nil, heart: HeartSummary? = nil) {
+                outdoor: OutdoorSummary? = nil, heart: HeartSummary? = nil, strength: [LoggedExercise]? = nil) {
         self.id = id; self.activityID = activityID; self.startedAt = startedAt
         self.seconds = seconds; self.completed = completed; self.outdoor = outdoor
         self.heart = heart
+        self.strength = strength
+    }
+
+    /// Long enough to keep, or it holds sets that were logged.
+    public var isWorthKeeping: Bool {
+        seconds >= Self.minimumSeconds || (seconds > 0 && strength?.isEmpty == false)
     }
 
     /// Runs shorter than this are taps by accident and are not kept.
     public static let minimumSeconds = 60
 
-    /// The record for a session ended at `now`, or nil when it was too short.
+    /// The record for a session ended at `now`, or nil when it was too short. Logged
+    /// sets are always kept.
     public static func make(from session: RunSession, now: Date, id: String,
-                            outdoor: OutdoorSummary? = nil, heart: HeartSummary? = nil) -> RunRecord? {
-        let seconds = session.elapsed(at: now)
-        guard seconds >= minimumSeconds else { return nil }
+                            outdoor: OutdoorSummary? = nil, heart: HeartSummary? = nil,
+                            strength: [LoggedExercise]? = nil) -> RunRecord? {
+        let sets = strength?.isEmpty == false ? strength : nil
+        let seconds = max(session.elapsed(at: now), sets == nil ? 0 : 1)
+        guard seconds >= minimumSeconds || sets != nil else { return nil }
         return RunRecord(id: id, activityID: session.activityID, startedAt: session.startedAt,
                          seconds: seconds, completed: session.isComplete(at: now), outdoor: outdoor,
-                         heart: heart)
+                         heart: heart, strength: sets)
     }
 }
 
@@ -68,6 +79,13 @@ public struct HistorySummary: Sendable, Equatable {
 
     /// Newest first.
     public var recent: [RunRecord] { records.sorted { $0.startedAt > $1.startedAt } }
+
+    /// The last set logged for an exercise, in any earlier session.
+    public func lastSet(exerciseID: String) -> LoggedSet? {
+        records.filter { r in r.strength?.contains { $0.exerciseID == exerciseID && !$0.sets.isEmpty } == true }
+            .max { $0.startedAt < $1.startedAt }?
+            .strength?.first { $0.exerciseID == exerciseID }?.sets.last
+    }
 
     public func totalSeconds(activityID: String) -> Int {
         records.filter { $0.activityID == activityID }.reduce(0) { $0 + $1.seconds }
