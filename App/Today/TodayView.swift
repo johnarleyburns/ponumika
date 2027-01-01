@@ -25,9 +25,10 @@ struct TodayView: View {
         var skipSetup = true
     }
 
-    /// Two tiles across on iPhone, four on iPad.
+    /// Two tiles across on iPhone; on iPad as many as fit, about the same size.
     private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: Space.s3), count: sizeClass == .regular ? 4 : 2)
+        sizeClass == .regular ? [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: Space.s3)]
+            : Array(repeating: GridItem(.flexible(), spacing: Space.s3), count: 2)
     }
 
     /// One tap starts with the remembered length, the suggested one, or the usual one.
@@ -98,26 +99,60 @@ struct TodayView: View {
         .padding(.top, Space.s4)
     }
 
-    private func hero(_ entry: CatalogEntry, _ pick: Suggestion, _ tk: Tokens) -> some View {
+    @ViewBuilder private func hero(_ entry: CatalogEntry, _ pick: Suggestion, _ tk: Tokens) -> some View {
+        if sizeClass == .regular { wideHero(entry, pick, tk) } else { tallHero(entry, pick, tk) }
+    }
+
+    /// iPad: figure, name and Start in one row. Dark from the middle on, where the words are.
+    private func wideHero(_ entry: CatalogEntry, _ pick: Suggestion, _ tk: Tokens) -> some View {
+        HStack(spacing: Space.s5) {
+            ActivityFigure(id: entry.figureID).frame(width: 240, height: 192)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(entry.name).font(tk.title).accessibilityAddTraits(.isHeader)
+                if let line = length(entry, pick) {
+                    Text(line).font(tk.body).foregroundStyle(tk.onGradientSecondary)
+                }
+            }
+            .foregroundStyle(tk.onGradient)
+            Spacer(minLength: 0)
+            startButton(entry, pick, tk).frame(maxWidth: 240)
+        }
+        .padding(.horizontal, Space.s5)
+        .padding(.top, Space.s6)
+        .padding(.bottom, Space.s4)
+        .frame(maxWidth: .infinity)
+        .background(LinearGradient(stops: Legibility.heroStops(top: entry.gradient.top, bottom: entry.gradient.bottom)
+                        .map { .init(color: Color(hex: $0.hex), location: $0.location == Legibility.heroTextStart ? 0.4 : $0.location) },
+                                   startPoint: .leading, endPoint: .trailing),
+                    in: RoundedRectangle(cornerRadius: tk.cardRadius, style: .continuous))
+        .overlay(alignment: .topTrailing) { tools(entry, tk) }
+    }
+
+    private func startButton(_ entry: CatalogEntry, _ pick: Suggestion, _ tk: Tokens) -> some View {
+        Button { start(entry, suggested: pick.minutes) } label: {
+            Text("Start").font(tk.bodyStrong)
+                .foregroundStyle(tk.inkOnWhite(for: entry))
+                .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
+                .background(tk.onGradient, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Start \(entry.name)")
+    }
+
+    private func tools(_ entry: CatalogEntry, _ tk: Tokens) -> some View {
+        HStack(spacing: 0) {
+            tool("info.circle", "Why this", tk) { showWhy = true }
+            tool("arrow.left.arrow.right", "Something else", tk) { skip += 1 }
+            tool("ellipsis", "Options", tk) { options = entry }
+        }
+        .padding(Space.s2)
+    }
+
+    private func tallHero(_ entry: CatalogEntry, _ pick: Suggestion, _ tk: Tokens) -> some View {
         FigureCard(entry: entry, title: entry.name, line: length(entry, pick), headroom: Space.s5, tokens: tk) {
-            Button { start(entry, suggested: pick.minutes) } label: {
-                Text("Start").font(tk.bodyStrong)
-                    .foregroundStyle(tk.inkOnWhite(for: entry))
-                    .frame(maxWidth: .infinity, minHeight: tk.ctaHeight)
-                    .background(tk.onGradient, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Start \(entry.name)")
-            .padding(.top, Space.s3)
+            startButton(entry, pick, tk).padding(.top, Space.s3)
         }
-        .overlay(alignment: .topTrailing) {
-            HStack(spacing: 0) {
-                tool("info.circle", "Why this", tk) { showWhy = true }
-                tool("arrow.left.arrow.right", "Something else", tk) { skip += 1 }
-                tool("ellipsis", "Options", tk) { options = entry }
-            }
-            .padding(Space.s2)
-        }
+        .overlay(alignment: .topTrailing) { tools(entry, tk) }
     }
 
     private func length(_ entry: CatalogEntry, _ pick: Suggestion) -> String? {
