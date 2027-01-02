@@ -73,6 +73,8 @@ struct RootTabs: View {
                 case "awards": AwardsView(customs: customs, history: history)
                 case "listening": ListeningView()
                 case "radio": RadioView()
+                case "data": DataView(history: history)
+                case "strength": if let e = ActivityCatalog.entry(id: "str") { ActivityProgressView(entry: e, history: history) }
                 default: CoachHub(history: history)
                 }
             }

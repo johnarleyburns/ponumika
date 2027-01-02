@@ -77,6 +77,8 @@ json.dump([{"id": a, "activityID": a, "seconds": m * 60, "completed": True,
 PY
 shot progress -shot.tab progress
 shot awards -shot.coach awards
+shot strength-week -shot.coach strength
+shot data -shot.coach data
 shot listening -shot.coach listening
 shot today-history
 xcrun simctl ui "$udid" content_size extra-extra-extra-large; shot today-large-text

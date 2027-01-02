@@ -181,3 +181,6 @@ Mood music (Gentle, Upbeat, Focus) plays 25 albums chosen by hand (`MusicPicks`)
 
 ## Workout files
 **Built**: Data exports history as JSON, CSV and Garmin FIT (one file per workout: time, distance, climb, heart rate, route when allowed, sets with name, reps and weight), and reads FIT, GPX and TCX from other apps. The FIT files were read back without errors by Garmin's own `garmin-fit-sdk` on 2 January 2027. Not in the FIT files: effort per set (no field) and the time of each set (not recorded). Import matches by start time within two minutes and only adds. Not yet: reading .zip and .gz directly, and sets from other apps' strength workouts.
+
+## Muscles this week
+**Built**: Progress, Strength shows the muscles of the last seven days on the body map, or the sets per group (direct 1, helping 0.5, as in free-exercise-db-plusplus). It shows no target number: none has a source here yet.
