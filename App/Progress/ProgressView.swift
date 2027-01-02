@@ -155,6 +155,7 @@ struct ActivityProgressView: View {
                         number(stats.totalSeconds, "All time", tk)
                     }
                     days(stats, tk)
+                    if entry.id == "str" { MuscleWeek(records: history.records, tokens: tk) }
                     if !stats.sessions.isEmpty {
                         Text("SESSIONS").font(tk.captionStrong).foregroundStyle(.secondary)
                             .accessibilityAddTraits(.isHeader)
