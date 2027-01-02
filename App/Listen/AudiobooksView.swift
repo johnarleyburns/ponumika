@@ -7,6 +7,9 @@ struct AudiobooksView: View {
     @State private var text = ""
     @State private var found: [Audiobook] = []
     @State private var state = Loading.busy
+    @State private var choosing = false
+    @State private var isAdding = false
+    @State private var notice: String?
 
     private enum Loading { case busy, done, failed }
 
@@ -21,6 +24,16 @@ struct AudiobooksView: View {
                                 BookRow(book: b.book, detail: BookText.place(b), tokens: tk)
                             }
                         }
+                    }
+                }
+                if text.isEmpty {
+                    Section {
+                        Button { choosing = true } label: { Label("Add your own book", systemImage: "folder") }
+                            .disabled(isAdding)
+                        if isAdding { HStack(spacing: Space.s2) { ProgressView(); Text("Copying").foregroundStyle(.secondary) } }
+                        if let notice { CautionLine(text: notice, tokens: tk) }
+                    } footer: {
+                        Text("Choose one file, or all the files of one book together. Books with copy protection cannot be played.")
                     }
                 }
                 Section {
@@ -46,6 +59,16 @@ struct AudiobooksView: View {
             .navigationTitle("Audiobooks")
             .searchable(text: $text, prompt: "Title or author")
             .autocorrectionDisabled()
+            .fileImporter(isPresented: $choosing, allowedContentTypes: [.audio], allowsMultipleSelection: true) { result in
+                guard case .success(let files) = result, !files.isEmpty else { return }
+                isAdding = true
+                notice = nil
+                Task {
+                    if let b = await BookFiles.importBook(files) { player.keep(b) }
+                    else { notice = "These files could not be added. One of them cannot be played." }
+                    isAdding = false
+                }
+            }
             .task(id: text) {
                 // Waits until you stop typing.
                 if !text.isEmpty { try? await Task.sleep(for: .milliseconds(500)) }
@@ -120,6 +143,9 @@ struct BookView: View {
     @State private var fetched: [BookChapter] = []
     @State private var failed = false
     @State private var removing = false
+    @State private var marking = false
+    @State private var note = ""
+    @Environment(\.dismiss) private var dismiss
 
     private var mine: ShelvedBook? { player.current?.id == book.id ? player.current : player.shelf.book(id: book.id) }
     private var isCurrent: Bool { player.current?.id == book.id }
@@ -153,12 +179,14 @@ struct BookView: View {
                         }
                     }
                 }
+                if let mine { marks(mine, tk) }
                 if isBook { parts(tk) }
                 Section {
                     if let page = book.pageURL {
                         Link(isBook ? "LibriVox on archive.org, public domain" : "Episode page", destination: page)
                     }
                     if !chapters.isEmpty {
+                        if !book.isOwn { DownloadButton(id: book.id, chapters: chapters) }
                         WatchAudioButton(id: book.id) {
                             let item = mine ?? ShelvedBook(book: book, chapters: chapters, heardAt: .distantPast)
                             player.keep(item)
@@ -167,9 +195,9 @@ struct BookView: View {
                     }
                     if mine != nil {
                         Button(isBook ? "Remove from your books" : "Forget this episode", role: .destructive) { removing = true }
-                            .confirmationDialog("Remove \(book.title)? Your place in it is forgotten.", isPresented: $removing,
+                            .confirmationDialog("Remove \(book.title)? Your place and bookmarks in it are forgotten.\(book.isOwn ? " Ponumika's copy is deleted; your own file stays where it is." : "")", isPresented: $removing,
                                                 titleVisibility: .visible) {
-                                Button("Remove", role: .destructive) { player.remove(id: book.id) }
+                                Button("Remove", role: .destructive) { player.remove(id: book.id); if book.isOwn { dismiss() } }
                             }
                     }
                 }
@@ -178,7 +206,39 @@ struct BookView: View {
             .navigationTitle(isBook ? "Audiobook" : "Podcast")
             .navigationBarTitleDisplayMode(.inline)
             .task { await load() }
+            .alert("Bookmark", isPresented: $marking) {
+                TextField("Note, if you like", text: $note)
+                Button("Save") { player.addBookmark(note: note); note = "" }
+                Button("Cancel", role: .cancel) { note = "" }
+            }
         }
+    }
+
+    @ViewBuilder private func marks(_ b: ShelvedBook, _ tk: Tokens) -> some View {
+        let named = b.bookmarks.filter { $0.kind == .chapter }
+        let own = b.bookmarks.filter { $0.kind == .mine }
+        if isCurrent || !own.isEmpty {
+            Section("Bookmarks") {
+                if isCurrent { Button { marking = true } label: { Label("Bookmark here", systemImage: "bookmark") } }
+                ForEach(own) { m in
+                    mark(m, m.note.isEmpty ? "Bookmark" : m.note, b)
+                        .swipeActions { Button("Delete", role: .destructive) { player.removeBookmark(m.id, from: b.id) } }
+                }
+            }
+        }
+        if !named.isEmpty { Section("Chapters") { ForEach(named) { mark($0, $0.note, b) } } }
+    }
+
+    private func mark(_ m: Bookmark, _ title: String, _ b: ShelvedBook) -> some View {
+        Button { start(at: m.place) } label: {
+            HStack {
+                Text(title).lineLimit(2)
+                Spacer()
+                Text((b.chapters.count > 1 ? "Part \(m.place.chapter + 1), " : "") + ClockText.text(seconds: Int(m.place.seconds)))
+                    .monospacedDigit().foregroundStyle(.secondary)
+            }
+        }
+        .foregroundStyle(.primary)
     }
 
     private func controls(_ tk: Tokens) -> some View {
@@ -245,7 +305,7 @@ struct BookView: View {
     }
 
     private func load() async {
-        guard isBook, chapters.isEmpty else { return }
+        guard isBook, !book.isOwn, chapters.isEmpty else { return }
         failed = false
         if let (data, _) = try? await URLSession.shared.data(from: ArchiveMusic.metadataURL(id: book.id)) {
             fetched = LibriVox.chapters(fromMetadata: data, id: book.id)

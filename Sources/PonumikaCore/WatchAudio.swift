@@ -38,11 +38,19 @@ public enum WatchAudio {
     /// Smaller for the trip to the Watch: a long book has hundreds of addresses.
     public static func pack(_ item: ShelvedBook) -> Data? {
         guard let json = try? JSONEncoder().encode(item) else { return nil }
+        #if canImport(Darwin)
         return try? (json as NSData).compressed(using: .lzfse) as Data
+        #else
+        return json // tests on Linux, which has no LZFSE
+        #endif
     }
 
     public static func unpack(_ data: Data) -> ShelvedBook? {
+        #if canImport(Darwin)
         guard let json = try? (data as NSData).decompressed(using: .lzfse) as Data else { return nil }
+        #else
+        let json = data
+        #endif
         return try? JSONDecoder().decode(ShelvedBook.self, from: json)
     }
 }

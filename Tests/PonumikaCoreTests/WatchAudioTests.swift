@@ -49,7 +49,9 @@ import Testing
                                chapters: (1...400).map { BookChapter(title: "Chapter \($0), in which a good deal happens", url: URL(string: "https://archive.org/download/some_long_book_name_librivox/some_long_book_name_\($0)_author_64kb.mp3")!, seconds: 900 + $0) },
                                heardAt: t0)
         let data = try #require(WatchAudio.pack(long))
+        #if canImport(Darwin)
         #expect(data.count < 50_000)
+        #endif
         #expect(WatchAudio.unpack(data) == long)
         #expect(WatchAudio.unpack(Data("x".utf8)) == nil)
     }
