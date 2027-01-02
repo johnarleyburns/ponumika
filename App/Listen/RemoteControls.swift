@@ -16,6 +16,7 @@ final class RemoteControls {
         for t in targets { t.command.removeTarget(t.token) }
         targets = []
         isSetUp = false
+        MPRemoteCommandCenter.shared().nextTrackCommand.isEnabled = true // a book turned it off
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
 
