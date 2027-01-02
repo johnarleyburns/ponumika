@@ -39,7 +39,7 @@ struct TodayView: View {
     var body: some View {
         withTokens { tk in
             let now = Date()
-            let ranked = SuggestionEngine.ranked(now: now, history: history.records)
+            let ranked = CoachPrefs.suggestions(history: history.records, now: now)
             let pick = ranked.isEmpty ? nil : ranked[skip % min(ranked.count, 6)]
             let others = ranked.filter { $0.activityID != pick?.activityID }.prefix(2)
                 .compactMap { ActivityCatalog.entry(id: $0.activityID) }

@@ -52,6 +52,7 @@ wait=20 shot run-music -shot.run walk -run.music YES -music.style upbeat
 shot music -shot.music library
 shot music-free -shot.music piano
 shot pods -shot.pods science
+for c in hub ready goal tests test race method; do shot "coach-$c" -shot.coach $c; done
 shot apple-music -shot.apple YES
 wait=20 shot read-list -shot.read list
 wait=20 shot read-book -shot.read book

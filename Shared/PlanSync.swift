@@ -202,6 +202,9 @@ final class PlanSync: NSObject {
         if maxHeartRate > 0 { context["maxHR"] = maxHeartRate }
         if let strengthData { context["strength"] = strengthData }
         if let unit = UserDefaults.standard.string(forKey: "units.weight") { context["weightUnit"] = unit }
+        for key in [CoachPrefs.goalKey, CoachPrefs.experienceKey, CoachPrefs.readyKey] {
+            if let value = UserDefaults.standard.string(forKey: key) { context[key] = value }
+        }
         // Only together with the plan that holds them: then the Watch can let them go.
         if eventsData != nil, customsData != nil, !appliedChanges.isEmpty { context["applied"] = appliedChanges }
         guard !context.isEmpty else { return }
@@ -218,6 +221,7 @@ final class PlanSync: NSObject {
         let maxHeartRate: Int?
         let weightUnit: String?
         let applied: [String]
+        let coach: [String: String]
 
         init(_ context: [String: Any]) {
             events = context["events"] as? Data
@@ -226,10 +230,12 @@ final class PlanSync: NSObject {
             maxHeartRate = context["maxHR"] as? Int
             weightUnit = context["weightUnit"] as? String
             applied = context["applied"] as? [String] ?? []
+            coach = context.compactMapValues { $0 as? String }.filter { $0.key.hasPrefix("coach.") }
         }
     }
 
     fileprivate func receive(_ new: Incoming) {
+        for (key, value) in new.coach { UserDefaults.standard.set(value, forKey: key) }
         if let unit = new.weightUnit, WeightUnit(rawValue: unit) != nil { UserDefaults.standard.set(unit, forKey: "units.weight") }
         if let data = new.strength, let decoded = try? JSONDecoder().decode(StrengthPlans.self, from: data) {
             strength = decoded

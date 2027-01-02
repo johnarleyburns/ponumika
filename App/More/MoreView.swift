@@ -22,7 +22,7 @@ struct MoreView: View {
                     if query.trimmingCharacters(in: .whitespaces).isEmpty {
                         door("figure.run", "Activities", tk) { ActivitiesHub(customs: customs) }
                         door("books.vertical", "Library", tk) { LibraryHub() }
-                        door("graduationcap", "Coach", tk) { CoachHub() }
+                        door("graduationcap", "Coach", tk) { CoachHub(history: history) }
                         door("slider.horizontal.3", "Sound", tk) { SoundSettingsView() }
                         door("tray.full", "Data", tk) { DataView(history: history) }
                         door("gearshape", "Settings", tk) { SettingsHub(supporter: supporter) }
@@ -93,6 +93,10 @@ struct MoreView: View {
         case .activities: ActivitiesHub(customs: customs)
         case .library: LibraryHub()
         case .coaching: CoachingSettingsView()
+        case .readiness: ReadinessView()
+        case .goal: GoalView(history: history)
+        case .tests: TestsView()
+        case .race: RacePlanView(history: history)
         case .research: SourcesView()
         case .sound: SoundSettingsView()
         case .data: DataView(history: history)
@@ -104,13 +108,17 @@ struct MoreView: View {
 
 /// The pages Find can open, and the words that lead to them.
 private enum MorePage: CaseIterable {
-    case activities, library, coaching, research, sound, data, preferences, about
+    case activities, library, coaching, readiness, goal, tests, race, research, sound, data, preferences, about
 
     var title: String {
         switch self {
         case .activities: "Activities"
         case .library: "Library"
         case .coaching: "Tips and voice"
+        case .readiness: "Readiness"
+        case .goal: "Goal"
+        case .tests: "Tests"
+        case .race: "Race plan"
         case .research: "Research and bibliography"
         case .sound: "Sound"
         case .data: "Data"
@@ -124,6 +132,10 @@ private enum MorePage: CaseIterable {
         case .activities: "new activity custom saved settings defaults length"
         case .library: "strength exercises yoga poses routines audiobooks books librivox listen music songs files podcasts shows episodes"
         case .coaching: "coach coaching tips safety voice speed"
+        case .readiness: "coach check-in feel tired sleep hrv resting heart rate health"
+        case .goal: "coach goals experience strength muscle endurance calm beginner advanced"
+        case .tests: "coach fitness one rep max push-ups pull-ups plank cooper wingate assessment"
+        case .race: "coach running 5 km 10 km half marathon triathlon training taper"
         case .research: "sources citations studies evidence"
         case .sound: "music bell cue sounds volume"
         case .data: "export import backup history json"
@@ -223,31 +235,6 @@ private struct LibraryHub: View {
                 }
             }
             .navigationTitle("Library")
-        }
-    }
-}
-
-private struct CoachHub: View {
-    var body: some View {
-        withTokens { tk in
-            List {
-                Section {
-                    NavigationLink { CoachingSettingsView() } label: {
-                        DoorLabel(symbol: "text.bubble", title: "Tips and voice", tokens: tk)
-                    }
-                }
-                Section {
-                    NavigationLink { SourcesView() } label: {
-                        DoorLabel(symbol: "books.vertical", title: "Research and bibliography",
-                                  detail: "\(SourcesView.items.count)", tokens: tk)
-                    }
-                } header: {
-                    Text("Why you can trust it")
-                } footer: {
-                    Text("The coach suggests; it never prescribes.")
-                }
-            }
-            .navigationTitle("Coach")
         }
     }
 }

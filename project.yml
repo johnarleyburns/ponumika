@@ -64,7 +64,7 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Ponumika
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: "NO"
-        INFOPLIST_KEY_NSHealthShareUsageDescription: "Ponumika shows your heart rate while you exercise. It stays on your own devices."
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Ponumika shows your heart rate while you exercise and, if you turn it on, your resting heart rate, heart rate variability and sleep. It stays on your own devices."
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Ponumika saves the exercise you record, with its route, to Apple Health."
         INFOPLIST_KEY_NSAppleMusicUsageDescription: "Ponumika plays your Apple Music playlists during activities, when you choose it."
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Ponumika reads your heart rate from a Bluetooth strap while you exercise."

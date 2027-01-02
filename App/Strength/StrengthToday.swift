@@ -8,8 +8,8 @@ enum StrengthToday {
     static let library = try? ExerciseLibrary.bundled()
 
     static func item(_ e: ExerciseSummary, goal: StrengthGoal) -> PlannedExercise {
-        PlannedExercise.make(exerciseID: e.id, name: e.name, compound: e.mechanic == "compound",
-                             stretching: e.category == "stretching", goal: goal)
+        CoachPrefs.experience.adjust(.make(exerciseID: e.id, name: e.name, compound: e.mechanic == "compound",
+                                           stretching: e.category == "stretching", goal: goal))
     }
 
     static var equipment: Set<String> {
@@ -17,7 +17,7 @@ enum StrengthToday {
     }
 
     static func items(library: ExerciseLibrary, equipment: Set<String>, day: Int) -> [PlannedExercise] {
-        library.starter(equipment: equipment, day: day).map { item($0, goal: .muscle) }
+        library.starter(equipment: equipment, day: day).map { item($0, goal: CoachPrefs.goal.strengthGoal) }
     }
 
     /// Two weeks of exercises for the Watch, with the last set of each to start from.

@@ -210,7 +210,8 @@ struct DataView: View {
 
 /// Every source a tip can cite.
 struct SourcesView: View {
-    static let items: [TipSource] = TipLibrary.sources.values.sorted { $0.title < $1.title }
+    static let items: [TipSource] = (Array(TipLibrary.sources.values) + FitnessTest.allCases.compactMap(\.source)
+        + RacePlan.science.map(\.source)).sorted { $0.title < $1.title }
 
     var body: some View {
         withTokens { tk in
