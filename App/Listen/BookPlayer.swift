@@ -54,8 +54,7 @@ final class BookPlayer {
     func play(_ book: ShelvedBook, at place: BookPlace? = nil) {
         guard !book.chapters.isEmpty else { message = "This has no sound that can be played."; return }
         rememberPlace()
-        MusicPlayer.shared.stop()
-        AppleMusic.shared.stop()
+        NowListening.quiet(except: .book)
         var b = book
         if let place { b.place = place }
         if !b.chapters.indices.contains(b.place.chapter) { b.place = BookPlace() }
@@ -95,8 +94,7 @@ final class BookPlayer {
         guard let player, let item = player.currentItem, item.status != .failed else { return load() }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
-        MusicPlayer.shared.stop()
-        AppleMusic.shared.stop()
+        NowListening.quiet(except: .book)
         RemoteControls.shared.use(.book)
         player.play()
         isPlaying = true

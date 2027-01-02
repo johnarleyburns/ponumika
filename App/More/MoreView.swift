@@ -206,6 +206,9 @@ private struct LibraryHub: View {
                     NavigationLink { AudiobooksView() } label: {
                         DoorLabel(symbol: "book", title: "Audiobooks", detail: "LibriVox", tokens: tk)
                     }
+                    NavigationLink { ReadBooksView() } label: {
+                        DoorLabel(symbol: "text.book.closed", title: "Read with AI", detail: "Gutenberg", tokens: tk)
+                    }
                     NavigationLink { PodcastsView() } label: {
                         DoorLabel(symbol: "mic", title: "Podcasts", tokens: tk)
                     }

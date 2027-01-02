@@ -18,7 +18,7 @@ final class Speaker {
     func say(_ text: String) {
         #if os(iOS)
         // A book that is playing keeps its own session, or the lock screen loses it.
-        if !BookPlayer.shared.isPlaying {
+        if !BookPlayer.shared.isPlaying, !BookReader.shared.isReading {
             try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio,
                                                              options: [.mixWithOthers, .duckOthers])
         }
@@ -35,7 +35,7 @@ final class Speaker {
         synth.stopSpeaking(at: .immediate)
         #if os(iOS)
         // Leave the session alone while music is playing.
-        if !MusicPlayer.shared.isPlaying, !BookPlayer.shared.isPlaying {
+        if !MusicPlayer.shared.isPlaying, !BookPlayer.shared.isPlaying, !BookReader.shared.isReading {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
         #endif

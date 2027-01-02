@@ -53,6 +53,8 @@ shot music -shot.music library
 shot music-free -shot.music piano
 shot pods -shot.pods science
 shot apple-music -shot.apple YES
+wait=20 shot read-list -shot.read list
+wait=20 shot read-book -shot.read book
 shot show -shot.show https://feeds.npr.org/510298/podcast.xml
 shot exercise -shot.exercise Barbell_Squat
 data=$(xcrun simctl get_app_container "$udid" $id data)

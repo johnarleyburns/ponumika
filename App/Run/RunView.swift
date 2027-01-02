@@ -51,7 +51,7 @@ struct RunView: View {
             SoundPlayer.shared.play(.start, activityID: plan.entry.id)
             if speaks, let first = guidance.schedule.current(elapsed: 0) { Speaker.shared.say(first.tip.text) }
             if plan.entry.mode != .voice, let spoken = RunAudio.current.spoken {
-                BookPlayer.shared.resumeLatest(spoken)
+                NowListening.resume(spoken)
             } else if music, plan.entry.mode != .voice {
                 MusicPlayer.shared.volume = speaks ? 0.5 : 1
                 if musicStyle == "apple" {
@@ -69,7 +69,7 @@ struct RunView: View {
             Speaker.shared.stop()
             MusicPlayer.shared.stop()
             AppleMusic.shared.stop()
-            if RunAudio.current.spoken != nil { BookPlayer.shared.pause() }
+            if RunAudio.current.spoken != nil { NowListening.pauseSpoken() }
         }
         .sheet(item: $source) { tip in
             withTokens { TipSourceSheet(tip: tip, tokens: $0) }.presentationDetents([.medium])
@@ -238,7 +238,7 @@ struct RunView: View {
         Speaker.shared.stop()
         MusicPlayer.shared.stop()
         AppleMusic.shared.stop()
-        if RunAudio.current.spoken != nil { BookPlayer.shared.pause() }
+        if RunAudio.current.spoken != nil { NowListening.pauseSpoken() }
         summary = seconds
     }
 
@@ -373,7 +373,7 @@ private struct RunSettingsSheet: View {
                     RunAudioPicker(title: "Listen to")
                     MusicStylePicker()
                 } footer: {
-                    Text("Free music is public domain, CC0 or CC BY, streamed when you start. Audiobooks and podcasts go on where you stopped. Takes effect next run.")
+                    Text("Free music is public domain, CC0 or CC BY, streamed when you start. Audiobook goes on with the last book you heard, recorded or read aloud; podcasts go on where you stopped. Takes effect next run.")
                 }
                 Section {
                     Toggle("Voice guidance", isOn: $voice)

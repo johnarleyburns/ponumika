@@ -99,8 +99,7 @@ final class MusicPlayer {
     }
 
     private func begin(_ song: Song, _ url: URL) {
-        if BookPlayer.shared.isPlaying { BookPlayer.shared.pause() }
-        AppleMusic.shared.stop()
+        NowListening.quiet(except: .music)
         SoundPlayer.shared.leavesSessionAlone = true
         try? AVAudioSession.sharedInstance().setCategory(.playback)
         try? AVAudioSession.sharedInstance().setActive(true)

@@ -5,7 +5,7 @@ import MediaPlayer
 @MainActor
 final class RemoteControls {
     static let shared = RemoteControls()
-    enum Player { case book, music }
+    enum Player { case book, music, reader }
     private(set) var player = Player.book
     private var isSetUp = false
     private var targets: [(command: MPRemoteCommand, token: Any)] = []
@@ -63,11 +63,16 @@ final class RemoteControls {
         switch player {
         case .book: BookPlayer.shared.toggle()
         case .music: MusicPlayer.shared.toggle()
+        case .reader: BookReader.shared.toggle()
         }
     }
 
     private func setPlaying(_ on: Bool) {
-        let isOn = player == .book ? BookPlayer.shared.isPlaying : MusicPlayer.shared.isPlaying
+        let isOn = switch player {
+        case .book: BookPlayer.shared.isPlaying
+        case .music: MusicPlayer.shared.isPlaying
+        case .reader: BookReader.shared.isReading
+        }
         if isOn != on { toggle() }
     }
 }

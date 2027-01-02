@@ -51,6 +51,13 @@ struct RootTabs: View {
                 else { MusicLibraryView() }
             }
         }
+        .sheet(isPresented: .constant(UserDefaults.standard.string(forKey: "shot.read") != nil)) {
+            NavigationStack {
+                if UserDefaults.standard.string(forKey: "shot.read") == "book" {
+                    BookReaderView(book: ReadingBook(id: 11, title: "Alice's Adventures in Wonderland", author: "Lewis Carroll"))
+                } else { ReadBooksView() }
+            }
+        }
         .sheet(isPresented: .constant(UserDefaults.standard.bool(forKey: "shot.apple"))) {
             NavigationStack { AppleMusicView() }
         }

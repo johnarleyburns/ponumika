@@ -79,8 +79,7 @@ final class AppleMusic {
                     return
                 }
                 guard mine == generation else { return }
-                if BookPlayer.shared.isPlaying { BookPlayer.shared.pause() }
-                MusicPlayer.shared.stop()
+                NowListening.quiet(except: .apple)
                 RemoteControls.shared.release()
                 player.state.shuffleMode = shuffled ? .songs : .off
                 // An activity can outlast an album.

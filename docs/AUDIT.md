@@ -149,7 +149,7 @@ Today uses the prototype's wide card; tiles fit to the width. Opening with the s
 The iPhone calendar gained notes, "Skip this day" beside "Delete every day", and times as the device writes them.
 
 ## Audiobooks
-**Built**: Library, Audiobooks: LibriVox search and most heard, parts, exact resume per book, speed, 15 second skips, sleep timer, lock-screen and headphone controls, plays with the screen locked. "Audiobook" is a choice beside Music for activities. Not yet: bookmarks, your own files, Read with AI, radio.
+**Built**: Library, Audiobooks: LibriVox search and most heard, parts, exact resume per book, speed, 15 second skips, sleep timer, lock-screen and headphone controls, plays with the screen locked. "Audiobook" is a choice beside Music for activities. Not yet: bookmarks, your own files, radio.
 
 ## Podcasts
 **Built**: Library, Podcasts: search Apple's public directory (no account, no key), add any feed address, follow shows, newest episodes from the show's own feed. Episodes use the audiobook player, so they have exact resume, speed, sleep timer and lock-screen controls. "Podcast" is a choice for activities. Not yet: downloads for offline, new-episode notices.
@@ -166,3 +166,6 @@ Mood music (Gentle, Upbeat, Focus) plays 25 albums chosen by hand (`MusicPicks`)
 **Built** (to be tried on real devices):
 - Now Playing: Apple's page is the last page of every activity and the second page while the Watch measures heart rate for the iPhone. It controls what plays on the Watch or on the iPhone, Apple Music included. watchOS has no MusicKit player, so Apple Music itself cannot play inside our Watch app.
 - Our own sound without the iPhone: "Send to Watch" on a book, an episode or your music. The Watch downloads about 5 hours from your place on, over Wi-Fi or through the iPhone, never mobile data, and streams the rest. Files sit beside the app, not in it, so the 75 MB limit is untouched. Your place goes both ways and the later one wins. More, Listen: play, "Play when an activity starts", remove.
+
+## Read with AI
+**Built**: Library, Read with AI: most read and search at Project Gutenberg, the whole text with the current sentence marked, tap a sentence to go there, previous and next sentence, 0.85 to 1.5 times speed, any voice on the device for the book's language, exact place per book, lock-screen play and pause, goes on with the screen locked. The text stays on the device for offline use. "Audiobook" during an activity goes on with the last book you heard, recorded or read aloud. Texts that Gutenberg marks as copyrighted are refused.
