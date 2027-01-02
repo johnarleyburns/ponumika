@@ -119,6 +119,7 @@ struct MusicLibraryView: View {
                 Section {
                     Button { choosing = true } label: { Label("Add files from this device", systemImage: "folder") }
                         .disabled(shelf.isAdding)
+                    NavigationLink { AppleMusicView() } label: { Label("Apple Music", systemImage: "music.note.list") }
                     NavigationLink { FreeMusicView() } label: { Label("Find free music", systemImage: "magnifyingglass") }
                     if shelf.isAdding { HStack(spacing: Space.s2) { ProgressView(); Text("Adding").foregroundStyle(.secondary) } }
                     if let notice = shelf.notice { CautionLine(text: notice, tokens: tk) }
@@ -136,6 +137,9 @@ struct MusicLibraryView: View {
                             Text(text.isEmpty ? "No favorites yet. Tap a star." : "No song matches.").foregroundStyle(.secondary)
                         } else {
                             Button { player.play(songs.shuffled(), at: 0) } label: { Label("Shuffle", systemImage: "shuffle") }
+                            WatchAudioButton(id: WatchAudio.musicID) {
+                                WatchAudioLink.shared.sendMusic(songs, title: favoritesOnly ? "Favorites" : "My music")
+                            }
                         }
                         ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in row(song, at: i, in: songs, tk) }
                     } footer: {
@@ -325,6 +329,7 @@ struct MusicStylePicker: View {
         Picker("Music style", selection: $style) {
             Text("Automatic").tag("auto")
             Text("My music").tag("mine")
+            Text("Apple Music").tag("apple")
             ForEach(MusicStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
         }
     }

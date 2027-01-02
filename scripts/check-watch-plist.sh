@@ -8,6 +8,8 @@ app=$(find "$arch/Products" -type d -name '*.app' -path '*/Watch/*' | head -1)
 plist="$app/Info.plist"
 /usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$plist" | grep -q location \
   || { echo "Watch Info.plist has no background location" >&2; exit 1; }
+/usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$plist" | grep -q audio \
+  || { echo "Watch Info.plist has no background audio" >&2; exit 1; }
 /usr/libexec/PlistBuddy -c 'Print :NSLocationWhenInUseUsageDescription' "$plist" >/dev/null
 /usr/libexec/PlistBuddy -c 'Print :WKBackgroundModes' "$plist" | grep -q workout-processing \
   || { echo "Watch Info.plist has no workout-processing" >&2; exit 1; }
@@ -18,7 +20,7 @@ plist="$app/Info.plist"
 echo "Watch Info.plist: ok"
 # The iPhone app: Health and Bluetooth also end the app when their texts are missing.
 phone="$arch/Products/Applications/Ponumika.app/Info.plist"
-for key in NSHealthShareUsageDescription NSHealthUpdateUsageDescription NSBluetoothAlwaysUsageDescription; do
+for key in NSHealthShareUsageDescription NSHealthUpdateUsageDescription NSBluetoothAlwaysUsageDescription NSAppleMusicUsageDescription; do
   /usr/libexec/PlistBuddy -c "Print :$key" "$phone" >/dev/null || { echo "iPhone Info.plist has no $key" >&2; exit 1; }
 done
 /usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$phone" | grep -q audio \

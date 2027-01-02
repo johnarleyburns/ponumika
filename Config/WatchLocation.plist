@@ -10,6 +10,7 @@
 	<string>Ponumika maps and measures your outdoor walks, runs and rides while you record them. The route stays on your own devices.</string>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
 		<string>location</string>
 	</array>
 	<key>WKBackgroundModes</key>

@@ -265,6 +265,8 @@ extension PlanSync: WCSessionDelegate {
             PlanSync.shared.receive(waiting)
             PlanSync.shared.sendFinished()
             PlanSync.shared.sendWaitingChanges()
+            WatchListen.shared.sendWaitingPlaces()
+            WatchListen.shared.fetch()
             #else
             PlanSync.shared.takeChanges()
             #endif
@@ -278,6 +280,24 @@ extension PlanSync: WCSessionDelegate {
         Task { @MainActor in
             PlanSync.shared.markDelivered(id)
             try? FileManager.default.removeItem(at: sent)
+        }
+    }
+
+    /// One of your own songs. The system deletes the file when this returns, so it is moved first.
+    nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        guard let name = file.metadata?["audioFile"] as? String, WatchDownloads.keep(file.fileURL, as: name) else { return }
+        Task { @MainActor in WatchListen.shared.arrived(name) }
+    }
+
+    /// Something to listen to, or your place after listening on the iPhone.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        let item = (userInfo["watchAudio"] as? Data).flatMap(WatchAudio.unpack)
+        let heard = (userInfo["heard"] as? Data).flatMap { try? JSONDecoder().decode(HeardUpdate.self, from: $0) }
+        let removed = userInfo["watchAudioRemove"] as? String
+        Task { @MainActor in
+            if let item { WatchListen.shared.receive(item) }
+            if let heard { WatchListen.shared.adopt(heard) }
+            if let removed { WatchListen.shared.remove(id: removed, tellPhone: false) }
         }
     }
     #endif
@@ -294,8 +314,17 @@ extension PlanSync: WCSessionDelegate {
     #endif
 
     #if os(iOS)
-    /// An edit from the Watch: written down first, then applied.
+    /// An edit from the Watch: written down first, then applied. Or your place after
+    /// listening there.
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        if let heard = (userInfo["heard"] as? Data).flatMap({ try? JSONDecoder().decode(HeardUpdate.self, from: $0) }) {
+            Task { @MainActor in BookPlayer.shared.adopt(heard) }
+            return
+        }
+        if let gone = userInfo["watchAudioGone"] as? String {
+            Task { @MainActor in WatchAudioLink.shared.forget(gone) }
+            return
+        }
         guard let data = userInfo["planChange"] as? Data, let id = userInfo["id"] as? String else { return }
         try? FileManager.default.createDirectory(at: PlanSync.changeInbox, withIntermediateDirectories: true)
         // The name keeps the order of arrival.

@@ -158,6 +158,13 @@ struct BookView: View {
                     if let page = book.pageURL {
                         Link(isBook ? "LibriVox on archive.org, public domain" : "Episode page", destination: page)
                     }
+                    if !chapters.isEmpty {
+                        WatchAudioButton(id: book.id) {
+                            let item = mine ?? ShelvedBook(book: book, chapters: chapters, heardAt: .distantPast)
+                            player.keep(item)
+                            WatchAudioLink.shared.send(item)
+                        }
+                    }
                     if mine != nil {
                         Button(isBook ? "Remove from your books" : "Forget this episode", role: .destructive) { removing = true }
                             .confirmationDialog("Remove \(book.title)? Your place in it is forgotten.", isPresented: $removing,
@@ -282,10 +289,21 @@ struct RunAudioPicker: View {
 struct MiniBookPlayer: View {
     let tokens: Tokens
     @State private var player = BookPlayer.shared
+    @State private var reader = BookReader.shared
 
     var body: some View {
         HStack(spacing: 0) {
-            if let b = player.current {
+            if reader.isActive, let b = reader.book {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(b.title).font(tokens.body).lineLimit(1)
+                    Text(reader.message ?? reader.place(b.id)?.progress ?? "").font(tokens.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: Space.s1)
+                button("backward.fill", "Previous sentence") { reader.go(to: reader.sentence - 1) }
+                button(reader.isReading ? "pause.fill" : "play.fill", reader.isReading ? "Pause" : "Read aloud") { reader.toggle() }
+                button("forward.fill", "Next sentence") { reader.go(to: reader.sentence + 1) }
+            } else if let b = player.current {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(b.book.title).font(tokens.body).lineLimit(1)
                     Text(player.message ?? BookText.place(b)).font(tokens.caption).foregroundStyle(.secondary).lineLimit(1).monospacedDigit()

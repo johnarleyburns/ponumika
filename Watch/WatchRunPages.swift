@@ -1,5 +1,6 @@
 import PonumikaCore
 import SwiftUI
+import WatchKit
 
 /// Every Watch run has the prototype's three places: the controls one swipe to the
 /// right, the run itself, and what the coach said one swipe to the left. Nothing in the
@@ -12,7 +13,7 @@ struct WatchRunPages<Main: View, Extra: View>: View {
     let save: () -> Void
     let discard: () -> Void
     @ViewBuilder let main: Main
-    /// More pages; give each a tag from 2 up.
+    /// More pages; give each a tag from 2 to 8.
     @ViewBuilder let extra: Extra
     @State private var page = 1
     @State private var ending = false
@@ -22,8 +23,12 @@ struct WatchRunPages<Main: View, Extra: View>: View {
             controls.tag(0)
             main.tag(1)
             extra
+            // Apple's own page: what plays on the Watch or on the iPhone. Nothing may be added to it.
+            NowPlayingView().tag(9)
         }
         .tabViewStyle(.page)
+        .onAppear { WatchListen.shared.startForActivity() }
+        .onDisappear { WatchListen.shared.endForActivity() }
         .navigationBarBackButtonHidden(true)
         .confirmationDialog("End \(name)?", isPresented: $ending, titleVisibility: .visible) {
             Button("Save", action: save)

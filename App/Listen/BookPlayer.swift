@@ -54,7 +54,7 @@ final class BookPlayer {
     func play(_ book: ShelvedBook, at place: BookPlace? = nil) {
         guard !book.chapters.isEmpty else { message = "This has no sound that can be played."; return }
         rememberPlace()
-        MusicPlayer.shared.stop()
+        NowListening.quiet(except: .book)
         var b = book
         if let place { b.place = place }
         if !b.chapters.indices.contains(b.place.chapter) { b.place = BookPlace() }
@@ -91,10 +91,10 @@ final class BookPlayer {
     func resume() {
         guard let current else { return }
         if current.finishedAt != nil { return play(current) }
-        guard let player, player.currentItem?.status != .failed else { return load() }
+        guard let player, let item = player.currentItem, item.status != .failed else { return load() }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
-        MusicPlayer.shared.stop()
+        NowListening.quiet(except: .book)
         RemoteControls.shared.use(.book)
         player.play()
         isPlaying = true
@@ -113,6 +113,18 @@ final class BookPlayer {
         ticker?.cancel()
         ticker = nil
         updateNowPlaying()
+        if let current { WatchAudioLink.shared.sendPlace(current) }
+    }
+
+    /// You listened on the Watch later than here: go on from there.
+    func adopt(_ update: HeardUpdate) {
+        guard !(isPlaying && current?.id == update.id), shelf.adopt(update) else { return }
+        write()
+        if current?.id == update.id {
+            current = shelf.book(id: update.id)
+            player?.replaceCurrentItem(with: nil) // loads again at the new place
+            updateNowPlaying()
+        }
     }
 
     func skip(_ seconds: Double) {
@@ -151,6 +163,13 @@ final class BookPlayer {
     func setSleep(minutes: Int) { sleepAt = minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil }
 
     // MARK: Shelf
+
+    /// On the list without playing it, so a place from the Watch has somewhere to go.
+    func keep(_ b: ShelvedBook) {
+        guard shelf.book(id: b.id) == nil else { return }
+        shelf.put(b)
+        write()
+    }
 
     /// Takes a book off the list, with its place. Only when asked.
     func remove(id: String) {

@@ -267,6 +267,7 @@ private struct WatchMorePage: View {
                 WatchRow("My activities", detail: sync.customs.isEmpty ? "None yet" : "\(sync.customs.count)", tokens) { open(.mine) }
                 WatchRow("Log an activity", detail: "Already did one", tokens) { open(.pickToLog) }
                 WatchRow("Month calendar", tokens) { open(.month) }
+                WatchRow("Listen", detail: "Music, books, podcasts", tokens) { open(.listen) }
                 Toggle("Animated figures", isOn: $cartoon)
                     .font(tokens.body)
                     .padding(.horizontal, Space.s3)

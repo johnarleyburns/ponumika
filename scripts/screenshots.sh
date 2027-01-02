@@ -47,9 +47,14 @@ for a in walk med drive yoga box str; do shot "run-$a" -shot.run $a; done
 for a in walk str box yoga; do shot "heart-$a" -shot.run $a -shot.heart 128; done
 shot books -shot.books YES
 shot book -shot.book art_of_war_librivox
+# A song needs a moment to load from archive.org; the picture shows its title and credit.
+wait=20 shot run-music -shot.run walk -run.music YES -music.style upbeat
 shot music -shot.music library
 shot music-free -shot.music piano
 shot pods -shot.pods science
+shot apple-music -shot.apple YES
+wait=20 shot read-list -shot.read list
+wait=20 shot read-book -shot.read book
 shot show -shot.show https://feeds.npr.org/510298/podcast.xml
 shot exercise -shot.exercise Barbell_Squat
 data=$(xcrun simctl get_app_container "$udid" $id data)
@@ -88,7 +93,10 @@ echo '{"days":[{"day":20000,"items":[{"exerciseID":"Dumbbell_Step_Ups","name":"D
   > "$data/Library/Application Support/synced-strength.json"
 echo '[{"id":"e1","activityID":"yoga","title":"","time":"18:00","minutes":30,"repeatRule":"weekly","weekdays":[0,1,2,3,4,5,6],"skipped":[],"note":"Bring the mat"},{"id":"e2","activityID":"str","title":"","time":"07:30","minutes":45,"repeatRule":"daily","weekdays":[],"skipped":[],"note":""}]' \
   > "$data/Library/Application Support/synced-events.json"
-for p in form show activity mine log month; do shot "watch-plan-$p" -shot.plan $p; done
+# What "Send to Watch" on the iPhone sends.
+echo '{"books":[{"book":{"id":"b1","title":"The Secret Garden","author":"Frances Hodgson Burnett"},"chapters":[{"title":"There Is No One Left","url":"https://archive.org/download/secret_garden_version2_librivox/secretgarden_01_burnett_64kb.mp3","seconds":600},{"title":"Mistress Mary Quite Contrary","url":"https://archive.org/download/secret_garden_version2_librivox/secretgarden_02_burnett_64kb.mp3","seconds":800}],"place":{"chapter":1,"seconds":42},"speed":1,"heardAt":0}]}' \
+  > "$data/Library/Application Support/listen.json"
+for p in form show activity mine log month listen; do shot "watch-plan-$p" -shot.plan $p; done
 n=0; for p in today calendar activities progress more; do shot "watch-$p" -shot.page $n; n=$((n+1)); done
 for a in med box yoga str walk; do shot "watch-run-$a" -shot.run $a; done
 ;;
