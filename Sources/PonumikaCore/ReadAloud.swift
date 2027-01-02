@@ -143,7 +143,9 @@ public struct ReadingText: Equatable, Sendable {
                 var w = mark
                 while w > from, c[w - 1].isLetter { w -= 1 }
                 let word = String(c[w..<mark])
-                if titles.contains(word.lowercased()) || (word.count == 1 && word != "I" && word.first!.isUppercase) { continue }
+                let isInitial = word.count == 1 && word != "I" && word.first!.isUppercase
+                let isNumeral = word.count > 1 && word.allSatisfy { "IVXLC".contains($0) } // "CHAPTER XI. Title"
+                if titles.contains(word.lowercased()) || isInitial || isNumeral { continue }
             }
             // In verse and lists the next sentence can start on its own line.
             out.append(String(c[from..<j]).trimmingCharacters(in: .whitespacesAndNewlines) + (c[j..<next].contains("\n") ? "\n" : ""))
