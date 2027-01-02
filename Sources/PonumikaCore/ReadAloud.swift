@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationXML)
+import FoundationXML // tests on Linux
+#endif
 
 /// A book from Project Gutenberg, read aloud by a voice on the device.
 public struct ReadingBook: Codable, Equatable, Hashable, Sendable, Identifiable {

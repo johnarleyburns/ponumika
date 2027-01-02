@@ -60,7 +60,7 @@ public enum Awards {
 /// How long you listened, by day and kind. Counted on this device only.
 public struct ListeningLog: Codable, Equatable, Sendable {
     public enum Kind: String, CaseIterable, Sendable {
-        case music, apple, book, podcast, read
+        case music, apple, book, podcast, read, radio
         public var title: String {
             switch self {
             case .music: "Music"
@@ -68,6 +68,7 @@ public struct ListeningLog: Codable, Equatable, Sendable {
             case .book: "Audiobooks"
             case .podcast: "Podcasts"
             case .read: "Read with AI"
+            case .radio: "Radio"
             }
         }
     }

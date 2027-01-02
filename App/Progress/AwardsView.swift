@@ -77,6 +77,7 @@ final class ListeningMeter {
         if BookReader.shared.isReading { return .read }
         if BookPlayer.shared.isPlaying { return BookPlayer.shared.current?.book.kind == .podcast ? .podcast : .book }
         if MusicPlayer.shared.isPlaying { return .music }
+        if RadioPlayer.shared.isLive { return .radio }
         return AppleMusic.shared.isPlaying ? .apple : nil
     }
 

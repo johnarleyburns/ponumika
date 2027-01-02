@@ -296,12 +296,13 @@ final class BookReader: NSObject, AVSpeechSynthesizerDelegate {
 /// One thing plays at a time.
 @MainActor
 enum NowListening {
-    case book, music, apple, reader
+    case book, music, apple, reader, radio
 
     static func quiet(except kept: NowListening) {
         if kept != .book, BookPlayer.shared.isPlaying { BookPlayer.shared.pause() }
         if kept != .music { MusicPlayer.shared.stop() }
         if kept != .apple { AppleMusic.shared.stop() }
+        if kept != .radio { RadioPlayer.shared.stop() }
         if kept != .reader { BookReader.shared.giveWay() }
     }
 

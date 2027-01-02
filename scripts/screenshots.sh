@@ -47,6 +47,12 @@ for a in walk med drive yoga box str; do shot "run-$a" -shot.run $a; done
 for a in walk str box yoga; do shot "heart-$a" -shot.run $a -shot.heart 128; done
 shot books -shot.books YES
 shot book -shot.book art_of_war_librivox
+# A book with your place, a chapter named in the file and a bookmark.
+xcrun simctl terminate "$udid" $id 2>/dev/null || true
+echo '{"books":[{"book":{"id":"art_of_war_librivox","title":"The Art of War","author":"Sun Tzu"},"chapters":[{"title":"Laying Plans","url":"https://archive.org/download/art_of_war_librivox/art_of_war_01-02_sun_tzu_64kb.mp3","seconds":900}],"place":{"chapter":0,"seconds":42},"speed":1,"heardAt":0,"marks":[{"id":"m","place":{"chapter":0,"seconds":30},"note":"Good line","kind":"mine"}]}]}' \
+  > "$(xcrun simctl get_app_container "$udid" $id data)/Library/Application Support/audiobooks.json"
+shot book-marks -shot.book art_of_war_librivox
+shot radio -shot.coach radio
 # A song needs a moment to load from archive.org; the picture shows its title and credit.
 wait=20 shot run-music -shot.run walk -run.music YES -music.style upbeat
 shot music -shot.music library

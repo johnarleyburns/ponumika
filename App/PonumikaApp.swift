@@ -13,6 +13,7 @@ struct PonumikaApp: App {
         WindowGroup {
             RootTabs()
         }
+        .backgroundTask(.urlSession(PhoneDownloads.sessionID)) { await Downloads.shared.finishInBackground() }
     }
 }
 
@@ -39,7 +40,7 @@ struct RootTabs: View {
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
         .tint(tk.accent)
-        .task { ListeningMeter.shared.start() }
+        .task { ListeningMeter.shared.start(); Downloads.shared.fetch() }
         #if DEBUG
         // scripts/screenshots.sh opens a page by launch argument. Not in release builds.
         .onAppear { if let t = UserDefaults.standard.string(forKey: "shot.tab") { tab = t } }
@@ -71,6 +72,7 @@ struct RootTabs: View {
                 case "method": CoachMethodView()
                 case "awards": AwardsView(customs: customs, history: history)
                 case "listening": ListeningView()
+                case "radio": RadioView()
                 default: CoachHub(history: history)
                 }
             }

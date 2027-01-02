@@ -70,7 +70,14 @@ final class BookPlayer {
         guard let b = current else { return }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
-        let item = AVPlayerItem(url: b.chapters[b.place.chapter].url)
+        let address = b.chapters[b.place.chapter].url
+        let file = BookFiles.local(address)
+        if file == nil, WatchAudio.isOwnFile(address) {
+            message = "The file of this part is missing. Remove the book and add it again."
+            isPlaying = false
+            return
+        }
+        let item = AVPlayerItem(url: file ?? address)
         item.audioTimePitchAlgorithm = .timeDomain // speech keeps its pitch at any speed
         let p = player ?? AVPlayer()
         p.replaceCurrentItem(with: item)
@@ -179,7 +186,26 @@ final class BookPlayer {
             current = nil
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         }
+        if let b = shelf.book(id: id) { BookFiles.deleteCopies(of: b) }
+        Downloads.shared.remove(id)
         shelf.remove(id: id)
+        write()
+    }
+
+    /// Marks the place you are at.
+    func addBookmark(note: String) {
+        rememberPlace()
+        guard var b = current else { return }
+        b.add(Bookmark(place: b.place, note: note.trimmingCharacters(in: .whitespacesAndNewlines)))
+        current = b
+        save()
+    }
+
+    func removeBookmark(_ mark: String, from id: String) {
+        guard var b = current?.id == id ? current : shelf.book(id: id) else { return }
+        b.removeBookmark(id: mark)
+        if current?.id == id { current = b }
+        shelf.put(b)
         write()
     }
 

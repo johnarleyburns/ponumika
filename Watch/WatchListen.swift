@@ -206,9 +206,10 @@ final class WatchListen {
             // One of your own songs that has not arrived: the next one that has.
             let order = Array(b.chapters.indices)
             let after = order[b.place.chapter...] + order[..<b.place.chapter]
-            if let i = after.first(where: { files.contains(WatchAudio.fileName(b.chapters[$0].url)) }) { return go(to: i) }
+            if b.book.kind == .music, let i = after.first(where: { files.contains(WatchAudio.fileName(b.chapters[$0].url)) }) { return go(to: i) }
             pause()
-            message = "Your songs are still on their way from the iPhone."
+            message = b.book.kind == .music ? "Your songs are still on their way from the iPhone."
+                : "This part is not here yet. Open the book on the iPhone and choose Send again."
             return
         }
         let item = AVPlayerItem(url: isHere ? Self.folder.appendingPathComponent(name) : address)

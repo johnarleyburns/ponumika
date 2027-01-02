@@ -54,7 +54,10 @@ struct RunView: View {
                 NowListening.resume(spoken)
             } else if music, plan.entry.mode != .voice {
                 MusicPlayer.shared.volume = speaks ? 0.5 : 1
-                if musicStyle == "apple" {
+                RadioPlayer.shared.volume = speaks ? 0.5 : 1
+                if musicStyle == "radio" {
+                    if !RadioPlayer.shared.isPlaying { RadioPlayer.shared.toggle() }
+                } else if musicStyle == "apple" {
                     AppleMusic.shared.playForActivity()
                 } else if musicStyle == "mine" {
                     MusicPlayer.shared.startMine()
@@ -69,6 +72,7 @@ struct RunView: View {
             Speaker.shared.stop()
             MusicPlayer.shared.stop()
             AppleMusic.shared.stop()
+            RadioPlayer.shared.stop()
             if RunAudio.current.spoken != nil { NowListening.pauseSpoken() }
         }
         .sheet(item: $source) { tip in
@@ -171,7 +175,7 @@ struct RunView: View {
 
             if book || podcast, plan.entry.mode != .voice { MiniBookPlayer(tokens: tk) }
             else if music, plan.entry.mode != .voice {
-                if musicStyle == "apple" { AppleMusicBar(tokens: tk) } else { MiniMusicPlayer(tokens: tk) }
+                if musicStyle == "radio" { RadioBar(tokens: tk) } else if musicStyle == "apple" { AppleMusicBar(tokens: tk) } else { MiniMusicPlayer(tokens: tk) }
             }
 
             Spacer(minLength: 0)
@@ -238,6 +242,7 @@ struct RunView: View {
         Speaker.shared.stop()
         MusicPlayer.shared.stop()
         AppleMusic.shared.stop()
+        RadioPlayer.shared.stop()
         if RunAudio.current.spoken != nil { NowListening.pauseSpoken() }
         summary = seconds
     }

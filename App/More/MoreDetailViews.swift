@@ -117,6 +117,7 @@ struct DataView: View {
     let history: HistoryStore
     @State private var exportURL: URL?
     @AppStorage("export.routes") private var withRoutes = true
+    @AppStorage("download.wifi") private var wifiOnly = true
     @State private var choosing = false
     @State private var found: HistoryImport?
     @State private var message: String?
@@ -152,6 +153,9 @@ struct DataView: View {
                     Text("Import")
                 } footer: {
                     Text("Adds the sessions from a file exported here. Nothing you already have is changed.")
+                }
+                Section("Downloads") {
+                    Toggle("Download on Wi-Fi only", isOn: $wifiOnly).font(tk.body)
                 }
             }
             .navigationTitle("Data")

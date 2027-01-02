@@ -24,6 +24,13 @@ final class WatchAudioLink {
         WCSession.default.transferUserInfo(["watchAudio": data])
         onWatch.insert(item.id)
         save()
+        let onTheirWay = Set(WCSession.default.outstandingFileTransfers.compactMap { $0.file.metadata?["audioFile"] as? String })
+        // Your own files have no address, so they are sent. The system keeps each transfer until the Watch has it.
+        for part in item.partsAhead() where WatchAudio.isOwnFile(part.url) {
+            let name = WatchAudio.fileName(part.url)
+            guard !onTheirWay.contains(name), let file = BookFiles.local(part.url) else { continue }
+            WCSession.default.transferFile(file, metadata: ["audioFile": name])
+        }
     }
 
     /// Your songs, with a copy of each of your own files.
@@ -31,14 +38,6 @@ final class WatchAudioLink {
         guard canSend else { return }
         let item = WatchAudio.item(of: songs, title: title, at: Date())
         send(item)
-        let onTheirWay = Set(WCSession.default.outstandingFileTransfers.compactMap { $0.file.metadata?["audioFile"] as? String })
-        // The system keeps each transfer until the Watch has it.
-        for part in item.partsAhead() where WatchAudio.isOwnFile(part.url) {
-            let name = WatchAudio.fileName(part.url)
-            let file = MusicShelf.shared.fileURL(name)
-            guard !onTheirWay.contains(name), FileManager.default.fileExists(atPath: file.path) else { continue }
-            WCSession.default.transferFile(file, metadata: ["audioFile": name])
-        }
     }
 
     func remove(_ id: String) {

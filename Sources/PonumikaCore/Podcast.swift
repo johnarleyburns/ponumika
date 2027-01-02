@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationXML)
+import FoundationXML // tests on Linux
+#endif
 
 /// A podcast, by its own feed. Any feed works, so nothing ties you to one directory.
 public struct PodcastShow: Codable, Equatable, Hashable, Sendable, Identifiable {

@@ -149,7 +149,7 @@ Today uses the prototype's wide card; tiles fit to the width. Opening with the s
 The iPhone calendar gained notes, "Skip this day" beside "Delete every day", and times as the device writes them.
 
 ## Audiobooks
-**Built**: Library, Audiobooks: LibriVox search and most heard, parts, exact resume per book, speed, 15 second skips, sleep timer, lock-screen and headphone controls, plays with the screen locked. "Audiobook" is a choice beside Music for activities. Not yet: bookmarks, your own files, radio.
+**Built**: Library, Audiobooks: LibriVox search and most heard, parts, exact resume per book, speed, 15 second skips, sleep timer, lock-screen and headphone controls, plays with the screen locked. "Audiobook" is a choice beside Music for activities. Bookmarks with a note, your own files (one or several as one book, with the chapters named inside M4B files), and downloads were added 2 January 2027.
 
 ## Podcasts
 **Built**: Library, Podcasts: search Apple's public directory (no account, no key), add any feed address, follow shows, newest episodes from the show's own feed. Episodes use the audiobook player, so they have exact resume, speed, sleep timer and lock-screen controls. "Podcast" is a choice for activities. Not yet: downloads for offline, new-episode notices.
@@ -175,3 +175,6 @@ Mood music (Gentle, Upbeat, Focus) plays 25 albums chosen by hand (`MusicPicks`)
 
 ## Awards and listening time
 **Built**: Progress has Awards (the prototype's ten per activity and nine overall, worked out from history, with the next one named; a new one shows after the activity), Tests and Listening (time by day and kind, counted on this iPhone only). Not yet: listening done on the Watch alone.
+
+## Radio and downloads
+**Built**: Library, Radio: KEXP, and any https stream or .pls/.m3u list you add; "Radio" is a music style for activities. The prototype's SomaFM, BBC World Service and Radio Swiss Classic are left out until the stations agree: none publishes its address for third-party apps the way KEXP does. Downloads: a book or an episode, in the background, Wi-Fi only unless changed under Data; removing one keeps your place.

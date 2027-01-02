@@ -330,6 +330,7 @@ struct MusicStylePicker: View {
             Text("Automatic").tag("auto")
             Text("My music").tag("mine")
             Text("Apple Music").tag("apple")
+            Text("Radio").tag("radio")
             ForEach(MusicStyle.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
         }
     }

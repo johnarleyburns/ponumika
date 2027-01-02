@@ -23,8 +23,11 @@ public struct Audiobook: Codable, Equatable, Hashable, Sendable, Identifiable {
     }
 
     public var kind: Kind { type ?? .book }
-    public var pageURL: URL? { kind == .book ? URL(string: "https://archive.org/details/\(id)") : page }
-    public var coverURL: URL? { kind == .book ? URL(string: "https://archive.org/services/img/\(id)") : cover }
+    /// Made from your own files: no page, no cover, nothing fetched.
+    public var isOwn: Bool { id.hasPrefix(Self.ownPrefix) }
+    public static let ownPrefix = "own "
+    public var pageURL: URL? { isOwn ? nil : kind == .book ? URL(string: "https://archive.org/details/\(id)") : page }
+    public var coverURL: URL? { isOwn ? nil : kind == .book ? URL(string: "https://archive.org/services/img/\(id)") : cover }
 }
 
 public struct BookChapter: Codable, Equatable, Sendable {
@@ -140,6 +143,19 @@ public struct BookPlace: Codable, Equatable, Sendable {
     public init(chapter: Int = 0, seconds: Double = 0) { self.chapter = chapter; self.seconds = seconds }
 }
 
+/// A place you marked, or a chapter named inside one of your own files.
+public struct Bookmark: Codable, Equatable, Sendable, Identifiable {
+    public enum Kind: String, Codable, Sendable { case mine, chapter }
+    public let id: String
+    public let place: BookPlace
+    public var note: String
+    public let kind: Kind
+
+    public init(id: String = UUID().uuidString, place: BookPlace, note: String = "", kind: Kind = .mine) {
+        self.id = id; self.place = place; self.note = note; self.kind = kind
+    }
+}
+
 public struct ShelvedBook: Codable, Equatable, Sendable, Identifiable {
     public var id: String { book.id }
     public let book: Audiobook
@@ -149,6 +165,20 @@ public struct ShelvedBook: Codable, Equatable, Sendable, Identifiable {
     public var heardAt: Date
     /// Heard to the end. Playing it again clears this.
     public var finishedAt: Date?
+    /// Nil in build 82 and earlier.
+    private var marks: [Bookmark]?
+
+    /// In the order of the book.
+    public var bookmarks: [Bookmark] {
+        (marks ?? []).sorted { ($0.place.chapter, $0.place.seconds) < ($1.place.chapter, $1.place.seconds) }
+    }
+
+    public mutating func add(_ mark: Bookmark) {
+        guard chapters.indices.contains(mark.place.chapter) else { return }
+        marks = (marks ?? []) + [mark]
+    }
+
+    public mutating func removeBookmark(id: String) { marks?.removeAll { $0.id == id } }
 
     public init(book: Audiobook, chapters: [BookChapter], heardAt: Date) {
         self.book = book; self.chapters = chapters; self.heardAt = heardAt
