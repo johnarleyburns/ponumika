@@ -36,7 +36,7 @@ struct RunView: View {
             // Reduce Motion: the clock still ticks each second, the figure holds still.
             Group {
                 if let summary {
-                    RunSummary(entry: plan.entry, seconds: summary, heart: heart, tokens: tk) { dismiss() }
+                    RunSummary(entry: plan.entry, seconds: summary, heart: heart, records: history.records, tokens: tk) { dismiss() }
                 } else {
                     TimelineView(.animation(minimumInterval: reduceMotion ? 1.0 : 1.0 / 30)) { context in
                         content(tk, now: context.date)
@@ -314,8 +314,15 @@ struct RunSummary: View {
     let entry: CatalogEntry
     let seconds: Int
     var heart: HeartSummary?
+    let records: [RunRecord]
     let tokens: Tokens
     let done: () -> Void
+
+    /// Nothing when this one was too short to be kept.
+    private var awards: [Award] {
+        guard seconds >= RunRecord.minimumSeconds else { return [] }
+        return Awards.justEarned(records: records) { $0 == entry.id ? entry.name : nil }
+    }
 
     var body: some View {
         VStack(spacing: Space.s4) {
@@ -326,6 +333,9 @@ struct RunSummary: View {
                     LabeledContent("Highest", value: "\(heart.highest)")
                 }
                 .font(tokens.body)
+            }
+            ForEach(awards) { a in
+                Label(a.title, systemImage: "medal").font(tokens.bodyStrong).foregroundStyle(tokens.accent)
             }
             Button(action: done) {
                 Text("Done").font(tokens.bodyStrong)

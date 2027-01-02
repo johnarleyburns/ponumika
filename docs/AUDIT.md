@@ -172,3 +172,6 @@ Mood music (Gentle, Upbeat, Focus) plays 25 albums chosen by hand (`MusicPicks`)
 
 ## Coach
 **Built**: Readiness (a 1 to 5 check-in for the day, with resting heart rate, variability and sleep from Apple Health shown beside it when turned on), Goal and experience (strength sets, reps and rest; leans Today on iPhone and Watch), Tests (seven, with trend and retest time), Race plan (longest run per week, from your own recorded runs), How the coach decides. Different from the prototype on purpose: the check-in alone decides, the method page lists only rules that exist, and tests do not claim to set starting loads. Race citations were checked on 1 January 2027; the prototype credited a half-marathon finding to Doherty 2020, which studied marathons only. Not yet: weekly load progression and deloads, race plan on the calendar.
+
+## Awards and listening time
+**Built**: Progress has Awards (the prototype's ten per activity and nine overall, worked out from history, with the next one named; a new one shows after the activity), Tests and Listening (time by day and kind, counted on this iPhone only). Not yet: listening done on the Watch alone.

@@ -56,7 +56,7 @@ struct StrengthFlowView: View {
         withTokens { tk in
             Group {
                 if let summary {
-                    RunSummary(entry: plan.entry, seconds: summary, heart: heart, tokens: tk) { dismiss() }
+                    RunSummary(entry: plan.entry, seconds: summary, heart: heart, records: history.records, tokens: tk) { dismiss() }
                 } else if !workout.isRunning {
                     planner(tk)
                 } else {
