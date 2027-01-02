@@ -25,7 +25,7 @@ Nothing here has run on a device yet; CI proves compile and `swift test` only.
 | Music, libraries, playlists, radio and talk | yes | **Missing** | parso-audio-engine; parso-tonearm |
 | Read with AI, audiobooks | yes | **Missing** | parso-voxglass |
 | Settings, language, devices and sensors | yes | **Missing** | none |
-| Data: export, import history (Strava, Garmin, FIT/GPX/TCX) | yes | **Missing** | free-exercise-db-plusplus FIT bridge |
+| Data: export, import history (Strava, Garmin, FIT/GPX/TCX) | yes | Built, see "Workout files" below | own FIT writer and reader in `FitFile.swift`, no Garmin SDK in the app |
 | Shortcuts and widgets | yes | Widgets and Watch complications **Done** (PR 16, unverified on device); Shortcuts **Built** (Siri and Shortcuts can start any built-in activity on iPhone; unverified on device; not yet: resume a book, sleep timer) | Tonearm and Voxglass widget code |
 | CloudKit sync (optional) | yes | **Dropped** (decision 2026-12-29: no iCloud sync) | none |
 | Supporter badge ($29.99, unlocks nothing) | yes | **Built** (More, Support Ponumika; StoreKit 2, product `guru.parso.ponumika.supporter`; owner must create it in App Store Connect) | none |
@@ -178,3 +178,6 @@ Mood music (Gentle, Upbeat, Focus) plays 25 albums chosen by hand (`MusicPicks`)
 
 ## Radio and downloads
 **Built**: Library, Radio: KEXP, and any https stream or .pls/.m3u list you add; "Radio" is a music style for activities. The prototype's SomaFM, BBC World Service and Radio Swiss Classic are left out until the stations agree: none publishes its address for third-party apps the way KEXP does. Downloads: a book or an episode, in the background, Wi-Fi only unless changed under Data; removing one keeps your place.
+
+## Workout files
+**Built**: Data exports history as JSON, CSV and Garmin FIT (one file per workout: time, distance, climb, heart rate, route when allowed, sets with name, reps and weight), and reads FIT, GPX and TCX from other apps. The FIT files were read back without errors by Garmin's own `garmin-fit-sdk` on 2 January 2027. Not in the FIT files: effort per set (no field) and the time of each set (not recorded). Import matches by start time within two minutes and only adds. Not yet: reading .zip and .gz directly, and sets from other apps' strength workouts.

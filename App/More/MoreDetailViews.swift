@@ -121,6 +121,10 @@ struct DataView: View {
     @State private var choosing = false
     @State private var found: HistoryImport?
     @State private var message: String?
+    @State private var csvURL: URL?
+    @State private var fitURLs: [URL] = []
+    @State private var fitNote: String?
+    @State private var isMaking = false
 
     var body: some View {
         withTokens { tk in
@@ -138,28 +142,36 @@ struct DataView: View {
                     } else {
                         Text("Nothing to export yet.").font(tk.body).foregroundStyle(.secondary)
                     }
+                    if let csvURL { ShareLink(item: csvURL) { Label("Export as a table (CSV)", systemImage: "tablecells") } }
+                    if !fitURLs.isEmpty {
+                        ShareLink(items: fitURLs) { Label("Share \(fitURLs.count) Garmin FIT \(fitURLs.count == 1 ? "file" : "files")", systemImage: "square.and.arrow.up") }
+                    } else if !history.records.isEmpty {
+                        Button { Task { await makeFit() } } label: { Label(isMaking ? "Preparing" : "Export as Garmin FIT", systemImage: "applewatch.side.right") }
+                            .disabled(isMaking)
+                    }
+                    if let fitNote { Text(fitNote).font(tk.caption).foregroundStyle(.secondary) }
                     Toggle("Include routes", isOn: $withRoutes).font(tk.body)
                     Text("Routes show where you walked, which can include your home. Turn this off before you share the file with someone.")
                         .font(tk.caption).foregroundStyle(.secondary)
-                    Text("A plain JSON file of every session. Your history stays on this device unless you share it.")
+                    Text("JSON holds everything and can be read back here. FIT is one file for each workout, for Garmin Connect, Strava and others. Your history stays on this device unless you share it.")
                         .font(tk.caption).foregroundStyle(.secondary)
                 }
                 Section {
                     Button { choosing = true } label: {
-                        Label("Import history (JSON)", systemImage: "square.and.arrow.down")
+                        Label("Import files", systemImage: "square.and.arrow.down")
                     }
                     if let message { Text(message).font(tk.body) }
                 } header: {
                     Text("Import")
                 } footer: {
-                    Text("Adds the sessions from a file exported here. Nothing you already have is changed.")
+                    Text("A Ponumika history file, or FIT, GPX and TCX files from Strava, Garmin or any other app. Unpack a .zip or .gz first. Workouts already here are matched by their start and skipped. Nothing you have is changed.")
                 }
                 Section("Downloads") {
                     Toggle("Download on Wi-Fi only", isOn: $wifiOnly).font(tk.body)
                 }
             }
             .navigationTitle("Data")
-            .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { read($0) }
+            .fileImporter(isPresented: $choosing, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in Task { await read(result) } }
             .confirmationDialog(found.map { "Add \($0.new.count) session\($0.new.count == 1 ? "" : "s") to your history?" } ?? "",
                                 isPresented: Binding(get: { found != nil }, set: { if !$0 { found = nil } }),
                                 titleVisibility: .visible, presenting: found) { item in
@@ -173,27 +185,75 @@ struct DataView: View {
             } message: { item in
                 Text(skipped(item))
             }
-            .task(id: "\(history.records.count) \(withRoutes)") { exportURL = makeExport() }
+            .task(id: "\(history.records.count) \(withRoutes)") {
+                exportURL = makeExport()
+                csvURL = makeCSV()
+                fitURLs = []
+                fitNote = nil
+            }
         }
     }
 
-    private func read(_ result: Result<URL, any Error>) {
+    private func read(_ result: Result<[URL], any Error>) async {
         message = nil
-        guard case .success(let url) = result else { return }
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url),
-              let item = try? HistoryImport(data: data, existing: history.records, now: Date()) else {
-            message = "That is not a Ponumika history file."
+        guard case .success(let urls) = result, !urls.isEmpty else { return }
+        let existing = history.records
+        // Many or long files: not on the main thread.
+        let item = await Task.detached(priority: .userInitiated) { () -> HistoryImport? in
+            var workouts: [ImportedWorkout] = []
+            var unreadable = 0
+            for url in urls {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                guard let data = try? Data(contentsOf: url) else { unreadable += 1; continue }
+                if urls.count == 1, let own = try? HistoryImport(data: data, existing: existing, now: Date()) { return own }
+                if let found = WorkoutFiles.workouts(in: data), !found.isEmpty { workouts += found } else { unreadable += 1 }
+            }
+            return workouts.isEmpty ? nil : HistoryImport(workouts: workouts, unreadable: unreadable, existing: existing, now: Date())
+        }.value
+        guard let item else {
+            message = urls.count == 1 ? "That file holds no workouts Ponumika can read." : "None of these files holds a workout Ponumika can read."
             return
         }
-        if item.new.isEmpty { message = "Nothing new in that file. " + skipped(item) } else { found = item }
+        if item.new.isEmpty { message = "Nothing new in \(urls.count == 1 ? "that file" : "those files"). " + skipped(item) } else { found = item }
+    }
+
+    private func name(_ id: String) -> String {
+        ActivityCatalog.entry(id: id)?.name ?? CustomActivityStore.shared.entry(id: id)?.name ?? "Activity"
+    }
+
+    private func makeCSV() -> URL? {
+        guard !history.records.isEmpty else { return nil }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ponumika-history.csv")
+        do { try Data(HistoryCSV.text(history.records, name: name).utf8).write(to: url, options: .atomic) } catch { return nil }
+        return url
+    }
+
+    private func makeFit() async {
+        isMaking = true
+        let list = history.records.map { ($0, name($0.activityID)) }
+        let routes = withRoutes
+        fitURLs = await Task.detached(priority: .userInitiated) { () -> [URL] in
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("fit", isDirectory: true)
+            try? FileManager.default.removeItem(at: folder)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            return list.compactMap { record, name in
+                guard let data = FitFile.data(for: record, name: name, route: routes ? RouteStorage.app.route(id: record.id) : nil) else { return nil }
+                let time = record.startedAt.formatted(.iso8601.dateSeparator(.dash).timeSeparator(.omitted))
+                let url = folder.appendingPathComponent("\(time)-\(record.activityID).fit")
+                return (try? data.write(to: url, options: .atomic)) == nil ? nil : url
+            }
+        }.value
+        isMaking = false
+        let left = history.records.count - fitURLs.count
+        fitNote = fitURLs.isEmpty ? "FIT has no type for any of these activities."
+            : left > 0 ? "\(left) left out: FIT has no type for chores, rest and your own activities." : nil
     }
 
     private func skipped(_ item: HistoryImport) -> String {
         var parts: [String] = []
         if item.duplicates > 0 { parts.append("\(item.duplicates) already in your history.") }
-        if item.rejected > 0 { parts.append("\(item.rejected) could not be read.") }
+        if item.rejected > 0 { parts.append("\(item.rejected) could not be read or had no activity Ponumika knows.") }
         return parts.joined(separator: " ")
     }
 

@@ -33,6 +33,10 @@ public struct HistoryImport: Equatable, Sendable {
 
     public enum Failure: Error, Equatable { case notAHistoryFile }
 
+    init(new: [RunRecord], routes: [String: [RoutePoint]], duplicates: Int, rejected: Int) {
+        self.new = new; self.routes = routes; self.duplicates = duplicates; self.rejected = rejected
+    }
+
     public init(data: Data, existing: [RunRecord], now: Date) throws {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
