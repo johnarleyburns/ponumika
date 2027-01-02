@@ -26,7 +26,7 @@ public struct Suggestion: Sendable, Equatable {
 
 /// A local, explainable suggestion engine ported from the web prototype's `rcScore`
 /// (prototype/src/v11.js): time-of-day priors, your habits, today's repeats and recovery.
-/// Weather and weekly goals arrive with their own features; nothing here leaves the device.
+/// Your goal and today's check-in lean it; weather arrives with its own feature; nothing here leaves the device.
 public enum SuggestionEngine {
     /// Time-of-day priors: (start hour, end hour, weight).
     static let priors: [String: [(Double, Double, Double)]] = [
@@ -51,7 +51,8 @@ public enum SuggestionEngine {
     ]
 
     /// Ranked suggestions, best first. "Something else" steps through the first six.
-    public static func ranked(now: Date, history: [RunRecord], calendar: Calendar = .current) -> [Suggestion] {
+    public static func ranked(now: Date, history: [RunRecord], goal: CoachGoal = .general,
+                              readiness: Readiness? = nil, calendar: Calendar = .current) -> [Suggestion] {
         let comps = calendar.dateComponents([.hour, .minute, .weekday], from: now)
         let hour = Double(comps.hour ?? 12) + Double(comps.minute ?? 0) / 60
         let weekend = comps.weekday == 1 || comps.weekday == 7
@@ -104,6 +105,11 @@ public enum SuggestionEngine {
             if hardYesterday && ["walk", "yoga", "med"].contains(id) {
                 add(0.6, yest.contains { $0.activityID == "str" } ? "Light after yesterday's strength session"
                                                                  : "Light after yesterday's hard workout")
+            }
+            if goal.favors.contains(id) { add(0.35, "Fits your goal: \(goal.title)") }
+            if let readiness, readiness.isLow, readiness.day == ISODay(date: now, calendar: calendar) {
+                if id == "str" || Self.hard.contains(id) { add(-1.2) }
+                if ["walk", "yoga", "med", "read"].contains(id) { add(0.7, "Gentle, because you said today is a low day") }
             }
             return score > -5 ? (id, score, reasons) : nil
         }

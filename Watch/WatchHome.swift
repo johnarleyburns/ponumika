@@ -40,7 +40,7 @@ private struct WatchTodayPage: View {
 
     var body: some View {
         let now = Date()
-        let ranked = SuggestionEngine.ranked(now: now, history: history.records)
+        let ranked = CoachPrefs.suggestions(history: history.records, now: now)
         let pick = ranked.isEmpty ? nil : ranked[skip % min(ranked.count, 6)]
         let today = history.records.filter { Calendar.current.isDate($0.startedAt, inSameDayAs: now) }
         ScrollView {

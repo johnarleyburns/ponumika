@@ -21,7 +21,7 @@ Nothing here has run on a device yet; CI proves compile and `swift test` only.
 | Reminders (local notifications) | yes | **Done** | none |
 | Progress: week minutes, streak, recent runs | yes | **Partial** (no charts, no per-activity totals view) | none |
 | Run history stored locally | yes | **Done** | none |
-| Coach, Readiness, Goals, Tests, Race plan | yes | **Missing** | free-exercise-db-plusplus coach engine; Cadence planning (see below) |
+| Coach, Readiness, Goals, Tests, Race plan | yes | Built, see "Coach" below | prototype rules in `Coach.swift` |
 | Music, libraries, playlists, radio and talk | yes | **Missing** | parso-audio-engine; parso-tonearm |
 | Read with AI, audiobooks | yes | **Missing** | parso-voxglass |
 | Settings, language, devices and sensors | yes | **Missing** | none |
@@ -169,3 +169,6 @@ Mood music (Gentle, Upbeat, Focus) plays 25 albums chosen by hand (`MusicPicks`)
 
 ## Read with AI
 **Built**: Library, Read with AI: most read and search at Project Gutenberg, the whole text with the current sentence marked, tap a sentence to go there, previous and next sentence, 0.85 to 1.5 times speed, any voice on the device for the book's language, exact place per book, lock-screen play and pause, goes on with the screen locked. The text stays on the device for offline use. "Audiobook" during an activity goes on with the last book you heard, recorded or read aloud. Texts that Gutenberg marks as copyrighted are refused.
+
+## Coach
+**Built**: Readiness (a 1 to 5 check-in for the day, with resting heart rate, variability and sleep from Apple Health shown beside it when turned on), Goal and experience (strength sets, reps and rest; leans Today on iPhone and Watch), Tests (seven, with trend and retest time), Race plan (longest run per week, from your own recorded runs), How the coach decides. Different from the prototype on purpose: the check-in alone decides, the method page lists only rules that exist, and tests do not claim to set starting loads. Race citations were checked on 1 January 2027; the prototype credited a half-marathon finding to Doherty 2020, which studied marathons only. Not yet: weekly load progression and deloads, race plan on the calendar.

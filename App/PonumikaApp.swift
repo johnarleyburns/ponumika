@@ -58,6 +58,20 @@ struct RootTabs: View {
                 } else { ReadBooksView() }
             }
         }
+        .sheet(isPresented: .constant(UserDefaults.standard.string(forKey: "shot.coach") != nil)) {
+            let history = HistoryStore()
+            NavigationStack {
+                switch UserDefaults.standard.string(forKey: "shot.coach") {
+                case "ready": ReadinessView()
+                case "goal": GoalView(history: history)
+                case "tests": TestsView()
+                case "test": TestView(test: .oneRepMax)
+                case "race": RacePlanView(history: history)
+                case "method": CoachMethodView()
+                default: CoachHub(history: history)
+                }
+            }
+        }
         .sheet(isPresented: .constant(UserDefaults.standard.bool(forKey: "shot.apple"))) {
             NavigationStack { AppleMusicView() }
         }

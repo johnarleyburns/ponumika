@@ -9,7 +9,7 @@ struct StrengthFlowView: View {
     let plan: RunPlan
     let history: HistoryStore
     @State private var workout: StrengthWorkout
-    @State private var goal: StrengthGoal = .muscle
+    @State private var goal = CoachPrefs.goal.strengthGoal
     @State private var session: RunSession
     @State private var recordID = UUID().uuidString
     @State private var adding = false
