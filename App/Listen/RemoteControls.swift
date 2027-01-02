@@ -8,6 +8,16 @@ final class RemoteControls {
     enum Player { case book, music }
     private(set) var player = Player.book
     private var isSetUp = false
+    private var targets: [(command: MPRemoteCommand, token: Any)] = []
+
+    /// Apple Music answers the buttons itself. Ours are taken away, not only switched off:
+    /// in Platterhead, switched-off ones also silenced Apple's.
+    func release() {
+        for t in targets { t.command.removeTarget(t.token) }
+        targets = []
+        isSetUp = false
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+    }
 
     func use(_ new: Player) {
         player = new
@@ -20,32 +30,32 @@ final class RemoteControls {
 
     private func setUp(_ c: MPRemoteCommandCenter) {
         isSetUp = true
-        c.playCommand.addTarget { @Sendable _ in
+        targets.append((c.playCommand, c.playCommand.addTarget { @Sendable _ in
             Task { @MainActor in RemoteControls.shared.setPlaying(true) }
             return .success
-        }
-        c.pauseCommand.addTarget { @Sendable _ in
+        }))
+        targets.append((c.pauseCommand, c.pauseCommand.addTarget { @Sendable _ in
             Task { @MainActor in RemoteControls.shared.setPlaying(false) }
             return .success
-        }
-        c.togglePlayPauseCommand.addTarget { @Sendable _ in
+        }))
+        targets.append((c.togglePlayPauseCommand, c.togglePlayPauseCommand.addTarget { @Sendable _ in
             Task { @MainActor in RemoteControls.shared.toggle() }
             return .success
-        }
+        }))
         c.skipBackwardCommand.preferredIntervals = [15]
-        c.skipBackwardCommand.addTarget { @Sendable _ in
+        targets.append((c.skipBackwardCommand, c.skipBackwardCommand.addTarget { @Sendable _ in
             Task { @MainActor in BookPlayer.shared.skip(-15) }
             return .success
-        }
+        }))
         c.skipForwardCommand.preferredIntervals = [15]
-        c.skipForwardCommand.addTarget { @Sendable _ in
+        targets.append((c.skipForwardCommand, c.skipForwardCommand.addTarget { @Sendable _ in
             Task { @MainActor in BookPlayer.shared.skip(15) }
             return .success
-        }
-        c.nextTrackCommand.addTarget { @Sendable _ in
+        }))
+        targets.append((c.nextTrackCommand, c.nextTrackCommand.addTarget { @Sendable _ in
             Task { @MainActor in await MusicPlayer.shared.next() }
             return .success
-        }
+        }))
     }
 
     private func toggle() {

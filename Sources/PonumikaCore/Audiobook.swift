@@ -3,7 +3,8 @@ import Foundation
 /// Something spoken with a place in it: a LibriVox audiobook on archive.org (public
 /// domain), or a podcast episode.
 public struct Audiobook: Codable, Equatable, Hashable, Sendable, Identifiable {
-    public enum Kind: String, Codable, Sendable { case book, podcast }
+    /// `music` is only used on the Watch, where your songs are one item.
+    public enum Kind: String, Codable, Sendable { case book, podcast, music }
 
     public let id: String
     public let title: String

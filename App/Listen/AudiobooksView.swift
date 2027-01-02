@@ -158,6 +158,13 @@ struct BookView: View {
                     if let page = book.pageURL {
                         Link(isBook ? "LibriVox on archive.org, public domain" : "Episode page", destination: page)
                     }
+                    if !chapters.isEmpty {
+                        WatchAudioButton(id: book.id) {
+                            let item = mine ?? ShelvedBook(book: book, chapters: chapters, heardAt: .distantPast)
+                            player.keep(item)
+                            WatchAudioLink.shared.send(item)
+                        }
+                    }
                     if mine != nil {
                         Button(isBook ? "Remove from your books" : "Forget this episode", role: .destructive) { removing = true }
                             .confirmationDialog("Remove \(book.title)? Your place in it is forgotten.", isPresented: $removing,

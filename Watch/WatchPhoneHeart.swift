@@ -8,11 +8,40 @@ final class WatchDelegate: NSObject, WKApplicationDelegate {
     func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
         WatchWorkout.shared.beginForPhone(workoutConfiguration)
     }
+
+    /// The system wakes the app when background downloads are done.
+    private static var waiting: [WKURLSessionRefreshBackgroundTask] = []
+
+    func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
+        for task in backgroundTasks {
+            if let downloads = task as? WKURLSessionRefreshBackgroundTask, downloads.sessionIdentifier == WatchDownloads.sessionID {
+                Self.waiting.append(downloads)
+                _ = WatchDownloads.session // connects to what was downloading
+            } else {
+                task.setTaskCompletedWithSnapshot(false)
+            }
+        }
+    }
+
+    static func finishDownloads() {
+        waiting.forEach { $0.setTaskCompletedWithSnapshot(false) }
+        waiting = []
+    }
 }
 
-/// What the Watch shows while it measures for the iPhone: the heart rate and Stop.
+/// What the Watch shows while it measures for the iPhone: the heart rate and Stop, and one
+/// swipe to the left what the iPhone plays.
 struct WatchPhoneHeartView: View {
     var body: some View {
+        TabView {
+            heart
+            NowPlayingView()
+        }
+        .tabViewStyle(.page)
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var heart: some View {
         withTokens { tk in
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 VStack(spacing: Space.s2) {
@@ -33,6 +62,5 @@ struct WatchPhoneHeartView: View {
                 }
             }
         }
-        .toolbar(.hidden, for: .navigationBar)
     }
 }

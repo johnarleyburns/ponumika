@@ -155,6 +155,14 @@ The iPhone calendar gained notes, "Skip this day" beside "Delete every day", and
 **Built**: Library, Podcasts: search Apple's public directory (no account, no key), add any feed address, follow shows, newest episodes from the show's own feed. Episodes use the audiobook player, so they have exact resume, speed, sleep timer and lock-screen controls. "Podcast" is a choice for activities. Not yet: downloads for offline, new-episode notices.
 
 ## Music library
-**Built**: Library, Music: your own audio files (copied into the app, never uploaded) and free music from archive.org (public domain, CC0, CC BY), favorites, search, play all. "My music" is a style for activities. Songs follow on by themselves, and the lock screen shows the song with next. Not yet: Apple Music (needs MusicKit set up for the app id) and Jamendo (needs its client id kept out of the repo); playlists per activity.
+**Built**: Library, Music: your own audio files (copied into the app, never uploaded) and free music from archive.org (public domain, CC0, CC BY), favorites, search, play all. "My music" is a style for activities. Songs follow on by themselves, and the lock screen shows the song with next. Not yet: Jamendo (needs its client id kept out of the repo); playlists per activity.
 
 Mood music (Gentle, Upbeat, Focus) plays 25 albums chosen by hand (`MusicPicks`), since 1 January 2027. Before, it searched archive.org with a query the site rejects, so it never played in any build. The prototype's own playlists are not used: most of their tracks are non-commercial or no-derivatives.
+
+## Apple Music
+**Built** (to be tried on a real iPhone; the simulator cannot play it): Library, Music, Apple Music: connect once, your playlists, search of playlists, albums and songs, one choice for activities ("Apple Music" as the style), with play, pause and next on the run screen. Apple's player does the playing. Full songs need the user's own subscription; without one the page says so.
+
+## Listening on the Watch
+**Built** (to be tried on real devices):
+- Now Playing: Apple's page is the last page of every activity and the second page while the Watch measures heart rate for the iPhone. It controls what plays on the Watch or on the iPhone, Apple Music included. watchOS has no MusicKit player, so Apple Music itself cannot play inside our Watch app.
+- Our own sound without the iPhone: "Send to Watch" on a book, an episode or your music. The Watch downloads about 5 hours from your place on, over Wi-Fi or through the iPhone, never mobile data, and streams the rest. Files sit beside the app, not in it, so the 75 MB limit is untouched. Your place goes both ways and the later one wins. More, Listen: play, "Play when an activity starts", remove.

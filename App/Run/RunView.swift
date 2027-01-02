@@ -54,7 +54,9 @@ struct RunView: View {
                 BookPlayer.shared.resumeLatest(spoken)
             } else if music, plan.entry.mode != .voice {
                 MusicPlayer.shared.volume = speaks ? 0.5 : 1
-                if musicStyle == "mine" {
+                if musicStyle == "apple" {
+                    AppleMusic.shared.playForActivity()
+                } else if musicStyle == "mine" {
                     MusicPlayer.shared.startMine()
                 } else {
                     let style = MusicStyle(rawValue: musicStyle) ?? MusicStyle.defaultStyle(for: plan.entry.id)
@@ -66,6 +68,7 @@ struct RunView: View {
             setScreenStaysOn(false)
             Speaker.shared.stop()
             MusicPlayer.shared.stop()
+            AppleMusic.shared.stop()
             if RunAudio.current.spoken != nil { BookPlayer.shared.pause() }
         }
         .sheet(item: $source) { tip in
@@ -167,7 +170,9 @@ struct RunView: View {
                 }
 
             if book || podcast, plan.entry.mode != .voice { MiniBookPlayer(tokens: tk) }
-            else if music, plan.entry.mode != .voice { MiniMusicPlayer(tokens: tk) }
+            else if music, plan.entry.mode != .voice {
+                if musicStyle == "apple" { AppleMusicBar(tokens: tk) } else { MiniMusicPlayer(tokens: tk) }
+            }
 
             Spacer(minLength: 0)
 
@@ -232,6 +237,7 @@ struct RunView: View {
         history.record(session, at: now, heart: heart)
         Speaker.shared.stop()
         MusicPlayer.shared.stop()
+        AppleMusic.shared.stop()
         if RunAudio.current.spoken != nil { BookPlayer.shared.pause() }
         summary = seconds
     }
@@ -367,7 +373,7 @@ private struct RunSettingsSheet: View {
                     RunAudioPicker(title: "Listen to")
                     MusicStylePicker()
                 } footer: {
-                    Text("Public domain, CC0 and CC BY music only, streamed when you start a run. Audiobooks and podcasts go on where you stopped. Takes effect next run.")
+                    Text("Free music is public domain, CC0 or CC BY, streamed when you start. Audiobooks and podcasts go on where you stopped. Takes effect next run.")
                 }
                 Section {
                     Toggle("Voice guidance", isOn: $voice)

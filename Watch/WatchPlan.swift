@@ -8,7 +8,7 @@ enum WatchPlanPage: Hashable {
     case event(EventDraft)
     case show(CalendarEvent, ISODay)
     case activity(CustomActivity?)
-    case mine, pickToLog, month
+    case mine, pickToLog, month, listen
 
     private var key: String {
         switch self {
@@ -18,6 +18,7 @@ enum WatchPlanPage: Hashable {
         case .mine: "mine"
         case .pickToLog: "log"
         case .month: "month"
+        case .listen: "listen"
         }
     }
 
@@ -34,6 +35,7 @@ enum WatchPlanPage: Hashable {
         case "mine": return .mine
         case "log": return .pickToLog
         case "month": return .month
+        case "listen": return .listen
         default: return nil
         }
     }
@@ -56,6 +58,7 @@ struct WatchPlanDestination: View {
         case .mine: WatchMine(sync: sync, home: home)
         case .pickToLog: WatchLogPick(history: history, sync: sync, home: home)
         case .month: WatchMonth(history: history, sync: sync, start: start, home: home)
+        case .listen: WatchListenPage()
         }
     }
 }
