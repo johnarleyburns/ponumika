@@ -152,7 +152,7 @@ struct BookReaderView: View {
             s.foregroundColor = .primary
             if n == now { s.backgroundColor = tk.accent.opacity(0.3) }
             out += s
-            if k < text.paragraphs[p].count - 1 { out += AttributedString(" ") }
+            if k < text.paragraphs[p].count - 1, !words.hasSuffix("\n") { out += AttributedString(" ") }
         }
         return out
     }
