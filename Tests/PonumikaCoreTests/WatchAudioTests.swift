@@ -56,10 +56,13 @@ import Testing
 
     @Test func theLaterPlaceWinsBothWays() {
         var shelf = BookShelf(books: [book([100, 100], at: 10, heard: 10)])
-        #expect(!shelf.adopt(HeardUpdate(book([100, 100], at: 90, heard: 5))))
-        #expect(shelf.adopt(HeardUpdate(book([100, 100], chapter: 1, at: 50, heard: 20))))
+        let older = shelf.adopt(HeardUpdate(book([100, 100], at: 90, heard: 5)))
+        #expect(!older)
+        let later = shelf.adopt(HeardUpdate(book([100, 100], chapter: 1, at: 50, heard: 20)))
+        #expect(later)
         #expect(shelf.book(id: "b")?.place == BookPlace(chapter: 1, seconds: 50))
-        #expect(!shelf.adopt(HeardUpdate(book([100, 100, 100], chapter: 2, heard: 30))))
+        let noSuchPart = shelf.adopt(HeardUpdate(book([100, 100, 100], chapter: 2, heard: 30)))
+        #expect(!noSuchPart)
         // Sent again from an iPhone that is behind: the Watch keeps its place.
         shelf.receive(book([100, 100, 100], at: 10, heard: 10))
         #expect(shelf.book(id: "b")?.place.chapter == 1)
