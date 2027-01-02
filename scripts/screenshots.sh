@@ -72,7 +72,9 @@ now = datetime.datetime.now(datetime.timezone.utc)
 rows = [("walk", 0.1, 32), ("yoga", 1, 20), ("str", 2, 41)]
 os.makedirs(os.path.dirname(sys.argv[1]), exist_ok=True)
 json.dump([{"id": a, "activityID": a, "seconds": m * 60, "completed": True,
-            "startedAt": (now - datetime.timedelta(days=d)).strftime("%Y-%m-%dT%H:%M:%SZ")} for a, d, m in rows],
+            "startedAt": (now - datetime.timedelta(days=d)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            **({"strength": [{"exerciseID": e, "name": e, "isTimed": False, "sets": [{"reps": 8, "weight": 45}] * n}
+                             for e, n in [("Barbell_Squat", 3), ("Pushups", 2)]]} if a == "str" else {})} for a, d, m in rows],
           open(sys.argv[1], "w"))
 PY
 shot progress -shot.tab progress
