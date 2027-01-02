@@ -94,7 +94,7 @@ Findings against `docs/DESIGN_SYSTEM.md` before this change, and what was done. 
 | More (phone) | Grouped rows for the libraries and credits. Missing: Music, Audiobook, Podcasts, Yoga library, Activity defaults, Settings, data export. |
 | Watch home | Suggestion card with Start (same engine as the phone); tapping any activity row now starts it (it only selected it before). |
 | New activity / custom activities | Built: More, New activity (name, category, usual length, open-ended, "Looks like" scene). Custom activities show under their heading in Today's "See all", run like any activity, have no tips, and show by name in history. Missing: use in Calendar and on the Watch. |
-| Progress | Ported: Today/Week/All time, donut by category with Uncategorized waking time (stepper, default 16 h), every activity with sessions and minutes. Not yet: Awards (needs a sourced award list), per-activity detail. |
+| Progress | Ported: Today/Week/All time, donut by category with Uncategorized waking time (stepper, default 16 h), every activity with sessions and minutes. Awards, Tests and Listening added 1 January 2027. |
 | More rows | Added: Activity defaults (forget remembered lengths), Yoga library (routines, poses, cues), Data and export (history as JSON via the share sheet), Sources and citations (every tip source), About. Not yet: Music, Audiobook, Podcasts (need the Tonearm and Voxglass backends), Settings, Apple Watch/iPad/Design system preview rows, Garmin FIT export. |
 | Calendar edit | Added: Edit in an event's menu (same sheet, filled in; a repeating event changes the whole series), your own activities in the picker and Start. |
 | Watch calendar and plan sync | Added: iPhone sends its events and your own activities to the Watch (WatchConnectivity application context; a copy is kept on the Watch for offline use). Watch home has a Calendar row: today's events, tap to start with the planned length. Events are added and edited on the iPhone only. History is not synced yet. |
@@ -172,3 +172,6 @@ Mood music (Gentle, Upbeat, Focus) plays 25 albums chosen by hand (`MusicPicks`)
 
 ## Coach
 **Built**: Readiness (a 1 to 5 check-in for the day, with resting heart rate, variability and sleep from Apple Health shown beside it when turned on), Goal and experience (strength sets, reps and rest; leans Today on iPhone and Watch), Tests (seven, with trend and retest time), Race plan (longest run per week, from your own recorded runs), How the coach decides. Different from the prototype on purpose: the check-in alone decides, the method page lists only rules that exist, and tests do not claim to set starting loads. Race citations were checked on 1 January 2027; the prototype credited a half-marathon finding to Doherty 2020, which studied marathons only. Not yet: weekly load progression and deloads, race plan on the calendar.
+
+## Awards and listening time
+**Built**: Progress has Awards (the prototype's ten per activity and nine overall, worked out from history, with the next one named; a new one shows after the activity), Tests and Listening (time by day and kind, counted on this iPhone only). Not yet: listening done on the Watch alone.

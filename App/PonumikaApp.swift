@@ -39,6 +39,7 @@ struct RootTabs: View {
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
         .tint(tk.accent)
+        .task { ListeningMeter.shared.start() }
         #if DEBUG
         // scripts/screenshots.sh opens a page by launch argument. Not in release builds.
         .onAppear { if let t = UserDefaults.standard.string(forKey: "shot.tab") { tab = t } }
@@ -68,6 +69,8 @@ struct RootTabs: View {
                 case "test": TestView(test: .oneRepMax)
                 case "race": RacePlanView(history: history)
                 case "method": CoachMethodView()
+                case "awards": AwardsView(customs: customs, history: history)
+                case "listening": ListeningView()
                 default: CoachHub(history: history)
                 }
             }

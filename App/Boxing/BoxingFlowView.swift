@@ -50,7 +50,7 @@ struct BoxingFlowView: View {
         withTokens { tk in
             Group {
                 if let summary {
-                    RunSummary(entry: plan.entry, seconds: summary, heart: heart, tokens: tk) { dismiss() }
+                    RunSummary(entry: plan.entry, seconds: summary, heart: heart, records: history.records, tokens: tk) { dismiss() }
                 } else if let session {
                     run(session, tk).onAppear { SoundPlayer.shared.play(.start, activityID: plan.entry.id) }
                         .heartRate(plan.entry, paused: session.state == .paused)

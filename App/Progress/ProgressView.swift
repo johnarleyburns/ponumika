@@ -13,6 +13,13 @@ struct ProgressTab: View {
     private static let ring = ["#ff5a36", "#35e4d4", "#ffc247", "#7a8cff", "#e65fd0", "#6fd86a", "#ff8fa3",
                                "#4cc3ff", "#b58cff", "#c9a36b", "#9be15d", "#f07e3a", "#58d5b0", "#d4d4d4"]
 
+    private var earned: Int {
+        let records = history.records
+        return Set(records.map(\.activityID)).reduce(Awards.overall(records: records).count(where: \.isEarned)) {
+            $0 + Awards.ladder(activityID: $1, name: "", records: records).count(where: \.isEarned)
+        }
+    }
+
     private func entry(_ id: String) -> CatalogEntry? { ActivityCatalog.entry(id: id) ?? customs.entry(id: id) }
 
     private func color(_ id: String) -> Color {
@@ -42,6 +49,17 @@ struct ProgressTab: View {
                             rows(b, tk)
                         }
                         VStack(spacing: 0) {
+                            NavigationLink { AwardsView(customs: customs, history: history) } label: {
+                                ProgressRow(title: "Awards", value: "\(earned)", tokens: tk)
+                            }
+                            .buttonStyle(.plain)
+                            Divider().padding(.leading, Space.s4)
+                            NavigationLink { TestsView() } label: { ProgressRow(title: "Tests", value: "", tokens: tk) }
+                                .buttonStyle(.plain)
+                            Divider().padding(.leading, Space.s4)
+                            NavigationLink { ListeningView() } label: { ProgressRow(title: "Listening", value: "", tokens: tk) }
+                                .buttonStyle(.plain)
+                            Divider().padding(.leading, Space.s4)
                             NavigationLink { DataView(history: history) } label: {
                                 ProgressRow(title: "Data", value: "\(history.records.count)", tokens: tk)
                             }
