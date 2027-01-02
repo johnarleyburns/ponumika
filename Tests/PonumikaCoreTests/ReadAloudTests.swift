@@ -34,6 +34,7 @@ import Testing
 
     @Test func verseKeepsItsLines() {
         #expect(ReadingText.paragraphs("  How doth the little\n    crocodile") == [["How doth the little\ncrocodile"]])
+        #expect(ReadingText.paragraphs(" XI.    Who Stole?\n XII.   Evidence") == [["XI. Who Stole?\n", "XII. Evidence"]])
     }
 
     @Test func searchAnswer() {

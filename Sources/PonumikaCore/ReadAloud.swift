@@ -106,7 +106,7 @@ public struct ReadingText: Equatable, Sendable {
             guard !lines.isEmpty else { return }
             // Verse and lists are indented: their lines stay lines.
             let isVerse = lines.count > 1 && lines.allSatisfy { $0.first == " " }
-            let text = lines.map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: isVerse ? "\n" : " ")
+            let text = lines.map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }.joined(separator: isVerse ? "\n" : " ")
             guard text.contains(where: { $0.isLetter || $0.isNumber }) else { return }
             out.append(sentences(text))
         }
@@ -145,7 +145,8 @@ public struct ReadingText: Equatable, Sendable {
                 let word = String(c[w..<mark])
                 if titles.contains(word.lowercased()) || (word.count == 1 && word != "I" && word.first!.isUppercase) { continue }
             }
-            out.append(String(c[from..<j]).trimmingCharacters(in: .whitespacesAndNewlines))
+            // In verse and lists the next sentence can start on its own line.
+            out.append(String(c[from..<j]).trimmingCharacters(in: .whitespacesAndNewlines) + (c[j..<next].contains("\n") ? "\n" : ""))
             from = next
             i = next
         }
